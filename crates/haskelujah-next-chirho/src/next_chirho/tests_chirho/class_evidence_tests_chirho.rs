@@ -242,10 +242,10 @@ fn complex_application_heads_keep_each_invocations_environment_chirho() {
 fn class_producers_retain_kind_and_value_namespace_errors_chirho() {
     for source_chirho in [
         include_str!(
-            "../../../../../../ghc-tests-chirho/typecheck-chirho/should_fail/tcfail146.hs"
+            "../../../../../ghc-tests-chirho/typecheck-chirho/should_fail/tcfail146.hs"
         ),
         include_str!(
-            "../../../../../../ghc-tests-chirho/typecheck-chirho/should_fail/tcfail147.hs"
+            "../../../../../ghc-tests-chirho/typecheck-chirho/should_fail/tcfail147.hs"
         ),
     ] {
         let error_chirho = compile_source_chirho(source_chirho).unwrap_err();
@@ -271,7 +271,7 @@ fn class_producers_retain_kind_and_value_namespace_errors_chirho() {
     // The shared producer now retains the undeclared body account for a semantic refusal.
     assert_eq!(
         compile_source_chirho(include_str!(
-            "../../../../../../ghc-tests-chirho/typecheck-chirho/should_fail/tcfail077.hs"
+            "../../../../../ghc-tests-chirho/typecheck-chirho/should_fail/tcfail077.hs"
         ))
         .unwrap_err()
         .kind_chirho,

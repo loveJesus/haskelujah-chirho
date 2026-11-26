@@ -79,9 +79,9 @@ fn unused_instantiation_variables_are_sealed_only_after_generalization_chirho() 
 #[test]
 fn original_identity_and_s_k_k_programs_typecheck_without_impredicative_instantiation_chirho() {
     for source_chirho in [
-        include_str!("../../../../../ghc-tests-chirho/typecheck-chirho/should_compile/tc022.hs"),
-        include_str!("../../../../../ghc-tests-chirho/typecheck-chirho/should_compile/tc023.hs"),
-        include_str!("../../../../../ghc-tests-chirho/typecheck-chirho/should_compile/tc024.hs"),
+        include_str!("../../../../ghc-tests-chirho/typecheck-chirho/should_compile/tc022.hs"),
+        include_str!("../../../../ghc-tests-chirho/typecheck-chirho/should_compile/tc023.hs"),
+        include_str!("../../../../ghc-tests-chirho/typecheck-chirho/should_compile/tc024.hs"),
     ] {
         compile_source_chirho(source_chirho).unwrap();
     }
