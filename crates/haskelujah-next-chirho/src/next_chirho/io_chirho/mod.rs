@@ -241,7 +241,7 @@ pub(super) fn run_core_chirho(
     // Bypass legacy prepare_io_actions and final force_to_prim. All IO execution
     // and result demand is already explicit in this checked Core entry.
     let program_chirho =
-        crate::stg_lower_chirho::lower_module_to_stg_chirho(&core_chirho, Default::default());
+        haskelujah_stg_lower_chirho::lower_module_to_stg_chirho(&core_chirho, Default::default());
     let address_chirho = *program_chirho
         .top_level_env_chirho
         .get(&entry_chirho.id_chirho)

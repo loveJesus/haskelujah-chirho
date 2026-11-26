@@ -39,8 +39,10 @@ mod module_search_chirho;
 mod multi_module_chirho;
 #[path = "native_link_chirho/native_provenance_chirho.rs"]
 mod native_provenance_chirho;
-#[path = "frontend_chirho/next_chirho/mod.rs"]
-pub mod next_chirho;
+pub use haskelujah_next_chirho::next_chirho;
+#[cfg(test)]
+#[path = "tests_chirho/next_native_chirho.rs"]
+mod next_native_tests_chirho;
 #[path = "project_chirho/package_install_chirho.rs"]
 mod package_install_chirho;
 #[path = "frontend_chirho/pipeline_chirho.rs"]
@@ -62,7 +64,7 @@ pub use source_chirho::typecheck_source_chirho;
 pub mod splice_chirho;
 #[path = "frontend_chirho/stdlib_seed_chirho.rs"]
 mod stdlib_seed_chirho;
-pub mod stg_lower_chirho;
+pub use haskelujah_stg_lower_chirho as stg_lower_chirho;
 #[path = "frontend_chirho/type_names_chirho.rs"]
 mod type_names_chirho;
 // Every public item these modules took from lib.rs keeps its crate-root path (row 634).

@@ -5,7 +5,7 @@ use super::*;
 
 fn fixture_chirho(name_chirho: &str, positive_chirho: bool) -> String {
     let root_chirho = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("src/frontend_chirho/next_chirho/fixtures_chirho/prelude_exposure_chirho");
+        .join("src/next_chirho/fixtures_chirho/prelude_exposure_chirho");
     std::fs::read_to_string(
         root_chirho
             .join(if positive_chirho {

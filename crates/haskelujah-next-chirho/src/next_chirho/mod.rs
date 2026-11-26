@@ -206,7 +206,7 @@ fn eval_core_binding_chirho(
             "the requested entry has no top-level binding",
         ));
     }
-    let outcome_chirho = crate::stg_lower_chirho::lower_and_run_outcome_with_step_limit_chirho(
+    let outcome_chirho = haskelujah_stg_lower_chirho::lower_and_run_outcome_with_step_limit_chirho(
         &core_chirho,
         Some(entry_chirho),
         Default::default(),

@@ -189,40 +189,6 @@ fn primitive_bodies_require_a_defining_manifest_and_the_exact_checked_signature_
 }
 
 #[test]
-fn arithmetic_without_a_literal_is_refused_by_every_unimplemented_native_bridge_chirho() {
-    let source_chirho = "{-# LANGUAGE NoImplicitPrelude #-}\nmodule PrimitiveOnlyChirho where\nimport GHC.Internal.Bignum.Integer (Integer, integerAdd)\nplusChirho :: Integer -> Integer -> Integer\nplusChirho = integerAdd\n";
-    let core_chirho = compile_source_chirho(source_chirho).unwrap();
-    assert!(
-        !core_chirho.uses_primitive_chirho(
-            haskelujah_core_chirho::expr_chirho::INTEGER_LITERAL_PRIMOP_CHIRHO
-        )
-    );
-    assert!(core_chirho.requires_opaque_integer_runtime_chirho());
-    for result_chirho in [
-        haskelujah_backend_llvm_chirho::try_compile_core_to_llvm_chirho(&core_chirho).map(|_| ()),
-        haskelujah_backend_llvm_chirho::try_compile_core_to_llvm_executable_chirho(&core_chirho)
-            .map(|_| ()),
-        haskelujah_backend_wasm_chirho::try_compile_core_to_wasm_chirho(&core_chirho).map(|_| ()),
-        haskelujah_backend_wasm_chirho::try_compile_core_to_wasm_executable_chirho(&core_chirho)
-            .map(|_| ()),
-        haskelujah_backend_cranelift_chirho::compile_core_to_object_chirho(
-            &core_chirho,
-            &Default::default(),
-        )
-        .map(|_| ()),
-        haskelujah_backend_cranelift_chirho::compile_core_to_object_executable_chirho(
-            &core_chirho,
-            &Default::default(),
-        )
-        .map(|_| ()),
-        haskelujah_backend_cranelift_chirho::jit_chirho::jit_execute_chirho(&core_chirho)
-            .map(|_| ()),
-    ] {
-        assert!(result_chirho.unwrap_err().contains("Integer"));
-    }
-}
-
-#[test]
 fn gc_and_deep_strict_demand_preserve_roots_without_host_recursion_chirho() {
     for (source_chirho, expected_chirho) in [
         (

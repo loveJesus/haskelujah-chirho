@@ -216,7 +216,7 @@ fn projection_requires_closed_binders_and_charges_output_chirho() {
 
 #[test]
 fn file_loading_uses_the_same_checked_interface_path_chirho() {
-    let path_chirho=Path::new(env!("CARGO_MANIFEST_DIR")).join("src/frontend_chirho/next_chirho/source_interfaces_chirho/fixtures_chirho/dictionaries-chirho/BUseChirho.hs");
+    let path_chirho=Path::new(env!("CARGO_MANIFEST_DIR")).join("src/next_chirho/source_interfaces_chirho/fixtures_chirho/dictionaries-chirho/BUseChirho.hs");
     check_source_file_chirho(&path_chirho).unwrap();
     let core_chirho = compile_source_file_chirho(&path_chirho).unwrap();
     let (value_chirho, _) =

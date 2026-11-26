@@ -7,7 +7,7 @@ use super::*;
 fn fixture_chirho(group_chirho: &str, name_chirho: &str) -> String {
     std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("src/frontend_chirho/next_chirho/fixtures_chirho/synonyms_chirho")
+            .join("src/next_chirho/fixtures_chirho/synonyms_chirho")
             .join(group_chirho)
             .join(format!("{name_chirho}.hs")),
     )

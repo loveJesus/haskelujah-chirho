@@ -17,7 +17,7 @@ fn long_output_uses_machine_continuations_without_host_recursion_chirho() {
 fn fixture_chirho(group_chirho: &str, name_chirho: &str) -> String {
     std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("src/frontend_chirho/next_chirho/fixtures_chirho/io_chirho")
+            .join("src/next_chirho/fixtures_chirho/io_chirho")
             .join(group_chirho)
             .join(format!("{name_chirho}.hs")),
     )

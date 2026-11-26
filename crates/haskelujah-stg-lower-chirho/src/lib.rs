@@ -11,6 +11,9 @@
 //!    or thunks), building a name→HeapAddr environment.
 //! 2. **Lower**: Walk each binding's RHS expression, emitting `CodeChirho`
 //!    instructions into a code table.
+//! workflow: next-pipeline-chirho/crate-extraction-chirho
+
+#![forbid(unsafe_code)]
 
 use std::collections::{HashMap, HashSet};
 mod cases_chirho;

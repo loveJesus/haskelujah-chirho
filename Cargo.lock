@@ -1746,6 +1746,7 @@ dependencies = [
  "haskelujah-lsp",
  "haskelujah-mcp",
  "haskelujah-naming",
+ "haskelujah-next",
  "haskelujah-package",
  "haskelujah-runtime",
  "haskelujah-span",
@@ -1846,15 +1847,15 @@ dependencies = [
  "haskelujah-backend-wasm",
  "haskelujah-core",
  "haskelujah-diagnostics",
- "haskelujah-hir",
  "haskelujah-incremental",
  "haskelujah-naming",
+ "haskelujah-next",
  "haskelujah-package",
  "haskelujah-parser",
  "haskelujah-runtime",
  "haskelujah-span",
+ "haskelujah-stg-lower",
  "haskelujah-syntax",
- "haskelujah-tc",
  "haskelujah-test-harness",
  "haskelujah-th",
  "haskelujah-typing",
@@ -1932,6 +1933,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "haskelujah-next"
+version = "0.1.35"
+dependencies = [
+ "haskelujah-ast",
+ "haskelujah-core",
+ "haskelujah-hir",
+ "haskelujah-parser",
+ "haskelujah-runtime",
+ "haskelujah-span",
+ "haskelujah-stg-lower",
+ "haskelujah-syntax",
+ "haskelujah-tc",
+ "haskelujah-typing",
+ "sha2",
+]
+
+[[package]]
 name = "haskelujah-package"
 version = "0.1.35"
 dependencies = [
@@ -1971,6 +1989,16 @@ dependencies = [
 [[package]]
 name = "haskelujah-span"
 version = "0.1.35"
+
+[[package]]
+name = "haskelujah-stg-lower"
+version = "0.1.35"
+dependencies = [
+ "haskelujah-core",
+ "haskelujah-runtime",
+ "haskelujah-span",
+ "haskelujah-typing",
+]
 
 [[package]]
 name = "haskelujah-syntax"

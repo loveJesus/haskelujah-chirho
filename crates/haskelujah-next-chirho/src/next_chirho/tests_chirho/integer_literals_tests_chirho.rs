@@ -194,36 +194,6 @@ fn missing_literal_producer_data_and_oversized_payloads_refuse_chirho() {
 }
 
 #[test]
-fn native_consumers_refuse_opaque_integers_before_emission_chirho() {
-    let core_chirho = compile_source_chirho(include_str!(
-        "../fixtures_chirho/integer_literals_chirho/positive-chirho/ExactHugeChirho.hs"
-    ))
-    .unwrap();
-    for result_chirho in [
-        haskelujah_backend_llvm_chirho::try_compile_core_to_llvm_chirho(&core_chirho).map(|_| ()),
-        haskelujah_backend_llvm_chirho::try_compile_core_to_llvm_executable_chirho(&core_chirho)
-            .map(|_| ()),
-        haskelujah_backend_wasm_chirho::try_compile_core_to_wasm_chirho(&core_chirho).map(|_| ()),
-        haskelujah_backend_wasm_chirho::try_compile_core_to_wasm_executable_chirho(&core_chirho)
-            .map(|_| ()),
-        haskelujah_backend_cranelift_chirho::compile_core_to_object_chirho(
-            &core_chirho,
-            &Default::default(),
-        )
-        .map(|_| ()),
-        haskelujah_backend_cranelift_chirho::compile_core_to_object_executable_chirho(
-            &core_chirho,
-            &Default::default(),
-        )
-        .map(|_| ()),
-        haskelujah_backend_cranelift_chirho::jit_chirho::jit_execute_chirho(&core_chirho)
-            .map(|_| ()),
-    ] {
-        assert!(result_chirho.unwrap_err().contains("Integer"));
-    }
-}
-
-#[test]
 fn a_shared_integer_survives_thunk_update_and_repeated_demand_chirho() {
     let source_chirho =
         include_str!("../fixtures_chirho/integer_literals_chirho/positive-chirho/SharedChirho.hs");

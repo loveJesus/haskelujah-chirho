@@ -46,17 +46,14 @@ pub(super) fn command_chirho(positional_chirho: &[&str], flags_chirho: &FlagsChi
         return run_chirho(Path::new(positional_chirho[1]));
     }
     let result_chirho = if flags_chirho.dump_core_chirho {
-        haskelujah_driver_chirho::next_chirho::compile_source_file_chirho(Path::new(
-            positional_chirho[1],
-        ))
-        .map(|module_chirho| {
-            eprintln!("{module_chirho:#?}");
-        })
+        haskelujah_next_chirho::compile_source_file_chirho(Path::new(positional_chirho[1])).map(
+            |module_chirho| {
+                eprintln!("{module_chirho:#?}");
+            },
+        )
     } else {
-        haskelujah_driver_chirho::next_chirho::check_source_file_chirho(Path::new(
-            positional_chirho[1],
-        ))
-        .map(|_| ())
+        haskelujah_next_chirho::check_source_file_chirho(Path::new(positional_chirho[1]))
+            .map(|_| ())
     };
     match result_chirho {
         Ok(()) => {
@@ -72,10 +69,7 @@ pub(super) fn command_chirho(positional_chirho: &[&str], flags_chirho: &FlagsChi
 
 fn run_chirho(path_chirho: &Path) -> ExitCode {
     use std::io::Write;
-    match haskelujah_driver_chirho::next_chirho::run_main_file_chirho(
-        path_chirho,
-        Default::default(),
-    ) {
+    match haskelujah_next_chirho::run_main_file_chirho(path_chirho, Default::default()) {
         Err(error_chirho) => {
             eprintln!("{}: {error_chirho}", path_chirho.display());
             run_failure_code_chirho(&error_chirho)
@@ -102,10 +96,8 @@ fn run_chirho(path_chirho: &Path) -> ExitCode {
     }
 }
 
-fn run_failure_code_chirho(
-    error_chirho: &haskelujah_driver_chirho::next_chirho::NextErrorChirho,
-) -> ExitCode {
-    use haskelujah_driver_chirho::next_chirho::NextErrorKindChirho;
+fn run_failure_code_chirho(error_chirho: &haskelujah_next_chirho::NextErrorChirho) -> ExitCode {
+    use haskelujah_next_chirho::NextErrorKindChirho;
     ExitCode::from(match error_chirho.kind_chirho {
         NextErrorKindChirho::ResourceChirho => 75,
         NextErrorKindChirho::UnsupportedChirho => 64,

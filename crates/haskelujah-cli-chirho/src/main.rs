@@ -123,7 +123,7 @@ fn main_chirho() -> ExitCode {
     if command_chirho == "bundled-source-licenses-chirho" {
         print!(
             "{}",
-            haskelujah_driver_chirho::next_chirho::bundled_source_license_chirho()
+            haskelujah_next_chirho::bundled_source_license_chirho()
         );
         return ExitCode::SUCCESS;
     }

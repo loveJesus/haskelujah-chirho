@@ -1,0 +1,23 @@
+# For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. — John 3:16 (KJV)
+
+[package]
+name = "haskelujah-next"
+description = "The checked Haskelujah frontend and interpreter entry points"
+repository = "https://github.com/loveJesus/haskelujah-chirho"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+version.workspace = true
+
+[dependencies]
+haskelujah-ast-chirho = { package = "haskelujah-ast", path = "../haskelujah-ast-chirho", version = "0.1.2" }
+haskelujah-core-chirho = { package = "haskelujah-core", path = "../haskelujah-core-chirho", version = "0.1.2" }
+haskelujah-hir-chirho = { package = "haskelujah-hir", path = "../haskelujah-hir-chirho", version = "0.1.2" }
+haskelujah-parser-chirho = { package = "haskelujah-parser", path = "../haskelujah-parser-chirho", version = "0.1.2" }
+haskelujah-runtime-chirho = { package = "haskelujah-runtime", path = "../haskelujah-runtime-chirho", version = "0.1.2" }
+haskelujah-span-chirho = { package = "haskelujah-span", path = "../haskelujah-span-chirho", version = "0.1.2" }
+haskelujah-stg-lower-chirho = { package = "haskelujah-stg-lower", path = "../haskelujah-stg-lower-chirho", version = "0.1.35" }
+haskelujah-syntax-chirho = { package = "haskelujah-syntax", path = "../haskelujah-syntax-chirho", version = "0.1.2" }
+haskelujah-tc-chirho = { package = "haskelujah-tc", path = "../haskelujah-tc-chirho", version = "0.1.2" }
+haskelujah-typing-chirho = { package = "haskelujah-typing", path = "../haskelujah-typing-chirho", version = "0.1.2" }
+sha2 = "=0.11.1"

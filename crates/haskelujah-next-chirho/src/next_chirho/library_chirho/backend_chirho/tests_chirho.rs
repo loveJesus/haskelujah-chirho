@@ -8,7 +8,7 @@ use haskelujah_runtime_chirho::ValueChirho;
 fn fixture_chirho(group_chirho: &str, name_chirho: &str) -> String {
     std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("src/frontend_chirho/next_chirho/fixtures_chirho/int_chirho")
+            .join("src/next_chirho/fixtures_chirho/int_chirho")
             .join(group_chirho)
             .join(format!("{name_chirho}.hs")),
     )
@@ -212,48 +212,6 @@ fn declared_bodies_are_illegal_outside_their_instance_method_root_chirho() {
 }
 
 #[test]
-fn int_only_core_refuses_every_unsupported_native_bridge_chirho() {
-    native_refusal_chirho("%next:int-add-chirho");
-}
-
-#[test]
-fn show_only_core_refuses_every_unsupported_native_bridge_chirho() {
-    for name_chirho in ["%next:show-int-chirho", "%next:show-integer-chirho"] {
-        native_refusal_chirho(name_chirho);
-    }
-}
-
-fn native_refusal_chirho(name_chirho: &str) {
-    use haskelujah_core_chirho::expr_chirho::{CoreExprChirho, CoreLitChirho};
-    native_expression_refusal_chirho(CoreExprChirho::PrimOpChirho {
-        name_chirho: name_chirho.into(),
-        args_chirho: vec![
-            CoreExprChirho::LitChirho(CoreLitChirho::IntChirho(1)),
-            CoreExprChirho::LitChirho(CoreLitChirho::IntChirho(2)),
-        ],
-    });
-}
-
-#[test]
-fn stdout_without_a_primop_refuses_every_unsupported_native_bridge_chirho() {
-    native_expression_refusal_chirho(haskelujah_core_chirho::CoreExprChirho::ConAppChirho {
-        con_name_chirho: haskelujah_runtime_chirho::io_chirho::STDOUT_KEY_CHIRHO.into(),
-        args_chirho: Vec::new(),
-    });
-}
-
-#[test]
-fn io_leaves_refuse_every_unsupported_native_bridge_chirho() {
-    for operation_chirho in [
-        haskelujah_runtime_chirho::io_chirho::IoOperationChirho::PREPARE_CHIRHO,
-        haskelujah_runtime_chirho::io_chirho::IoOperationChirho::APPEND_CHIRHO,
-        haskelujah_runtime_chirho::io_chirho::IoOperationChirho::FinishChirho,
-    ] {
-        native_refusal_chirho(operation_chirho.primitive_chirho());
-    }
-}
-
-#[test]
 fn opaque_handle_requires_the_defining_manifest_and_retains_withheld_children_chirho() {
     use haskelujah_hir_chirho::*;
     let module_chirho = "GHC.Internal.IO.Handle.Types";
@@ -305,53 +263,5 @@ fn opaque_handle_requires_the_defining_manifest_and_retains_withheld_children_ch
             check_source_chirho(source_chirho).unwrap_err().kind_chirho,
             NextErrorKindChirho::UnsupportedChirho
         );
-    }
-}
-
-fn native_expression_refusal_chirho(expression_chirho: haskelujah_core_chirho::CoreExprChirho) {
-    let mut core_chirho = compile_source_chirho(
-        "module IntOnlyChirho where\nresultChirho :: Int\nresultChirho = 3\n",
-    )
-    .unwrap();
-    let mut binding_chirho = core_chirho
-        .bindings_chirho
-        .iter()
-        .find(|binding_chirho| {
-            core_chirho
-                .names_chirho
-                .get(&binding_chirho.binder_chirho.id_chirho)
-                .is_some_and(|name_chirho| name_chirho == "resultChirho")
-        })
-        .unwrap()
-        .clone();
-    binding_chirho.rhs_chirho = expression_chirho;
-    core_chirho.bindings_chirho = vec![binding_chirho];
-    assert!(
-        !core_chirho.uses_primitive_chirho(
-            haskelujah_core_chirho::expr_chirho::INTEGER_LITERAL_PRIMOP_CHIRHO
-        )
-    );
-    assert!(core_chirho.requires_opaque_integer_runtime_chirho());
-    for result_chirho in [
-        haskelujah_backend_llvm_chirho::try_compile_core_to_llvm_chirho(&core_chirho).map(|_| ()),
-        haskelujah_backend_llvm_chirho::try_compile_core_to_llvm_executable_chirho(&core_chirho)
-            .map(|_| ()),
-        haskelujah_backend_wasm_chirho::try_compile_core_to_wasm_chirho(&core_chirho).map(|_| ()),
-        haskelujah_backend_wasm_chirho::try_compile_core_to_wasm_executable_chirho(&core_chirho)
-            .map(|_| ()),
-        haskelujah_backend_cranelift_chirho::compile_core_to_object_chirho(
-            &core_chirho,
-            &Default::default(),
-        )
-        .map(|_| ()),
-        haskelujah_backend_cranelift_chirho::compile_core_to_object_executable_chirho(
-            &core_chirho,
-            &Default::default(),
-        )
-        .map(|_| ()),
-        haskelujah_backend_cranelift_chirho::jit_chirho::jit_execute_chirho(&core_chirho)
-            .map(|_| ()),
-    ] {
-        assert!(result_chirho.unwrap_err().contains("Integer"));
     }
 }

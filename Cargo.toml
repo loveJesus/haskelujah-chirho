@@ -30,6 +30,8 @@ members = [
   "crates/haskelujah-gui-chirho",
   "crates/haskelujah-hir-chirho",
   "crates/haskelujah-tc-chirho",
+  "crates/haskelujah-stg-lower-chirho",
+  "crates/haskelujah-next-chirho",
 ]
 
 [workspace.package]
