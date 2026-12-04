@@ -15,6 +15,8 @@ mod instance_matching_chirho;
 mod integer_defaulting_chirho;
 #[path = "class_chirho/superclasses_chirho.rs"]
 mod superclasses_chirho;
+#[path = "class_chirho/worklist_chirho.rs"]
+mod worklist_chirho;
 pub use evidence_chirho::{
     ClassInfoChirho, EvTermChirho, EvVarChirho, GivenDictChirho, InstanceInfoChirho,
     InstanceMethodInfoChirho, MethodInfoChirho, ScopeKindChirho, WantedDictChirho,
@@ -41,6 +43,8 @@ struct ScopeChirho {
     level_chirho: u32,
     given_equalities_chirho: bool,
     kind_chirho: ScopeKindChirho,
+    /// Every Wanted owned by this scope or a descendant was created at or after this index.
+    first_wanted_chirho: usize,
     skolems_chirho: Vec<crate::RigidIdChirho>,
     signature_variables_chirho: HashMap<NameIdChirho, TyChirho>,
     givens_chirho: Vec<GivenDictChirho>,
@@ -64,6 +68,7 @@ pub struct SolverChirho {
     failure_chirho: Option<TcErrorChirho>,
     evidence_chirho: Vec<evidence_chirho::EvidenceRecordChirho>,
     dictionary_wanteds_chirho: Vec<WantedDictChirho>,
+    work_chirho: worklist_chirho::DictionaryWorkChirho,
     given_arguments_chirho: HashSet<TyChirho>,
     has_unstable_givens_chirho: bool,
     has_superclasses_chirho: bool,
@@ -84,6 +89,7 @@ impl SolverChirho {
                 level_chirho: 0,
                 given_equalities_chirho: false,
                 kind_chirho: ScopeKindChirho::RootChirho,
+                first_wanted_chirho: 0,
                 skolems_chirho: Vec::new(),
                 signature_variables_chirho: HashMap::new(),
                 givens_chirho: Vec::new(),
@@ -94,6 +100,7 @@ impl SolverChirho {
             failure_chirho,
             evidence_chirho: Vec::new(),
             dictionary_wanteds_chirho: Vec::new(),
+            work_chirho: Default::default(),
             given_arguments_chirho: HashSet::new(),
             has_unstable_givens_chirho: false,
             has_superclasses_chirho: false,
@@ -234,6 +241,7 @@ impl SolverChirho {
             level_chirho,
             given_equalities_chirho,
             kind_chirho,
+            first_wanted_chirho: self.dictionary_wanteds_chirho.len(),
             skolems_chirho: Vec::new(),
             signature_variables_chirho: HashMap::new(),
             givens_chirho: Vec::new(),
@@ -386,6 +394,9 @@ impl SolverChirho {
         trail_chirho.push((meta_chirho, cell_chirho));
         self.arena_chirho.metas_chirho[meta_chirho.index_chirho as usize].fill_chirho =
             Some(image_chirho);
+        // A rolled-back assignment only costs its watchers one more examination.
+        self.work_chirho
+            .kick_out_meta_chirho(meta_chirho, self.has_unstable_givens_chirho);
         Ok(true)
     }
 

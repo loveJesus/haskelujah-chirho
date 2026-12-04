@@ -4,7 +4,7 @@
 
 use super::*;
 
-fn solver_with_class_chirho(ceiling_chirho: usize) -> (SolverChirho, TyChirho) {
+pub(super) fn solver_with_class_chirho(ceiling_chirho: usize) -> (SolverChirho, TyChirho) {
     let mut solver_chirho = SolverChirho::new_chirho(ceiling_chirho);
     let class_chirho = NameIdChirho(1);
     solver_chirho
@@ -221,7 +221,7 @@ fn a_signature_owned_skolem_blocks_floating_but_an_outer_capture_still_floats_ch
     );
 }
 
-fn register_list_instance_chirho(solver_chirho: &mut SolverChirho) -> NameIdChirho {
+pub(super) fn register_list_instance_chirho(solver_chirho: &mut SolverChirho) -> NameIdChirho {
     let type_chirho = solver_chirho
         .arena_chirho
         .con_chirho(crate::TyConChirho::TypeChirho)

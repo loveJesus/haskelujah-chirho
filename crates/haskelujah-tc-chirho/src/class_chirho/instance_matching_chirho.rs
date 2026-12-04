@@ -108,6 +108,8 @@ impl SolverChirho {
                 "duplicate source class instance",
             ));
         }
+        // A new instance may solve any stuck Wanted of its class.
+        self.work_chirho.kick_out_all_chirho();
         Ok(())
     }
 

@@ -268,6 +268,38 @@ impl TypeArenaChirho {
         Ok(variables_chirho)
     }
 
+    /// Unfilled, ungeneralized metas reachable from a type: the cells whose assignment
+    /// can change its zonked form. Explicit foralls are walked, never refused.
+    pub(crate) fn flexible_metas_chirho(
+        &self,
+        root_chirho: TyChirho,
+    ) -> Result<Vec<MetaIdChirho>, TcErrorChirho> {
+        let mut work_chirho = vec![root_chirho];
+        let mut seen_chirho = std::collections::HashSet::new();
+        let mut metas_chirho = Vec::new();
+        while let Some(ty_chirho) = work_chirho.pop() {
+            let ty_chirho = self.resolve_chirho(ty_chirho)?;
+            if !seen_chirho.insert(ty_chirho) {
+                continue;
+            }
+            match self.node_chirho(ty_chirho)? {
+                TyNodeChirho::MetaChirho(meta_chirho) => {
+                    if self.flexible_meta_chirho(*meta_chirho)? {
+                        metas_chirho.push(*meta_chirho);
+                    }
+                }
+                TyNodeChirho::AppChirho(left_chirho, right_chirho)
+                | TyNodeChirho::FunChirho(left_chirho, right_chirho) => {
+                    work_chirho.extend([*left_chirho, *right_chirho])
+                }
+                TyNodeChirho::TupleChirho(items_chirho) => work_chirho.extend(items_chirho),
+                TyNodeChirho::ForallChirho { body_chirho, .. } => work_chirho.push(*body_chirho),
+                TyNodeChirho::ConChirho(_) | TyNodeChirho::RigidChirho(_) => {}
+            }
+        }
+        Ok(metas_chirho)
+    }
+
     pub(crate) fn promote_chirho(
         &mut self,
         roots_chirho: &[TyChirho],

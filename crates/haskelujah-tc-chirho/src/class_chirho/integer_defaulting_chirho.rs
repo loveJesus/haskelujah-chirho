@@ -25,15 +25,9 @@ impl SolverChirho {
         let mut classes_chirho: HashMap<TyChirho, HashSet<NameIdChirho>> = HashMap::new();
         // One zonked view of all remaining constraints: a non-unary occurrence or
         // another class blocks its variable, even if Num Integer exists.
-        for index_chirho in 0..self.dictionary_wanteds_chirho.len() {
+        for index_chirho in self.work_chirho.unsolved_from_chirho(0) {
             self.arena_chirho.reserve_auxiliary_chirho()?;
             let wanted_chirho = self.dictionary_wanteds_chirho[index_chirho].clone();
-            if self
-                .evidence_term_chirho(wanted_chirho.evidence_chirho)?
-                .is_some()
-            {
-                continue;
-            }
             let predicate_chirho = self
                 .arena_chirho
                 .replace_chirho(wanted_chirho.predicate_chirho, HashMap::new())?;

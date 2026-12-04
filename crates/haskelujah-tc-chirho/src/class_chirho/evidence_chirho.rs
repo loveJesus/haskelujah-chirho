@@ -10,6 +10,9 @@ use std::collections::HashMap;
 #[cfg(test)]
 #[path = "evidence_tests_chirho.rs"]
 mod evidence_tests_chirho;
+#[cfg(test)]
+#[path = "worklist_tests_chirho.rs"]
+mod worklist_tests_chirho;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct EvVarChirho {
@@ -92,6 +95,8 @@ pub(super) struct EvidenceRecordChirho {
     pub(super) scope_chirho: ScopeIdChirho,
     pub(super) kind_chirho: EvidenceKindChirho,
     term_chirho: Option<EvTermChirho>,
+    /// The Wanted this variable answers, so binding it retires that Wanted from the work.
+    wanted_chirho: Option<usize>,
 }
 
 #[derive(Debug, Clone)]
@@ -314,6 +319,7 @@ impl SolverChirho {
             scope_chirho,
             kind_chirho,
             term_chirho: None,
+            wanted_chirho: None,
         });
         Ok(variable_chirho)
     }
@@ -345,6 +351,7 @@ impl SolverChirho {
             EvidenceKindChirho::BindingChirho(BindingKindChirho::WantedChirho),
         )?;
         self.arena_chirho.reserve_auxiliary_chirho()?;
+        let index_chirho = self.dictionary_wanteds_chirho.len();
         self.dictionary_wanteds_chirho.push(WantedDictChirho {
             predicate_chirho,
             evidence_chirho,
@@ -352,6 +359,8 @@ impl SolverChirho {
             span_chirho,
             origin_chirho,
         });
+        self.evidence_chirho[evidence_chirho.index_chirho].wanted_chirho = Some(index_chirho);
+        self.work_chirho.created_chirho(index_chirho);
         Ok(evidence_chirho)
     }
 
@@ -389,6 +398,7 @@ impl SolverChirho {
                 superclass_depth_chirho: 0,
                 blocked_chirho: false,
             });
+        self.work_chirho.kick_out_argument_chirho(argument_chirho);
         Ok(evidence_chirho)
     }
 
@@ -425,6 +435,7 @@ impl SolverChirho {
         }
         let scope_chirho = record_chirho.scope_chirho;
         let predicate_chirho = record_chirho.predicate_chirho;
+        let wanted_index_chirho = record_chirho.wanted_chirho;
         let proved_chirho = match &term_chirho {
             EvTermChirho::VariableChirho(other_chirho) => {
                 let other_record_chirho = self.evidence_record_chirho(*other_chirho)?;
@@ -510,6 +521,9 @@ impl SolverChirho {
         self.scopes_chirho[scope_chirho.index_chirho]
             .evidence_bindings_chirho
             .push(variable_chirho);
+        if let Some(index_chirho) = wanted_index_chirho {
+            self.work_chirho.solved_chirho(index_chirho);
+        }
         Ok(())
     }
 
@@ -519,13 +533,10 @@ impl SolverChirho {
     ) -> Result<Vec<TyChirho>, TcErrorChirho> {
         let mut result_chirho = Vec::new();
         let mut seen_chirho = HashSet::new();
-        for index_chirho in 0..self.dictionary_wanteds_chirho.len() {
+        let first_chirho = self.frame_chirho(scope_chirho)?.first_wanted_chirho;
+        for index_chirho in self.work_chirho.unsolved_from_chirho(first_chirho) {
             let wanted_chirho = self.dictionary_wanteds_chirho[index_chirho].clone();
-            if self
-                .evidence_term_chirho(wanted_chirho.evidence_chirho)?
-                .is_some()
-                || !self.within_chirho(wanted_chirho.scope_chirho, scope_chirho)?
-            {
+            if !self.within_chirho(wanted_chirho.scope_chirho, scope_chirho)? {
                 continue;
             }
             let variables_chirho = self
@@ -574,25 +585,20 @@ impl SolverChirho {
         result_chirho
     }
 
+    /// One pass over the work list in creation order. A Wanted is solved from a Given,
+    /// shared with an earlier Wanted of the same owner and predicate, or solved from an
+    /// instance; otherwise it is parked until something it depends on changes.
     fn solve_dictionary_work_chirho(&mut self) -> Result<(), TcErrorChirho> {
         let mut earlier_chirho = HashMap::new();
         let mut given_cache_chirho: HashMap<ScopeIdChirho, HashMap<TyChirho, EvVarChirho>> =
             HashMap::new();
-        let mut next_chirho = 0;
-        while next_chirho < self.dictionary_wanteds_chirho.len() {
-            let index_chirho = next_chirho;
-            next_chirho += 1;
+        while let Some(index_chirho) = self.work_chirho.next_chirho() {
             let wanted_chirho = self.dictionary_wanteds_chirho[index_chirho].clone();
-            if self
-                .evidence_term_chirho(wanted_chirho.evidence_chirho)?
-                .is_some()
-            {
-                continue;
-            }
             let predicate_chirho = self
                 .arena_chirho
                 .replace_chirho(wanted_chirho.predicate_chirho, HashMap::new())?;
             let (class_chirho, argument_chirho) = self.predicate_view_chirho(predicate_chirho)?;
+            let key_chirho = (wanted_chirho.scope_chirho, predicate_chirho);
             // Stable Given arguments cannot become a constructor or a different variable.
             // An unstable low-level Given disables this optimization, preserving later unification.
             let may_match_given_chirho = self.has_unstable_givens_chirho
@@ -646,62 +652,102 @@ impl SolverChirho {
                     "a naked superclass obligation cannot be discharged by a Given",
                 ));
             }
+            // A Wanted with this owner and predicate that an earlier pass left stuck.
+            let twin_chirho = self
+                .work_chirho
+                .representative_chirho(&key_chirho)
+                .filter(|twin_chirho| *twin_chirho != index_chirho);
             if let Some(evidence_chirho) = found_chirho {
                 self.bind_evidence_chirho(
                     wanted_chirho.evidence_chirho,
                     EvTermChirho::VariableChirho(evidence_chirho),
                 )?;
-            } else if let Some(evidence_chirho) =
-                earlier_chirho.get(&(wanted_chirho.scope_chirho, predicate_chirho))
-            {
-                self.bind_evidence_chirho(
-                    wanted_chirho.evidence_chirho,
-                    EvTermChirho::VariableChirho(*evidence_chirho),
-                )?;
-            } else if let Some((instance_chirho, type_arguments_chirho)) =
-                self.match_instance_chirho(class_chirho, argument_chirho)?
-            {
-                let (_, context_chirho) =
-                    self.instance_application_chirho(instance_chirho, &type_arguments_chirho)?;
-                let mut dictionary_arguments_chirho = Vec::new();
-                // Admitted contexts mention only bare, distinct head variables: each child
-                // is a strict subterm of the selected head, so expansion cannot cycle.
-                for predicate_chirho in context_chirho {
-                    dictionary_arguments_chirho.push(self.want_dictionary_origin_chirho(
-                        wanted_chirho.scope_chirho,
-                        predicate_chirho,
-                        wanted_chirho.span_chirho,
-                        WantedOriginChirho::InstanceContextChirho,
-                    )?);
+                // The twin meets the same Given when it is examined again.
+                if let Some(twin_chirho) = twin_chirho {
+                    self.work_chirho.kick_out_chirho(twin_chirho);
                 }
+            } else if let Some(evidence_chirho) = earlier_chirho.get(&key_chirho).copied() {
                 self.bind_evidence_chirho(
                     wanted_chirho.evidence_chirho,
-                    EvTermChirho::InstanceChirho {
-                        instance_chirho,
-                        type_arguments_chirho,
-                        dictionary_arguments_chirho,
-                    },
+                    EvTermChirho::VariableChirho(evidence_chirho),
                 )?;
+            } else if let Some(twin_chirho) =
+                twin_chirho.filter(|twin_chirho| *twin_chirho < index_chirho)
+            {
+                let evidence_chirho = self.dictionary_wanteds_chirho[twin_chirho].evidence_chirho;
+                self.bind_evidence_chirho(
+                    wanted_chirho.evidence_chirho,
+                    EvTermChirho::VariableChirho(evidence_chirho),
+                )?;
+                earlier_chirho.insert(key_chirho, evidence_chirho);
+            } else {
+                let stuck_chirho = if let Some((instance_chirho, type_arguments_chirho)) =
+                    self.match_instance_chirho(class_chirho, argument_chirho)?
+                {
+                    let (_, context_chirho) =
+                        self.instance_application_chirho(instance_chirho, &type_arguments_chirho)?;
+                    let mut dictionary_arguments_chirho = Vec::new();
+                    // Admitted contexts mention only bare, distinct head variables: each child
+                    // is a strict subterm of the selected head, so expansion cannot cycle.
+                    for predicate_chirho in context_chirho {
+                        dictionary_arguments_chirho.push(self.want_dictionary_origin_chirho(
+                            wanted_chirho.scope_chirho,
+                            predicate_chirho,
+                            wanted_chirho.span_chirho,
+                            WantedOriginChirho::InstanceContextChirho,
+                        )?);
+                    }
+                    self.bind_evidence_chirho(
+                        wanted_chirho.evidence_chirho,
+                        EvTermChirho::InstanceChirho {
+                            instance_chirho,
+                            type_arguments_chirho,
+                            dictionary_arguments_chirho,
+                        },
+                    )?;
+                    false
+                } else {
+                    true
+                };
+                // A later twin shares this Wanted, as one rescan in creation order would decide.
+                if let Some(twin_chirho) = twin_chirho {
+                    let twin_evidence_chirho =
+                        self.dictionary_wanteds_chirho[twin_chirho].evidence_chirho;
+                    self.bind_evidence_chirho(
+                        twin_evidence_chirho,
+                        EvTermChirho::VariableChirho(wanted_chirho.evidence_chirho),
+                    )?;
+                }
+                if stuck_chirho {
+                    let metas_chirho = self.arena_chirho.flexible_metas_chirho(predicate_chirho)?;
+                    self.work_chirho.park_chirho(
+                        index_chirho,
+                        key_chirho,
+                        argument_chirho,
+                        metas_chirho,
+                    );
+                }
             }
             earlier_chirho
-                .entry((wanted_chirho.scope_chirho, predicate_chirho))
+                .entry(key_chirho)
                 .or_insert(wanted_chirho.evidence_chirho);
         }
         Ok(())
     }
 
+    /// How many times a Wanted has been examined: a deterministic measure of solver work.
+    pub fn dictionary_examinations_chirho(&self) -> u64 {
+        self.work_chirho.examinations_chirho()
+    }
+
     pub(crate) fn unresolved_dictionaries_chirho(
         &self,
     ) -> Result<Vec<WantedDictChirho>, TcErrorChirho> {
-        let mut result_chirho = Vec::new();
-        for wanted_chirho in &self.dictionary_wanteds_chirho {
-            if self
-                .evidence_term_chirho(wanted_chirho.evidence_chirho)?
-                .is_none()
-            {
-                result_chirho.push(wanted_chirho.clone());
-            }
-        }
-        Ok(result_chirho)
+        Ok(self
+            .work_chirho
+            .unsolved_from_chirho(0)
+            .into_iter()
+            .map(|index_chirho| self.dictionary_wanteds_chirho[index_chirho].clone())
+            .collect())
     }
 }
