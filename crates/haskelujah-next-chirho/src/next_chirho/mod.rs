@@ -24,6 +24,9 @@ pub use io_chirho::{MainOutcomeChirho, RunLimitsChirho, run_main_chirho, run_mai
 mod list_operators_tests_chirho;
 mod parse_chirho;
 #[cfg(test)]
+#[path = "tests_chirho/scaling_tests_chirho.rs"]
+mod scaling_tests_chirho;
+#[cfg(test)]
 #[path = "tests_chirho/show_tests_chirho.rs"]
 mod show_tests_chirho;
 mod source_interfaces_chirho;
