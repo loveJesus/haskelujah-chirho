@@ -241,12 +241,8 @@ fn complex_application_heads_keep_each_invocations_environment_chirho() {
 #[test]
 fn class_producers_retain_kind_and_value_namespace_errors_chirho() {
     for source_chirho in [
-        include_str!(
-            "../../../../../ghc-tests-chirho/typecheck-chirho/should_fail/tcfail146.hs"
-        ),
-        include_str!(
-            "../../../../../ghc-tests-chirho/typecheck-chirho/should_fail/tcfail147.hs"
-        ),
+        include_str!("../../../../../ghc-tests-chirho/typecheck-chirho/should_fail/tcfail146.hs"),
+        include_str!("../../../../../ghc-tests-chirho/typecheck-chirho/should_fail/tcfail147.hs"),
     ] {
         let error_chirho = compile_source_chirho(source_chirho).unwrap_err();
         assert_eq!(error_chirho.kind_chirho, NextErrorKindChirho::TypeChirho);
