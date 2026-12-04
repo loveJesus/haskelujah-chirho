@@ -1,0 +1,76 @@
+g1
+
+# 1 "./headers-chirho/guarded.h" 1
+
+
+guarded-body "./headers-chirho/guarded.h"
+
+# 3 "guards.in" 2
+g2 after first guarded
+
+g3 after second guarded (not entered)
+
+g4 after angled guarded (same file, other name)
+
+# 1 "./headers-chirho/guarded-if.h" 1
+
+
+
+guarded-if-body
+
+# 9 "guards.in" 2
+g5
+
+g6 after second guarded-if
+
+# 1 "./headers-chirho/not-guarded.h" 1
+
+
+not-guarded-body
+
+trailing-text
+
+# 13 "guards.in" 2
+g7
+
+# 1 "./headers-chirho/not-guarded.h" 1
+
+
+
+
+trailing-text
+
+# 15 "guards.in" 2
+g8 after second not-guarded (entered, body skipped)
+
+# 1 "./headers-chirho/once.h" 1
+
+once-body
+
+# 17 "guards.in" 2
+g9
+
+g10 after second once
+
+g11 after angled once
+
+# 1 "./headers-chirho/guarded.h" 1
+
+
+guarded-body "./headers-chirho/guarded.h"
+
+# 24 "guards.in" 2
+g12 after guarded with macro undefined (entered again)
+
+# 1 "./headers-chirho/directives-only.h" 1
+# 26 "guards.in" 2
+g13 1 2
+
+# 1 "./headers-chirho/empty.h" 1
+# 28 "guards.in" 2
+g14 after empty
+
+# 1 "./headers-chirho/empty.h" 1
+# 30 "guards.in" 2
+g15 end
+

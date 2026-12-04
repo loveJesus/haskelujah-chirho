@@ -1,0 +1,44 @@
+n1
+
+# 1 "./headers-chirho/no-newline.h" 1
+no-newline-body
+# 3 "no-newline.in" 2
+n2 text right after a header without final newline
+
+# 1 "./headers-chirho/no-newline.h" 1
+no-newline-body
+# 5 "no-newline.in" 2
+# 1 "./headers-chirho/no-newline.h" 1
+no-newline-body
+# 6 "no-newline.in" 2
+n3 after two in a row
+
+# 1 "./headers-chirho/no-newline.h" 1
+no-newline-body
+# 8 "no-newline.in" 2
+  n4 indented after
+
+# 1 "./headers-chirho/no-newline.h" 1
+no-newline-body
+# 10 "no-newline.in" 2
+
+n5 1
+
+# 1 "./headers-chirho/no-newline.h" 1
+no-newline-body
+# 13 "no-newline.in" 2
+
+n6 after blank
+
+# 1 "./headers-chirho/no-newline.h" 1
+no-newline-body
+# 16 "no-newline.in" 2
+  #define INDENTED 2
+n7 INDENTED
+
+# 1 "./headers-chirho/empty.h" 1
+# 19 "no-newline.in" 2
+# 1 "./headers-chirho/no-newline.h" 1
+no-newline-body
+# 20 "no-newline.in" 2
+

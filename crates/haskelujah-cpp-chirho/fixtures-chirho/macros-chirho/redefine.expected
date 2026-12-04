@@ -1,0 +1,54 @@
+
+r1 1
+
+r2 2
+
+r3 A
+
+
+
+r4 A fn<1>
+
+r5 obj obj(1)
+
+r6 obj
+
+r7 A
+
+r8 again
+
+
+
+r10 [] [] [x y]
+
+
+
+
+r11 [after-comment] [before after] [trailing] [a b]
+
+
+r12 1 (x) not-function (x) not-function(2)
+
+r13 +1
+
+r14 "s"
+
+r15 6 5 4 3 2 1
+
+r16 1 +2
+
+r17 # 1 ## y #1
+
+r18 "unterminated string BAR after
+
+r19 'unterminated char after
+
+r20 [body]
+
+r21 [body]
+
+r22 [ 1 ][  2  ]
+
+r23 a b c
+r24 end
+

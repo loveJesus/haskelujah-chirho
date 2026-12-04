@@ -1,0 +1,38 @@
+
+
+
+
+
+
+
+
+c1 x = '\'' ; baz
+c2 "a\"b BAR" baz "c\\" baz
+c3 $baz baz$ a$baz$
+c4 [1|2] F (3,4) [ 5 | 6 ] [(a,b)|c] ["x,y"|','] [|] [baz|baz baz]
+c5 F
+c5b (7,8) F x
+c6 multi
+    
+# 15 "function-like.in"
+   line multi
+    
+# 15 "function-like.in"
+   line after
+
+c7 zed Z ( ) {-# UNPACK #-} !(MVar (Stream a)) "x" #baz baz##baz REC+1
+c8   end
+
+c9 [1|
+   
+# 20 "function-like.in"
+   2] [3|
+
+   
+# 21 "function-like.in"
+      4] tail
+
+
+d1 [1|2] [1|2] [1 1|2 2]
+d2 end F
+

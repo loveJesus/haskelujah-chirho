@@ -1,0 +1,55 @@
+text line
+  # define Y 2
+Y after text
+#define BAR baz
+  #  define X 1
+X after directive
+foo
+#-}
+next BAR
+  #osthreads#   two   spaces BAR /* c */ don't   stop BAR
+e0 before
+   #boundthreads#
+ #interruptible# text BAR
+#-}
+#)
+# 12 "foo"
+#!shebang BAR
+#unknown directive BAR
+#unknown   two   spaces BAR /* c */ end
+#
+e6 null-directive
+#
+#	
+e7 spaces-after-hash
+a = x <# y
+b = (# 1 #> 2)
+#define Q 1
+b = (# Q #> Q)
+c Q
+{-# LANGUAGE CPP #-}
+{-# INLINE foo #-} BAR
+x # y ## z #BAR# BAR#
+#"string" BAR
+#'c' BAR
+#123abc BAR
+#(paren) BAR
+## double BAR
+#@ at BAR
+#BAR as directive name
+#Q
+#  BAR   spaced
+e8 text
+#unknown1
+#unknown2 BAR
+e9 after two unknown
+#unknown3
+#assert machine(x)
+#unassert machine(x) BAR
+#__public_macro BAR
+#include_nextish BAR
+#Define X 2
+#DEFINE BAR
+
+e10 after unknown and blank
+end

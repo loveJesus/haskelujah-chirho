@@ -1,0 +1,1277 @@
+# 10 "expressions.in"
+x1 yes
+
+
+
+
+
+
+x2 no
+
+
+x3 yes
+
+
+
+
+x4 yes
+
+
+
+
+
+
+x5 no
+
+
+x6 yes
+
+
+
+
+x7 yes
+
+
+
+
+x8 yes
+
+
+
+
+x9 yes
+
+
+
+
+x10 yes
+
+
+
+
+x11 yes
+
+
+
+
+x12 yes
+
+
+
+
+
+
+x13 no
+
+
+x14 yes
+
+
+
+
+x15 yes
+
+
+
+
+x16 yes
+
+
+
+
+x17 yes
+
+
+
+
+x18 yes
+
+
+
+
+x19 yes
+
+
+
+
+x20 yes
+
+
+
+
+x21 yes
+
+
+
+
+x22 yes
+
+
+
+
+x23 yes
+
+
+
+
+x24 yes
+
+
+
+
+x25 yes
+
+
+
+
+x26 yes
+
+
+
+
+x27 yes
+
+
+
+
+x28 yes
+
+
+
+
+x29 yes
+
+
+
+
+x30 yes
+
+
+
+
+x31 yes
+
+
+
+
+x32 yes
+
+
+
+
+x33 yes
+
+
+
+
+x34 yes
+
+
+
+
+
+
+x35 no
+
+
+x36 yes
+
+
+
+
+x37 yes
+
+
+
+
+x38 yes
+
+
+
+
+x39 yes
+
+
+
+
+x40 yes
+
+
+
+
+x41 yes
+
+
+
+
+
+
+x42 no
+
+
+x43 yes
+
+
+
+
+x44 yes
+
+
+
+
+x45 yes
+
+
+
+
+
+
+x46 no
+
+
+
+
+x47 no
+
+
+x48 yes
+
+
+
+
+x49 yes
+
+
+
+
+x50 yes
+
+
+
+
+
+
+x51 no
+
+
+
+
+x52 no
+
+
+x53 yes
+
+
+
+
+
+
+x54 no
+
+
+
+
+x55 no
+
+
+x56 yes
+
+
+
+
+x57 yes
+
+
+
+
+x58 yes
+
+
+
+
+
+
+x59 no
+
+
+x60 yes
+
+
+
+
+
+
+x61 no
+
+
+x62 yes
+
+
+
+
+
+
+x63 no
+
+
+x64 yes
+
+
+
+
+
+
+x65 no
+
+
+x66 yes
+
+
+
+
+x67 yes
+
+
+
+
+
+
+x68 no
+
+
+x69 yes
+
+
+
+
+
+
+x70 no
+
+
+x71 yes
+
+
+
+
+x72 yes
+
+
+
+
+x73 yes
+
+
+
+
+x74 yes
+
+
+
+
+x75 yes
+
+
+
+
+x76 yes
+
+
+
+
+x77 yes
+
+
+
+
+
+
+x78 no
+
+
+x79 yes
+
+
+
+
+x80 yes
+
+
+
+
+x81 yes
+
+
+
+
+x82 yes
+
+
+
+
+x83 yes
+
+
+
+
+x84 yes
+
+
+
+
+x85 yes
+
+
+
+
+x86 yes
+
+
+
+
+x87 yes
+
+
+
+
+x88 yes
+
+
+
+
+x89 yes
+
+
+
+
+x90 yes
+
+
+
+
+x91 yes
+
+
+
+
+x92 yes
+
+
+
+
+x93 yes
+
+
+
+
+x94 yes
+
+
+
+
+x95 yes
+
+
+
+
+x96 yes
+
+
+
+
+x97 yes
+
+
+
+
+x98 yes
+
+
+
+
+x99 yes
+
+
+
+
+x100 yes
+
+
+
+
+x101 yes
+
+
+
+
+x102 yes
+
+
+
+
+x103 yes
+
+
+
+
+x104 yes
+
+
+
+
+x105 yes
+
+
+
+
+
+
+x106 no
+
+
+
+
+x107 no
+
+
+x108 yes
+
+
+
+
+x109 yes
+
+
+
+
+x110 yes
+
+
+
+
+x111 yes
+
+
+
+
+x112 yes
+
+
+
+
+x113 yes
+
+
+
+
+x114 yes
+
+
+
+
+x115 yes
+
+
+
+
+x116 yes
+
+
+
+
+x117 yes
+
+
+
+
+x118 yes
+
+
+
+
+
+
+x119 no
+
+
+x120 yes
+
+
+
+
+x121 yes
+
+
+
+
+x122 yes
+
+
+
+
+x123 yes
+
+
+
+
+x124 yes
+
+
+
+
+x125 yes
+
+
+
+
+x126 yes
+
+
+
+
+
+
+x127 no
+
+
+x128 yes
+
+
+
+
+x129 yes
+
+
+
+
+x130 yes
+
+
+
+
+x131 yes
+
+
+
+
+x132 yes
+
+
+
+
+x133 yes
+
+
+
+
+x134 yes
+
+
+
+
+
+
+x135 no
+
+
+
+
+x136 no
+
+
+x137 yes
+
+
+
+
+x138 yes
+
+
+
+
+x139 yes
+
+
+
+
+x140 yes
+
+
+
+
+x141 yes
+
+
+
+
+x142 yes
+
+
+
+
+x143 yes
+
+
+
+
+x144 yes
+
+
+
+
+x145 yes
+
+
+
+
+
+
+x146 no
+
+
+x147 yes
+
+
+
+
+
+
+x148 no
+
+
+x149 yes
+
+
+
+
+x150 yes
+
+
+
+
+
+
+x151 no
+
+
+
+
+x152 no
+
+
+x153 yes
+
+
+
+
+x154 yes
+
+
+
+
+
+
+y1 no
+
+
+
+
+y2 no
+
+
+y3 yes
+
+
+
+
+y4 yes
+
+
+
+
+
+
+y5 no
+
+
+y6 yes
+
+
+
+
+y7 yes
+
+
+
+
+y8 yes
+
+
+
+
+y9 yes
+
+
+
+
+y10 yes
+
+
+
+
+y11 yes
+
+
+
+
+y12 yes
+
+
+
+
+y13 yes
+
+
+
+
+y14 yes
+
+
+
+
+y15 yes
+
+
+
+
+y16 yes
+
+
+
+
+
+
+y17 no
+
+
+
+
+y18 no
+
+
+
+
+y19 no
+
+
+
+
+y20 no
+
+
+y21 yes
+
+
+
+
+y22 yes
+
+
+
+
+y23 yes
+
+
+
+
+y24 yes
+
+
+
+
+y25 yes
+
+
+
+
+
+
+y26 no
+
+
+y27 yes
+
+
+
+
+y28 yes
+
+
+
+
+y29 yes
+
+
+
+
+y30 yes
+
+
+
+
+
+
+y31 no
+
+
+y32 yes
+
+
+
+
+y33 yes
+
+
+
+
+
+
+y34 no
+
+
+y35 yes
+
+
+
+
+y36 yes
+
+
+
+
+y37 yes
+
+
+
+
+y38 yes
+
+
+
+
+y39 yes
+
+
+
+
+y40 yes
+
+
+
+
+y41 yes
+
+
+
+
+y42 yes
+
+
+
+
+y43 yes
+
+
+
+
+
+
+y44 no
+
+
+y45 yes
+
+
+
+
+y46 yes
+
+
+
+
+y47 yes
+
+
+
+
+
+
+y48 no
+
+
+y49 yes
+
+
+
+
+
+
+y50 no
+
+
+
+
+y51 no
+
+
+y52 yes
+
+
+
+
+
+
+y53 no
+
+
+y54 yes
+
+
+
+
+
+
+y55 no
+
+
+y56 yes
+
+
+
+
+y57 yes
+
+
+
+
+y58 yes
+
+
+
+
+y59 yes
+
+
+
+
+y60 yes
+
+
+
+
+y61 yes
+
+
+
+
+y62 yes
+
+
+
+
+y63 yes
+
+
+
+
+y64 yes
+
+
+
+
+
+
+y65 no
+
+
+y66 yes
+
+
+
+
+y67 yes
+
+
+
+
+y68 yes
+
+
+
+
+y69 yes
+
+
+
+
+y70 yes
+
+
+
+
+y71 yes
+
+
+
+
+y72 yes
+
+
+
+
+y73 yes
+
+
+
+
+y74 yes
+
+
+
+
+y75 yes
+
+
+
+
+y76 yes
+
+
+
+
+y77 yes
+
+
+
+
+y78 yes
+
+
+
+
+y79 yes
+
+
+
+
+y80 yes
+
+
+
+
+y81 yes
+
+
+
+
+y82 yes
+
+
+
+
+y83 yes
+
+
+
+
+y84 yes
+
+
+
+
+y85 yes
+
+
+
+
+y86 yes
+
+
+
+
+y87 yes
+
+
+
+
+y88 yes
+
+
+
+
+y89 yes
+
+
+
+
+y90 yes
+
+
+
+
+y91 yes
+
+
+
+
+y92 yes
+
+
+
+
+y93 yes
+
+
+
+
+y94 yes
+
+
+
+
+y95 yes
+
+
+
+
+
+
+y96 no
+
+
+y97 yes
+
+
+
+
+y98 yes
+
+
+
+
+y99 yes
+
+
+
+
+y100 yes
+
+
+
+
+y101 yes
+
+
+
+end
+

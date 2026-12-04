@@ -1,0 +1,30 @@
+b1 before
+#include "headers-chirho/plain.h"
+b2 after PLAIN_VALUE __FILE__ __LINE__ __INCLUDE_LEVEL__
+#include <headers-chirho/plain.h>
+b3 angled
+#include "headers-chirho/nested.h"
+b4 after-nested
+  #  include   "headers-chirho/plain.h"
+b5 indented include after text line
+#include "headers-chirho/comment-pragma.h"
+b6 HDR_VALUE
+#include "headers-chirho/comment-pragma.h"
+b7 after second comment-pragma
+#define EMPTY
+#include "headers-chirho/plain.h" EMPTY
+b9 after include with empty macro
+#include "headers-chirho/plain.h" extra tokens
+b10 after include with extra tokens
+#include"headers-chirho/plain.h"
+b11 no space before the name
+#include /* comment */ "headers-chirho/plain.h" /* comment */
+b12 comments around the name
+#if 1
+#include "headers-chirho/plain.h"
+#endif
+b13 include inside if
+#if 0
+#include "headers-chirho/plain.h"
+#endif
+b14 end

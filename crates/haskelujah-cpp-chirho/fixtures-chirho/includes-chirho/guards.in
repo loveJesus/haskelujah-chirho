@@ -1,0 +1,30 @@
+g1
+#include "headers-chirho/guarded.h"
+g2 after first guarded
+#include "headers-chirho/guarded.h"
+g3 after second guarded (not entered)
+#include <headers-chirho/guarded.h>
+g4 after angled guarded (same file, other name)
+#include "headers-chirho/guarded-if.h"
+g5
+#include "headers-chirho/guarded-if.h"
+g6 after second guarded-if
+#include "headers-chirho/not-guarded.h"
+g7
+#include "headers-chirho/not-guarded.h"
+g8 after second not-guarded (entered, body skipped)
+#include "headers-chirho/once.h"
+g9
+#include "headers-chirho/once.h"
+g10 after second once
+#include <headers-chirho/once.h>
+g11 after angled once
+#undef GUARDED_H
+#include "headers-chirho/guarded.h"
+g12 after guarded with macro undefined (entered again)
+#include "headers-chirho/directives-only.h"
+g13 DIRECTIVES_ONLY SECOND
+#include "headers-chirho/empty.h"
+g14 after empty
+#include "headers-chirho/empty.h"
+g15 end

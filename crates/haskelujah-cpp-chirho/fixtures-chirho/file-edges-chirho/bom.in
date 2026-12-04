@@ -1,0 +1,4 @@
+﻿bom first line
+#define BAR baz
+second BAR
+﻿third line with a mark BAR

@@ -1,0 +1,42 @@
+c1 a  b
+c2 a  b
+
+c3 after
+ c4 text after comment
+   c5
+
+
+
+
+
+
+
+
+           c6 after nine-line comment
+c7
+
+# 26 "comments.in"
+           
+c8 after ten-line comment
+c9 empty comment at start
+c10 ab a  b ab
+c11 // not a comment  after
+c12 "string /* not comment */" '/* char? */' end
+
+c13 1 
+ #define NOTDIRECTIVE 1
+c14 NOTDIRECTIVE
+
+        #define NOTDIRECTIVE2 1
+c15 NOTDIRECTIVE2
+
+       
+
+c16 3
+c17 {-  after
+c18 a " after
+c19  after
+c20  after
+c21    end
+c22 end
+

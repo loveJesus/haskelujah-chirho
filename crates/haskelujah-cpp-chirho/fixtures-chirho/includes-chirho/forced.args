@@ -1,0 +1,8 @@
+-DFOO=from-command-line
+-DBARE
+-DEMPTYVAL=
+-DEXPR=(1 + 2)
+-include
+headers-chirho/directives-only.h
+-include
+headers-chirho/guarded.h

@@ -1,0 +1,131 @@
+
+s1 before
+
+
+
+
+s2
+
+
+
+indented-else-after-text
+
+s3
+
+
+
+
+
+
+
+s4 else-after-comment visible baz
+
+s5
+
+s5a taken
+
+# 36 "skipping.in"
+s6 second-elif baz
+
+# 49 "skipping.in"
+s7 elif-after-nested
+
+
+
+
+s8 elifdef
+
+
+
+
+
+
+s9 elifndef
+
+
+
+
+
+
+
+
+s10 else-after-elifdefs
+
+# 85 "skipping.in"
+s11 HIDDEN 85
+
+
+
+
+s13
+
+
+
+s14 visible only if the indented else was seen
+
+
+s15 trailing comment on if
+
+s16
+
+
+
+
+
+s17 else of empty if
+
+
+
+
+s18 elif with comment
+
+
+
+
+
+
+s19
+
+
+
+
+s20 spliced else
+
+
+
+
+
+
+s21 else after two false
+
+
+s22 if
+
+
+
+
+
+
+
+
+s23 taken
+
+
+
+
+
+
+s24 taken
+
+
+
+
+
+
+s25 elif taken
+
+
+
+
+s26 end
+

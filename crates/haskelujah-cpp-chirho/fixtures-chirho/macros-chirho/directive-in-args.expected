@@ -1,0 +1,80 @@
+
+
+d1 <a
+
+# 3 "directive-in-args.in"
+   mid
+
+# 3 "directive-in-args.in"
+   BAR> BAR mid
+
+
+
+
+
+d2 <
+
+# 9 "directive-in-args.in"
+   yes
+> end
+
+
+
+
+
+d3 <
+
+# 16 "directive-in-args.in"
+   elif-branch mid
+> end
+
+
+
+
+
+d4 <x
+
+# 23 "directive-in-args.in"
+   y> end
+
+
+d5 <x
+
+# 26 "directive-in-args.in"
+   baz
+> end
+
+
+
+
+
+
+d6 <a
+
+# 34 "directive-in-args.in"
+   b> end
+
+
+d7 <a
+
+# 37 "directive-in-args.in"
+   LATE
+
+# 37 "directive-in-args.in"
+   LATE> LATE end
+
+
+
+
+d8 <
+
+# 42 "directive-in-args.in"
+   yes> end
+
+
+
+
+
+
+d9 end
+

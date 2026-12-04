@@ -1,0 +1,9 @@
+f1 from-command-line 1 [] (1 + 2)
+f2 1 2 []
+
+f3 after guarded (forced before, so not entered)
+
+f4 expr-ok
+
+f5 "forced.in" 8 0 0
+

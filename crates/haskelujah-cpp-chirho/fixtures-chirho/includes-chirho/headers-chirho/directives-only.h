@@ -1,0 +1,2 @@
+#define DIRECTIVES_ONLY 1
+#define SECOND 2

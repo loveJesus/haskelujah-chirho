@@ -1,0 +1,85 @@
+#define ON 1
+#define OFF 0
+n0
+#if ON
+n1 on
+# if ON
+n2 on-on
+#  if OFF
+no
+#  elif ON
+n3 on-on-elif
+#   if OFF
+no
+#   else
+n4 deep-else
+#   endif
+#  else
+no
+#  endif
+# else
+no
+# endif
+#else
+no
+# if ON
+no
+# endif
+#endif
+#if OFF
+no
+#else
+n5 else
+# if OFF
+no
+# elif OFF
+no
+# else
+n6 else-else
+# endif
+#endif
+#if OFF
+#elif OFF
+#elif OFF
+#else
+n7 only-else
+#endif
+#if ON
+#elif ON
+#else
+#endif
+n8 empty-branches
+#if ON
+#if ON
+#if ON
+#if ON
+n9 four-deep
+#endif
+#endif
+#endif
+#endif
+#if OFF
+#if ON
+no
+#else
+no
+#endif
+no
+#elif ON
+#if OFF
+no
+#elif OFF
+no
+#else
+n10 elif-else
+#endif
+#else
+no
+#endif
+#undef ON
+#if ON
+no
+#elif !defined(ON)
+n11 undefined now
+#endif
+n12 end

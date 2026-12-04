@@ -1,0 +1,24 @@
+#define L __LINE__
+#define FL(x) x __LINE__
+#define SHOW(x) [x at __LINE__]
+l1 __LINE__ L
+l2 FL(a) FL(
+  b
+  ) after __LINE__
+l3 SHOW(__LINE__) SHOW(
+ __LINE__
+ )
+l4 __FILE__ __COUNTER__ __COUNTER__ __INCLUDE_LEVEL__
+#define CNT __COUNTER__
+l5 CNT CNT SHOW(CNT)
+#define TWICE(x) x x
+l6 TWICE(__COUNTER__) TWICE(__LINE__)
+l7 __LINE__ L \
+   __LINE__ L
+l8 __LINE__
+#undef __LINE__
+l9 __LINE__ L
+#define __FILE__ "redefined"
+l10 __FILE__
+l11 __STDC_VERSION__ __ASSEMBLER__ __STDC_HOSTED__
+l12 end

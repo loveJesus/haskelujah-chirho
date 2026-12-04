@@ -1,0 +1,61 @@
+
+
+
+
+
+
+e4 taken
+
+
+
+
+g6 if-ok
+
+
+g7 arith-ok
+
+
+g8 ifdef
+
+
+
+
+
+
+g9 else
+
+
+h1 one
+
+# 41 "branches.in"
+h2 nested
+
+
+
+
+
+h3 ifdef-extra
+
+
+h4 ifndef-comment
+
+
+
+h5 spliced condition
+
+
+h6 comments in condition
+
+
+h7 tab after if
+
+
+h8 no space after if
+
+
+
+h9 adjacent ifdefs
+
+
+h10 last baz
+

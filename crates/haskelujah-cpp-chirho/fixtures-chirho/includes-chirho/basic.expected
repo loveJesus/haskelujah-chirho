@@ -1,0 +1,105 @@
+b1 before
+
+# 1 "./headers-chirho/plain.h" 1
+plain-1
+
+plain-3 "./headers-chirho/plain.h" 3 1
+
+# 3 "basic.in" 2
+b2 after 7 "basic.in" 3 0
+
+# 1 "./headers-chirho/plain.h" 1
+plain-1
+
+plain-3 "./headers-chirho/plain.h" 3 1
+
+# 5 "basic.in" 2
+b3 angled
+
+# 1 "./headers-chirho/nested.h" 1
+nested-start
+
+# 1 "./headers-chirho/plain.h" 1
+plain-1
+
+plain-3 "./headers-chirho/plain.h" 3 2
+
+# 3 "./headers-chirho/nested.h" 2
+nested-middle 7
+
+# 1 "./headers-chirho/guarded.h" 1
+
+
+guarded-body "./headers-chirho/guarded.h"
+
+# 5 "./headers-chirho/nested.h" 2
+nested-end 1
+
+# 7 "basic.in" 2
+b4 after-nested
+  
+# 1 "./headers-chirho/plain.h" 1
+plain-1
+
+plain-3 "./headers-chirho/plain.h" 3 1
+
+# 9 "basic.in" 2
+b5 indented include after text line
+
+# 1 "./headers-chirho/comment-pragma.h" 1
+{- header comment
+
+-}
+
+-- // trailing header comment
+
+# 11 "basic.in" 2
+b6 7
+
+b7 after second comment-pragma
+
+# 1 "./headers-chirho/plain.h" 1
+plain-1
+
+plain-3 "./headers-chirho/plain.h" 3 1
+
+# 16 "basic.in" 2
+b9 after include with empty macro
+
+# 1 "./headers-chirho/plain.h" 1
+plain-1
+
+plain-3 "./headers-chirho/plain.h" 3 1
+
+# 18 "basic.in" 2
+b10 after include with extra tokens
+
+# 1 "./headers-chirho/plain.h" 1
+plain-1
+
+plain-3 "./headers-chirho/plain.h" 3 1
+
+# 20 "basic.in" 2
+b11 no space before the name
+
+# 1 "./headers-chirho/plain.h" 1
+plain-1
+
+plain-3 "./headers-chirho/plain.h" 3 1
+
+# 22 "basic.in" 2
+b12 comments around the name
+
+# 1 "./headers-chirho/plain.h" 1
+plain-1
+
+plain-3 "./headers-chirho/plain.h" 3 1
+
+# 25 "basic.in" 2
+
+b13 include inside if
+
+
+
+b14 end
+

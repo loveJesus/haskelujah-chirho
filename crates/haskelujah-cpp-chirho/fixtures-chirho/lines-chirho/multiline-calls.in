@@ -1,0 +1,38 @@
+#define STORABLE(tag,tname) instance Storable tag where { peek = peekTag tname; poke = pokeTag tname }
+#define ID(x) x
+#define PAIR(a,b) (a, b)
+m1 before
+STORABLE(CInt,
+         "CInt")
+m2 after two-line call
+STORABLE(CChar,"CChar") same-line tail
+STORABLE(CLong,
+
+         "CLong") tail-after-three-line-call
+m3 next
+x = PAIR(1,
+         2) + PAIR(3,
+                   4) + 5
+m4 after staggered
+y = ID(
+  first
+  second
+  third
+  fourth
+  fifth
+  sixth
+  seventh
+  eighth
+  ninth
+  tenth
+  ) after-eleven-lines
+m5 after long call
+ID(a) ID(
+b) ID(c
+)
+m6 next
+z = ID(one
+) ID(two
+) ID(three
+)
+m7 end

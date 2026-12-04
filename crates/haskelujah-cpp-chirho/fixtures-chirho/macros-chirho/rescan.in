@@ -1,0 +1,49 @@
+#define BAR baz
+#define G(x) <x>
+#define H G
+#define V(x) x
+g1 H(1) H (2) V(G)(3) V(H)(4)
+#define f(a) a*g
+#define g(a) f(a)
+r1 f(2)(9)
+#define foo foo
+#define a1 b1
+#define b1 a1
+r2 foo a1 b1
+#define obj (obj + fun(1))
+#define fun(x) [x obj fun]
+r3 obj fun(2) fun(obj) fun(fun(3))
+#define AA BB
+#define BB CC
+#define CC DD done
+r4 AA
+#define LPAREN (
+#define RPAREN )
+#define CALL(x) call<x>
+r5 CALL LPAREN 1 RPAREN CALL(LPAREN)
+#define ID(x) x
+r6 ID(ID)(ID)(4) ID(CALL)(5) ID(ID(ID(6)))
+#define EMPTY
+#define E2 EMPTY EMPTY
+r7 [E2] [EMPTY EMPTY] [ID(EMPTY)] [ID()] [ID( )]
+#define STR "s BAR" BAR
+r8 STR
+#define SEMI ;
+#define TWICE(x) x SEMI x
+r9 TWICE(BAR) TWICE(TWICE(z))
+#define LATE EARLY
+r10 LATE
+#define EARLY now-defined
+r11 LATE
+#define q(x) x
+#define p q(
+r12 p 7) p (p 8))) end
+#define NIL(x)
+r13 NIL(a)NIL(b) x NIL(c) y NIL(NIL(d))
+#define SELF(x) SELF(x) x
+r14 SELF(1) SELF(SELF(2))
+#define APPLY(m,a) m(a)
+r15 APPLY(ID,3) APPLY(G,4) APPLY(APPLY,5)
+#define CAT(a,b) a b
+r16 CAT(ID,(6)) CAT(G,)(7)
+r17 end

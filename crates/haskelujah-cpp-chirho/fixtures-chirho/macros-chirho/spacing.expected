@@ -1,0 +1,26 @@
+# 14 "spacing.in"
+s1 a  b aEMPTY b () x= y
+s2 - -1 -1 - x- -1 + + + + + + - - - - - >
+s3 . .. . 1 . 2 .. < < < < = < <= & & & & = & &
+s4 [ ] [   ] [ a ] [  a  ] [] [ ] [a] [ a ]
+s5 a b b a        x   y xR(,)y
+s6 a,b ,b a,  a , b 
+s7 a b a b b aID()b a  b  x
+s8  start-after-empty
+ s9 line starting with empty
+     s10 indented empty
+s11 line starting with call
+  s12 indented call
+ s13 line starting with empty call
+  s14 two empties
+s15 x 
+s16 x   y 
+s17 + + + + - > < < / / .. :: # # 1 2 a b 1 a a 1 = = ! = & & | |
+s18 / * - - < < = .. . 1 . 5 L "s" a(b)
+s19 % : < : : > # # > > = - >* 1 e+2
+
+s20 after a line holding only an empty macro
+
+s21 after a line holding only an empty call
+s22 end
+

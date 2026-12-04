@@ -1,0 +1,33 @@
+#define BAR baz
+f1 a \
+b BAR \
+   c
+f2 "gap\
+   \BAR" BAR
+f3 xs \\
+f4 next BAR
+f5 -- comment \
+f6 swallowed? BAR
+f7 back\
+f8 slash-space BAR
+f9 BA\
+R joined
+g1 #define in splice \
+#define NOTDEF 1
+g2 NOTDEF
+#define LONG first \
+   second \
+   third
+g3 LONG end
+#def\
+ine SPLIT 5
+g4 SPLIT
+g5 /* comment \
+   continues */ after BAR
+g6 str "a \
+b" BAR
+g7 B\
+\
+AR triple
+g8 after
+g9 last \

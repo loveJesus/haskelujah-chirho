@@ -1,0 +1,65 @@
+g1
+#if 0
+1
+2
+3
+4
+5
+6
+#endif
+g2 after eight-line gap
+#if 0
+1
+2
+3
+4
+5
+6
+7
+#endif
+g3 after nine-line gap
+#define A 1
+g4 one directive between
+#define B 1
+#define C 1
+g5 two
+g6 next line
+   g7 indented
+	g8 tab-indented
+g9 a	tab-inside
+g10 same line
+#if 1
+g11 inside if
+#endif
+g12 after endif
+#if 0
+#endif
+g13 after empty skipped
+#if 0
+1
+2
+3
+4
+5
+6
+7
+8
+9
+#else
+g14 else after long skip
+#endif
+#if 1
+g15 taken
+#else
+1
+2
+3
+4
+5
+6
+7
+8
+9
+#endif
+g16 after long skipped else
+g17 end

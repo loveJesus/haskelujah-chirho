@@ -1,0 +1,31 @@
+
+
+
+l1 4 4
+l2 a 5 
+  
+# 5 "builtins.in"
+         b
+   7 after 7
+
+l3 [8 at 8] [
+ 
+# 8 "builtins.in"
+                  9
+  at 10]
+
+l4 "builtins.in" 0 1 0
+
+l5 2 3 [4 at 13]
+
+l6 5 5 15 15
+l7 16 16     17 17
+
+l8 18
+
+l9 __LINE__ __LINE__
+
+l10 "redefined"
+l11 201710L 1 1
+l12 end
+

@@ -1,0 +1,29 @@
+#define BAR baz
+#define F(a,b) [a|b]
+#define ONE(x) <x>
+#define NONE() none
+#define STR(x) "x" 'x' x
+m1 ONE() ONE( ) ONE(  a  ) ONE(a  b) ONE((a,b)) ONE("a,b") ONE('a') ONE(',')
+m2 F(,) F( , ) F(a,) F(,b) F( a , b ) F((,),(,)) F(a b,c  d)
+m3 NONE() NONE()NONE() NONE
+m4 ONE(BAR) ONE( BAR ) ONE(ONE(BAR)) ONE(F(1,2)) F(ONE(1),ONE(2))
+m5 ONE(a /* c */ b) ONE(/* c */) ONE(a // not a comment
+)
+m6 ONE(multi
+  line
+     arg) tail
+m7 ONE
+(next line) ONE
+m8 STR(BAR) STR(x y)
+m9 F(1,
+#define INNER in-args
+INNER) INNER
+m10 ONE(#notdirective) ONE(a # b) ONE(#
+)
+m11 ONE(unterminated 'quote
+ still arg?) end
+m12 ONE(	tabs	inside	) ONE(a	b)
+m13 ONE((nested (parens) (a,b))) ONE(()) ONE((,))
+m14 F((a,
+  b),c) x
+m15 last ONE

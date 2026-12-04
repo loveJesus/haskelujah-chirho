@@ -1,0 +1,25 @@
+#define BAR baz
+#define F(a,b) [a|b]
+#define G(x) x x
+#define Z() zed
+#define U(x) {-# UNPACK #-} !(x)
+#define S(x) "x" #x x##x
+#define REC REC+1
+#define K(x)
+c1 x = '\'' ; BAR
+c2 "a\"b BAR" BAR "c\\" BAR
+c3 $BAR BAR$ a$BAR$
+c4 F(1,2) F (3,4) F( 5 , 6 ) F((a,b),c) F("x,y",',') F(,) F(BAR,G(BAR))
+c5 F
+c5b (7,8) F x
+c6 G(multi
+    line) after
+c7 Z() Z ( ) U(MVar (Stream a)) S(BAR) REC
+c8 K(drop
+ this) K(a) end
+c9 F(1,
+   2) F(3,
+
+   4) tail
+d1 G(F(1,2)) F(G(1),G(2))
+d2 end F

@@ -1,0 +1,53 @@
+#define A 1
+r1 A
+#define A 2
+r2 A
+#undef A
+r3 A
+#undef A
+#undef NEVER_DEFINED
+#define A(x) fn<x>
+r4 A A(1)
+#define A obj
+r5 A A(1)
+#define B A
+r6 B
+#undef A
+r7 B
+#define A again
+r8 B
+#define EMPTYBODY
+#define SPACEBODY
+#define TABBODY	x	y	
+r10 [EMPTYBODY] [SPACEBODY] [TABBODY]
+#define X1 /* comment */ after-comment
+#define X2 before /* comment */ after
+#define X3 trailing /* comment */
+#define X4 a/**/b
+r11 [X1] [X2] [X3] [X4]
+#define NOSPACE(x)x
+#define SPACE (x) not-function
+r12 NOSPACE(1) SPACE SPACE(2)
+#define PLUSBODY+1
+r13 PLUSBODY
+#define STRBODY"s"
+r14 STRBODY
+#define MANY(a,b,c,d,e,f) f e d c b a
+r15 MANY(1,2,3,4,5,6)
+#define SPACED( a , b ) a+b
+r16 SPACED(1,2)
+#define FHASH(x) # x ## y #x
+r17 FHASH(1)
+#define USTR "unterminated string BAR
+r18 USTR after
+#define UCHR 'unterminated char
+r19 UCHR after
+#define TRAIL body   /* comment */   
+r20 [TRAIL]
+#define LEAD     body
+r21 [LEAD]
+#define FSPACE( x )   [ x ]  
+r22 FSPACE(1)FSPACE( 2 )
+#define MID a     b	c
+r23 MID
+r24 end

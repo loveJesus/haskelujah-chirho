@@ -1,0 +1,34 @@
+l1 __LINE__ __FILE__
+#line 100
+l2 __LINE__ __FILE__
+#line 200 "renamed.hs"
+l3 __LINE__ __FILE__
+l4 __LINE__
+
+l5 after blank __LINE__
+#line 5
+l6 back to five __LINE__ __FILE__
+#define LN 77
+#line LN "macro-line.hs"
+l7 __LINE__ __FILE__
+#line 300 "with space.hs"
+l8 __LINE__ __FILE__
+# line 400
+l9 __LINE__
+#line 1 "line-directive.in"
+l10 __LINE__ __FILE__
+#include "headers-chirho/plain.h"
+l11 after include __LINE__ __FILE__
+#line 50 "renamed-again.hs"
+#include "headers-chirho/plain.h"
+l12 after include under renamed __LINE__ __FILE__
+#line 0
+l13 __LINE__
+l14 __LINE__
+#line 4000000000
+l15 __LINE__
+#line 10 /* comment */
+l16 __LINE__
+#line 20 "extra.hs" extra tokens
+l17 __LINE__ __FILE__
+l18 end

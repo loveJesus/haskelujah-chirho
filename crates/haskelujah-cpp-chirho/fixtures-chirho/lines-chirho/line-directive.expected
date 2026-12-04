@@ -1,0 +1,57 @@
+l1 1 "line-directive.in"
+
+# 100 "line-directive.in"
+l2 100 "line-directive.in"
+
+# 200 "renamed.hs"
+l3 200 "renamed.hs"
+l4 201
+
+l5 after blank 203
+
+# 5 "renamed.hs"
+l6 back to five 5 "renamed.hs"
+
+# 77 "macro-line.hs"
+l7 77 "macro-line.hs"
+
+# 300 "with space.hs"
+l8 300 "with space.hs"
+
+# 400 "with space.hs"
+l9 400
+
+# 1 "line-directive.in"
+l10 1 "line-directive.in"
+
+# 1 "../includes-chirho/headers-chirho/plain.h" 1
+plain-1
+
+plain-3 "../includes-chirho/headers-chirho/plain.h" 3 1
+
+# 3 "line-directive.in" 2
+l11 after include 3 "line-directive.in"
+
+# 50 "renamed-again.hs"
+# 1 "../includes-chirho/headers-chirho/plain.h" 1
+plain-1
+
+plain-3 "../includes-chirho/headers-chirho/plain.h" 3 1
+
+# 51 "renamed-again.hs" 2
+l12 after include under renamed 51 "renamed-again.hs"
+
+# 0 "renamed-again.hs"
+l13 0
+l14 1
+
+# 4000000000 "renamed-again.hs"
+l15 4000000000
+
+# 10 "renamed-again.hs"
+l16 10
+
+# 20 "extra.hs"
+l17 20 "extra.hs"
+l18 end
+

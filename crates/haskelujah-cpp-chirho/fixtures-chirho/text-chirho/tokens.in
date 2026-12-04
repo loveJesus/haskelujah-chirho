@@ -1,0 +1,37 @@
+#define BAR baz
+#define EMPTY
+#define NEG -1
+#define TWO  a   b
+a1 foo' = BAR + x' BAR
+a2 x' = BAR
+a3 "str BAR" BAR "un BAR
+a4 '[] BAR ''T BAR '\'' BAR
+a5 1BAR 0xBAR 1e+BAR 1.BAR x1BAR BAR1 BAR# BAR## #BAR 1.5e-BAR 1p+BAR
+a6 (TWO) fTWO TWO TWO [TWO]
+a7 x-NEG x - NEG x+NEG -NEG NEG-
+a8 a EMPTY b aEMPTY b (EMPTY)EMPTY
+a9	tab	BAR  trailing
+b1 a /* c1 */ b /* multi
+line */ c // not BAR comment
+b2 x/**/y BAR/**/BAR
+b3 {- BAR -} -- BAR 'tick
+b4 `BAR` \BAR -> BAR@x BAR.BAR BAR:BAR
+b5 αBAR BARα →BAR BAR→ x→y λBAR BAR∀BAR
+b6 __LINE__ __FILE__ __COUNTER__ __INCLUDE_LEVEL__ __STDC__ __ASSEMBLER__ __GNUC__ __clang__ __APPLE__ __arm64__ __LP64__
+b7 nbsp BAR ideographic　BAR zwsp​BAR
+b8 $BAR BAR$ a$BAR$b @BAR BAR@ ?BAR ~BAR ^BAR |BAR| <BAR> {BAR} [BAR] ;BAR; ,BAR,
+b9 BAR<=BAR BAR>>=BAR BAR->BAR BAR::BAR BAR...BAR BAR..BAR BAR&&BAR BAR||BAR BAR<<=BAR
+c1 digraphs <: :> <% %> %: %:%: BAR<:BAR x%:y
+c2 numbers 0x1F 1e10 1E+5 0b101 1_000 .5 5. 1..2 0x1p-3 1e 1e+ 0xe+1 1BAR 1.BAR 0x1p+BAR 1'000 BAR
+c3 strings "a\"b BAR" 'c' '\n' L"wide BAR" L'w' u8"x" BAR "unterminated BAR
+c4 after BAR
+c5 x = 'a' ; y = '\'' ; z = "\\" ; BAR
+c6 type T' = T'' BAR -> BAR
+c7 [e| BAR |] [| BAR |] $(BAR) 'BAR ''BAR
+c8 formfeed vertical tab BARBARBAR
+c9 ctrl-z ab BAR
+d1 trigraphs ??= ??/ ??( ??) ??< ??> ??' ??! ??- BAR??/
+d2 standalone \u00e9 \U000000e9 \uBAR \u00 BAR
+d3 other controls    BAR
+d4 backtick ` at @ dollar $ backslash \ BAR
+d5 end

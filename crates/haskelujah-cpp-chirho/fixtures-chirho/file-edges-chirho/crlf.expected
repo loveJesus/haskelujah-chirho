@@ -1,0 +1,21 @@
+
+k1 crlf baz
+
+k2 x
+
+
+
+k3 after blank crlf baz
+k4 a  b
+
+k5 splice continued baz
+
+
+k6 <a
+ 
+# 14 "crlf.in"
+   b> baz
+
+k7 lonecarriage return baz
+k8 end
+

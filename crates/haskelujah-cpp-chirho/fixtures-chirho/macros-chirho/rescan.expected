@@ -1,0 +1,50 @@
+
+
+
+
+g1 <1> G (2) <3> <4>
+
+
+r1 2*9*g
+
+
+
+r2 foo a1 b1
+
+
+r3 (obj + [1 obj fun]) [2 (obj + fun(1)) fun] [(obj + [1 obj fun]) (obj + fun(1)) fun] [[3 (obj + fun(1)) fun] (obj + fun(1)) fun]
+
+
+
+r4 DD done
+
+
+
+r5 CALL ( 1 ) call<(>
+
+r6 ID(ID)(4) call<5> 6
+
+
+r7 [ ] [ ] [] [] [ ]
+
+r8 "s BAR" baz
+
+
+r9 baz ; baz z ; z ; z ; z
+
+r10 EARLY
+
+r11 now-defined
+
+
+r12  7  ( 8) end
+
+r13  x  y 
+
+r14 SELF(1) 1 SELF(SELF(2) 2) SELF(2) 2
+
+r15 3 <4> APPLY(5)
+
+r16 6 <7>
+r17 end
+

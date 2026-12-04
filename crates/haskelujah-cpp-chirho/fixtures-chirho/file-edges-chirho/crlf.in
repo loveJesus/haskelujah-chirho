@@ -1,0 +1,17 @@
+#define BAR baz
+k1 crlf BAR
+#if 1
+k2 x
+#endif
+
+
+k3 after blank crlf BAR
+k4 a /* comment
+across */ b
+k5 splice \
+continued BAR
+#define M(x) <x>
+k6 M(a
+ b) BAR
+k7 lonecarriage return BAR
+k8 end

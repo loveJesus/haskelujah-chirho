@@ -1,0 +1,48 @@
+c1 a /* one line */ b
+c2 a /* two
+lines */ b
+c3 after
+/* comment at line start */ c4 text after comment
+  /* indented comment */ c5
+/* nine
+2
+3
+4
+5
+6
+7
+8
+9 lines */ c6 after nine-line comment
+c7
+/* ten
+2
+3
+4
+5
+6
+7
+8
+9
+10 lines */
+c8 after ten-line comment
+/**/c9 empty comment at start
+c10 a/**/b a /**/ b a/* x */b
+c11 // not a comment /* but this is */ after
+c12 "string /* not comment */" '/* char? */' end
+#define WITHCOMMENT(x) /* pre */ x /* post */
+c13 WITHCOMMENT(1) WITHCOMMENT(/* arg */)
+/* comment */ #define NOTDIRECTIVE 1
+c14 NOTDIRECTIVE
+/* multi
+line */ #define NOTDIRECTIVE2 1
+c15 NOTDIRECTIVE2
+/* multi
+line */
+#define DIRECTIVE3 3
+c16 DIRECTIVE3
+c17 {- /* inside haskell comment -} */ after
+c18 a /* star-slash inside string? "*/" after
+c19 /* slash-star inside /* comment */ after
+c20 /*/ not closed by this */ after
+c21 /**/ /***/ /****/ end
+c22 end

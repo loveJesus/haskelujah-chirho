@@ -1,0 +1,19 @@
+n1
+#include "headers-chirho/no-newline.h"
+n2 text right after a header without final newline
+#include "headers-chirho/no-newline.h"
+#include "headers-chirho/no-newline.h"
+n3 after two in a row
+#include "headers-chirho/no-newline.h"
+  n4 indented after
+#include "headers-chirho/no-newline.h"
+#define AFTER 1
+n5 AFTER
+#include "headers-chirho/no-newline.h"
+
+n6 after blank
+#include "headers-chirho/no-newline.h"
+  #define INDENTED 2
+n7 INDENTED
+#include "headers-chirho/empty.h"
+#include "headers-chirho/no-newline.h"

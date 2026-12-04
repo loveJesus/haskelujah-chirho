@@ -1,0 +1,22 @@
+
+w1 [main: "within.in" 2 0]
+
+# 1 "./headers-chirho/show.h" 1
+show-1 [header: "./headers-chirho/show.h" 1 1]
+
+# 1 "./headers-chirho/plain.h" 1
+plain-1
+
+plain-3 "./headers-chirho/plain.h" 3 2
+
+# 3 "./headers-chirho/show.h" 2
+show-3 [header-again: "./headers-chirho/show.h" 3 1]
+
+# 4 "within.in" 2
+w2 [main-again: "within.in" 4 0]
+
+w3 open<
+
+# 6 "within.in"
+   in-args-before-text> end
+

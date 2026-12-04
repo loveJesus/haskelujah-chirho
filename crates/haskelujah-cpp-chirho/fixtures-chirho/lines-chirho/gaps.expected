@@ -1,0 +1,41 @@
+g1
+
+
+
+
+
+
+
+
+g2 after eight-line gap
+
+# 20 "gaps.in"
+g3 after nine-line gap
+
+g4 one directive between
+
+
+g5 two
+g6 next line
+   g7 indented
+	g8 tab-indented
+g9 a	tab-inside
+g10 same line
+
+g11 inside if
+
+g12 after endif
+
+
+g13 after empty skipped
+
+# 49 "gaps.in"
+g14 else after long skip
+
+
+g15 taken
+
+# 64 "gaps.in"
+g16 after long skipped else
+g17 end
+

@@ -1,0 +1,49 @@
+#define ONE(x) <x>
+#define BAR baz
+d1 ONE(a
+#define MID mid
+MID
+#undef BAR
+BAR) BAR MID
+#define BAR baz
+d2 ONE(
+#if 1
+yes
+#else
+no
+#endif
+) end
+d3 ONE(
+#if 0
+no
+#elif defined(MID)
+elif-branch MID
+#endif
+) end
+d4 ONE(x
+#
+y) end
+d5 ONE(x
+#ifdef BAR
+BAR
+#endif
+#ifndef BAR
+no
+#endif
+) end
+d6 ONE(a
+#warning inside arguments
+b) end
+d7 ONE(a
+#define LATE late
+LATE
+#undef LATE
+LATE) LATE end
+d8 ONE(
+#if 1
+#define COND yes
+#else
+#define COND no
+#endif
+COND) end
+d9 end

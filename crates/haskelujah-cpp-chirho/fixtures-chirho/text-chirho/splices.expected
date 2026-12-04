@@ -1,0 +1,33 @@
+
+f1 a b baz     c
+
+
+f2 "gap   \BAR" baz
+
+f3 xs \f4 next baz
+
+f5 -- comment f6 swallowed? baz
+
+f7 backf8 slash-space baz
+
+f9 baz joined
+
+g1 #define in splice #define NOTDEF 1
+
+g2 NOTDEF
+
+
+
+g3 first second third end
+
+
+g4 5
+g5  after baz
+
+g6 str "a b" baz
+
+g7 baz triple
+
+
+g8 after
+g9 last 

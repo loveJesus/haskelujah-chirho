@@ -1,0 +1,1284 @@
+#define BAR baz
+#define EIGHT 8
+#define MV(a,b,c) ((a)*100+(b)*10+(c) >= 471)
+#define FN(x) x
+#define EMPTY
+#define ZERO 0
+#define ONE 1
+#define NESTED (EIGHT + ONE)
+#if 1
+x1 yes
+#else
+x1 no
+#endif
+#if 0
+x2 yes
+#else
+x2 no
+#endif
+#if -1
+x3 yes
+#else
+x3 no
+#endif
+#if !0
+x4 yes
+#else
+x4 no
+#endif
+#if !1
+x5 yes
+#else
+x5 no
+#endif
+#if ~0
+x6 yes
+#else
+x6 no
+#endif
+#if - - 1
+x7 yes
+#else
+x7 no
+#endif
+#if + + 1
+x8 yes
+#else
+x8 no
+#endif
+#if - + - 1
+x9 yes
+#else
+x9 no
+#endif
+#if !!5
+x10 yes
+#else
+x10 no
+#endif
+#if (1)
+x11 yes
+#else
+x11 no
+#endif
+#if ((1))
+x12 yes
+#else
+x12 no
+#endif
+#if ( ( 0 ) )
+x13 yes
+#else
+x13 no
+#endif
+#if 1 + 2 * 3 == 7
+x14 yes
+#else
+x14 no
+#endif
+#if (1 + 2) * 3 == 9
+x15 yes
+#else
+x15 no
+#endif
+#if 10 - 4 - 3 == 3
+x16 yes
+#else
+x16 no
+#endif
+#if 100 / 10 / 5 == 2
+x17 yes
+#else
+x17 no
+#endif
+#if 7 % 4 == 3
+x18 yes
+#else
+x18 no
+#endif
+#if -7 / 2 == -3
+x19 yes
+#else
+x19 no
+#endif
+#if -7 % 4 == -3
+x20 yes
+#else
+x20 no
+#endif
+#if 7 / -2 == -3
+x21 yes
+#else
+x21 no
+#endif
+#if 7 % -4 == 3
+x22 yes
+#else
+x22 no
+#endif
+#if 1 << 3 == 8
+x23 yes
+#else
+x23 no
+#endif
+#if 1 << 63 < 0
+x24 yes
+#else
+x24 no
+#endif
+#if 1 << 64 == 0
+x25 yes
+#else
+x25 no
+#endif
+#if 1 << 100 == 0
+x26 yes
+#else
+x26 no
+#endif
+#if 1u << 63 > 0
+x27 yes
+#else
+x27 no
+#endif
+#if 1u << 64 == 0
+x28 yes
+#else
+x28 no
+#endif
+#if -1 >> 1 == -1
+x29 yes
+#else
+x29 no
+#endif
+#if -1 >> 100 == -1
+x30 yes
+#else
+x30 no
+#endif
+#if -1 >> 4294967296 == -1
+x31 yes
+#else
+x31 no
+#endif
+#if 16 >> 4294967298 == 4
+x32 yes
+#else
+x32 no
+#endif
+#if -1u >> 63 == 1
+x33 yes
+#else
+x33 no
+#endif
+#if 0x8000000000000000 >> 63 == 1
+x34 yes
+#else
+x34 no
+#endif
+#if -1 < 0u
+x35 yes
+#else
+x35 no
+#endif
+#if -1 < 0
+x36 yes
+#else
+x36 no
+#endif
+#if 0xFFFFFFFFFFFFFFFF == -1
+x37 yes
+#else
+x37 no
+#endif
+#if 0xFFFFFFFFFFFFFFFF > 0
+x38 yes
+#else
+x38 no
+#endif
+#if 18446744073709551615 == -1
+x39 yes
+#else
+x39 no
+#endif
+#if 9223372036854775807 > 0
+x40 yes
+#else
+x40 no
+#endif
+#if 9223372036854775808 > 0
+x41 yes
+#else
+x41 no
+#endif
+#if -9223372036854775808 < 0
+x42 yes
+#else
+x42 no
+#endif
+#if -9223372036854775807 - 1 < 0
+x43 yes
+#else
+x43 no
+#endif
+#if 1 ? 2 : 3
+x44 yes
+#else
+x44 no
+#endif
+#if 0 ? 2 : 3
+x45 yes
+#else
+x45 no
+#endif
+#if (0 ? 2 : 0)
+x46 yes
+#else
+x46 no
+#endif
+#if 1 ? 0 : 1
+x47 yes
+#else
+x47 no
+#endif
+#if 0 ? 1/0 : 1
+x48 yes
+#else
+x48 no
+#endif
+#if 1 ? 1 : 1/0
+x49 yes
+#else
+x49 no
+#endif
+#if 1 || 1/0
+x50 yes
+#else
+x50 no
+#endif
+#if 0 && 1/0
+x51 yes
+#else
+x51 no
+#endif
+#if 0 && 1%0
+x52 yes
+#else
+x52 no
+#endif
+#if 1 ? 2 : 3 ? 4 : 5
+x53 yes
+#else
+x53 no
+#endif
+#if 0 ? 1 : 0 ? 1 : 0
+x54 yes
+#else
+x54 no
+#endif
+#if 0 ? 1 : 1 ? 0 : 1
+x55 yes
+#else
+x55 no
+#endif
+#if 1 ? -1 : 0u
+x56 yes
+#else
+x56 no
+#endif
+#if (1 ? -1 : 0u) > 0
+x57 yes
+#else
+x57 no
+#endif
+#if (0 ? 0u : -1) > 0
+x58 yes
+#else
+x58 no
+#endif
+#if (1, 0)
+x59 yes
+#else
+x59 no
+#endif
+#if (0, 1)
+x60 yes
+#else
+x60 no
+#endif
+#if (1, 2, 0)
+x61 yes
+#else
+x61 no
+#endif
+#if 1 == 1 == 1
+x62 yes
+#else
+x62 no
+#endif
+#if 2 == 2 == 2
+x63 yes
+#else
+x63 no
+#endif
+#if 1 < 2 < 3
+x64 yes
+#else
+x64 no
+#endif
+#if 3 > 2 > 1
+x65 yes
+#else
+x65 no
+#endif
+#if 1 != 2 != 0
+x66 yes
+#else
+x66 no
+#endif
+#if 1 | 2 ^ 3 & 4
+x67 yes
+#else
+x67 no
+#endif
+#if (1 | 2 ^ 3 & 4) == 1
+x68 yes
+#else
+x68 no
+#endif
+#if 1 || 0 && 0
+x69 yes
+#else
+x69 no
+#endif
+#if (1 || 0) && 0
+x70 yes
+#else
+x70 no
+#endif
+#if !1 == 0
+x71 yes
+#else
+x71 no
+#endif
+#if ~1 == -2
+x72 yes
+#else
+x72 no
+#endif
+#if -1u > 0
+x73 yes
+#else
+x73 no
+#endif
+#if 1u - 2 > 0
+x74 yes
+#else
+x74 no
+#endif
+#if 0u - 1 == 0xFFFFFFFFFFFFFFFF
+x75 yes
+#else
+x75 no
+#endif
+#if 2 * 3 + 4 * 5 == 26
+x76 yes
+#else
+x76 no
+#endif
+#if 1 + 1 << 1 == 4
+x77 yes
+#else
+x77 no
+#endif
+#if 6 & 3 == 3
+x78 yes
+#else
+x78 no
+#endif
+#if (6 & 3) == 2
+x79 yes
+#else
+x79 no
+#endif
+#if 4 | 1 == 1
+x80 yes
+#else
+x80 no
+#endif
+#if 3 ^ 1 == 2
+x81 yes
+#else
+x81 no
+#endif
+#if 1 <= 1 >= 1
+x82 yes
+#else
+x82 no
+#endif
+#if 2 >= 3 <= 0
+x83 yes
+#else
+x83 no
+#endif
+#if 0x7FFFFFFFFFFFFFFF + 1 < 0
+x84 yes
+#else
+x84 no
+#endif
+#if 0x7FFFFFFFFFFFFFFF * 2 == -2
+x85 yes
+#else
+x85 no
+#endif
+#if -0x7FFFFFFFFFFFFFFF - 2 > 0
+x86 yes
+#else
+x86 no
+#endif
+#if 010 == 8
+x87 yes
+#else
+x87 no
+#endif
+#if 0x10 == 16
+x88 yes
+#else
+x88 no
+#endif
+#if 0b11 == 3
+x89 yes
+#else
+x89 no
+#endif
+#if 0X1F == 31
+x90 yes
+#else
+x90 no
+#endif
+#if 0B101 == 5
+x91 yes
+#else
+x91 no
+#endif
+#if 00 == 0
+x92 yes
+#else
+x92 no
+#endif
+#if 0x0 == 0
+x93 yes
+#else
+x93 no
+#endif
+#if 0xabcdef == 0XABCDEF
+x94 yes
+#else
+x94 no
+#endif
+#if 1L == 1
+x95 yes
+#else
+x95 no
+#endif
+#if 1LL == 1ll
+x96 yes
+#else
+x96 no
+#endif
+#if 1UL == 1lu
+x97 yes
+#else
+x97 no
+#endif
+#if 1ULL == 1llu
+x98 yes
+#else
+x98 no
+#endif
+#if 1U == 1u
+x99 yes
+#else
+x99 no
+#endif
+#if 1uL == 1Ul
+x100 yes
+#else
+x100 no
+#endif
+#if 1LLU == 1
+x101 yes
+#else
+x101 no
+#endif
+#if 0u == 0
+x102 yes
+#else
+x102 no
+#endif
+#if 0L == 0
+x103 yes
+#else
+x103 no
+#endif
+#if defined(BAR)
+x104 yes
+#else
+x104 no
+#endif
+#if defined BAR
+x105 yes
+#else
+x105 no
+#endif
+#if !defined(BAR)
+x106 yes
+#else
+x106 no
+#endif
+#if defined(NOPE)
+x107 yes
+#else
+x107 no
+#endif
+#if !defined NOPE
+x108 yes
+#else
+x108 no
+#endif
+#if defined(BAR) && defined(EIGHT)
+x109 yes
+#else
+x109 no
+#endif
+#if defined BAR == 1
+x110 yes
+#else
+x110 no
+#endif
+#if (defined(BAR))
+x111 yes
+#else
+x111 no
+#endif
+#if defined ( BAR )
+x112 yes
+#else
+x112 no
+#endif
+#if ( defined BAR )
+x113 yes
+#else
+x113 no
+#endif
+#if !(defined(NOPE))
+x114 yes
+#else
+x114 no
+#endif
+#if !!defined(BAR)
+x115 yes
+#else
+x115 no
+#endif
+#if defined(BAR) + defined(EIGHT) == 2
+x116 yes
+#else
+x116 no
+#endif
+#if defined(FN)
+x117 yes
+#else
+x117 no
+#endif
+#if defined FN && !defined(NOPE)
+x118 yes
+#else
+x118 no
+#endif
+#if UNDEFINED_ID
+x119 yes
+#else
+x119 no
+#endif
+#if UNDEFINED_ID == 0
+x120 yes
+#else
+x120 no
+#endif
+#if !UNDEFINED_ID
+x121 yes
+#else
+x121 no
+#endif
+#if EIGHT == 8
+x122 yes
+#else
+x122 no
+#endif
+#if EIGHT * EIGHT == 64
+x123 yes
+#else
+x123 no
+#endif
+#if EIGHT
+x124 yes
+#else
+x124 no
+#endif
+#if -EIGHT < 0
+x125 yes
+#else
+x125 no
+#endif
+#if MV(4,7,1)
+x126 yes
+#else
+x126 no
+#endif
+#if MV(4,7,0)
+x127 yes
+#else
+x127 no
+#endif
+#if MV(EIGHT,0,0)
+x128 yes
+#else
+x128 no
+#endif
+#if FN == 0
+x129 yes
+#else
+x129 no
+#endif
+#if FN(3) == 3
+x130 yes
+#else
+x130 no
+#endif
+#if FN(EIGHT) + FN(1) == 9
+x131 yes
+#else
+x131 no
+#endif
+#if EMPTY 1
+x132 yes
+#else
+x132 no
+#endif
+#if 1 EMPTY
+x133 yes
+#else
+x133 no
+#endif
+#if EMPTY 1 EMPTY + EMPTY 1 == 2
+x134 yes
+#else
+x134 no
+#endif
+#if true
+x135 yes
+#else
+x135 no
+#endif
+#if false
+x136 yes
+#else
+x136 no
+#endif
+#if true == false
+x137 yes
+#else
+x137 no
+#endif
+#if __LINE__ > 0
+x138 yes
+#else
+x138 no
+#endif
+#if __COUNTER__ == 0
+x139 yes
+#else
+x139 no
+#endif
+#if __COUNTER__ == 1
+x140 yes
+#else
+x140 no
+#endif
+#if __STDC_VERSION__ >= 201710L
+x141 yes
+#else
+x141 no
+#endif
+#if __ASSEMBLER__
+x142 yes
+#else
+x142 no
+#endif
+#if defined(__LINE__)
+x143 yes
+#else
+x143 no
+#endif
+#if defined(__FILE__)
+x144 yes
+#else
+x144 no
+#endif
+#if defined(__has_include)
+x145 yes
+#else
+x145 no
+#endif
+#if defined(defined)
+x146 yes
+#else
+x146 no
+#endif
+#if __INCLUDE_LEVEL__ == 0
+x147 yes
+#else
+x147 no
+#endif
+#if ZERO
+x148 yes
+#else
+x148 no
+#endif
+#if !ZERO
+x149 yes
+#else
+x149 no
+#endif
+#if ZERO || ONE
+x150 yes
+#else
+x150 no
+#endif
+#if ZERO && ONE
+x151 yes
+#else
+x151 no
+#endif
+#if ONE ? ZERO : ONE
+x152 yes
+#else
+x152 no
+#endif
+#if NESTED == 9
+x153 yes
+#else
+x153 no
+#endif
+#if (NESTED) * 2 == 18
+x154 yes
+#else
+x154 no
+#endif
+#if 4 >> -1
+y1 yes
+#else
+y1 no
+#endif
+#if 1 << -1
+y2 yes
+#else
+y2 no
+#endif
+#if -4 >> -1
+y3 yes
+#else
+y3 no
+#endif
+#if (-9223372036854775807 - 1) / -1
+y4 yes
+#else
+y4 no
+#endif
+#if (-9223372036854775807 - 1) % -1
+y5 yes
+#else
+y5 no
+#endif
+#if (-9223372036854775807 - 1) / -1 < 0
+y6 yes
+#else
+y6 no
+#endif
+#if -9223372036854775807 - 2
+y7 yes
+#else
+y7 no
+#endif
+#if 9223372036854775807 + 1
+y8 yes
+#else
+y8 no
+#endif
+#if 9223372036854775807 + 1 < 0
+y9 yes
+#else
+y9 no
+#endif
+#if 4611686018427387904 * 4 == 0
+y10 yes
+#else
+y10 no
+#endif
+#if -(-9223372036854775807 - 1) < 0
+y11 yes
+#else
+y11 no
+#endif
+#if 1 << 62 << 1 < 0
+y12 yes
+#else
+y12 no
+#endif
+#if 1 << 63 == -9223372036854775807 - 1
+y13 yes
+#else
+y13 no
+#endif
+#if 3 << 63
+y14 yes
+#else
+y14 no
+#endif
+#if -1 << 1 == -2
+y15 yes
+#else
+y15 no
+#endif
+#if -1 << 63 < 0
+y16 yes
+#else
+y16 no
+#endif
+#if -1 << 64
+y17 yes
+#else
+y17 no
+#endif
+#if 2u << 63
+y18 yes
+#else
+y18 no
+#endif
+#if 1u << 4294967296
+y19 yes
+#else
+y19 no
+#endif
+#if 1 << 4294967296
+y20 yes
+#else
+y20 no
+#endif
+#if 0xFFFFFFFFFFFFFFFF >> 4294967296 == 0xFFFFFFFFFFFFFFFF
+y21 yes
+#else
+y21 no
+#endif
+#if 7 / 2u == 3
+y22 yes
+#else
+y22 no
+#endif
+#if -7 / 2u > 0
+y23 yes
+#else
+y23 no
+#endif
+#if -7 % 2u == 1
+y24 yes
+#else
+y24 no
+#endif
+#if -1 / 1u == 0xFFFFFFFFFFFFFFFF
+y25 yes
+#else
+y25 no
+#endif
+#if (1 ? 1 : 2 , 0)
+y26 yes
+#else
+y26 no
+#endif
+#if (0 , 1 ? 1 : 0)
+y27 yes
+#else
+y27 no
+#endif
+#if 1 ? 0 , 1 : 0
+y28 yes
+#else
+y28 no
+#endif
+#if - 1 == -1
+y29 yes
+#else
+y29 no
+#endif
+#if -1 == - 1
+y30 yes
+#else
+y30 no
+#endif
+#if !-1
+y31 yes
+#else
+y31 no
+#endif
+#if ~-1 == 0
+y32 yes
+#else
+y32 no
+#endif
+#if -~0 == 1
+y33 yes
+#else
+y33 no
+#endif
+#if !~0
+y34 yes
+#else
+y34 no
+#endif
+#if 1 - - 1 == 2
+y35 yes
+#else
+y35 no
+#endif
+#if 1 - -1 == 2
+y36 yes
+#else
+y36 no
+#endif
+#if 1 + + 1 == 2
+y37 yes
+#else
+y37 no
+#endif
+#if 2 * -3 == -6
+y38 yes
+#else
+y38 no
+#endif
+#if -2 * -3 == 6
+y39 yes
+#else
+y39 no
+#endif
+#if 5 - 3 - 1 == 1
+y40 yes
+#else
+y40 no
+#endif
+#if 5 - (3 - 1) == 3
+y41 yes
+#else
+y41 no
+#endif
+#if 1 < 2 == 2 > 1
+y42 yes
+#else
+y42 no
+#endif
+#if 1 & 3 == 3
+y43 yes
+#else
+y43 no
+#endif
+#if 1 == 1 & 0
+y44 yes
+#else
+y44 no
+#endif
+#if 1 ^ 1 | 1
+y45 yes
+#else
+y45 no
+#endif
+#if 1 | 1 ^ 1
+y46 yes
+#else
+y46 no
+#endif
+#if 0 || 0 || 1
+y47 yes
+#else
+y47 no
+#endif
+#if 1 && 1 && 0
+y48 yes
+#else
+y48 no
+#endif
+#if 0 == 0 != 0
+y49 yes
+#else
+y49 no
+#endif
+#if 1 ? 2 ? 0 : 1 : 1
+y50 yes
+#else
+y50 no
+#endif
+#if 0 ? 0 : 1 ? 0 : 1
+y51 yes
+#else
+y51 no
+#endif
+#if (1 ? 0 : 1) ? 0 : 1
+y52 yes
+#else
+y52 no
+#endif
+#if 1 ? 0 : (1 ? 0 : 1)
+y53 yes
+#else
+y53 no
+#endif
+#if 2 > 1 ? 1 : 0
+y54 yes
+#else
+y54 no
+#endif
+#if 1 || 0 ? 0 : 1
+y55 yes
+#else
+y55 no
+#endif
+#if 0 && 0 ? 0 : 1
+y56 yes
+#else
+y56 no
+#endif
+#if 1 ? 1 : 0 || 0
+y57 yes
+#else
+y57 no
+#endif
+#if 0 ? 1 : 0 || 1
+y58 yes
+#else
+y58 no
+#endif
+#if 1 == 1 ? 1 == 1 : 0
+y59 yes
+#else
+y59 no
+#endif
+#if 1 ? 0u - 1 > 0 : 0
+y60 yes
+#else
+y60 no
+#endif
+#if (0 ? 1u : -1) / 2 > 0
+y61 yes
+#else
+y61 no
+#endif
+#if (1 ? -1 : 1u) / 2 > 0
+y62 yes
+#else
+y62 no
+#endif
+#if (1 ? -1 : 1) / 2 == 0
+y63 yes
+#else
+y63 no
+#endif
+#if (0, 1u) - 2 > 0
+y64 yes
+#else
+y64 no
+#endif
+#if (1u, 1) - 2 > 0
+y65 yes
+#else
+y65 no
+#endif
+#if (1u && 1) - 2 < 0
+y66 yes
+#else
+y66 no
+#endif
+#if (1u == 1) - 2 < 0
+y67 yes
+#else
+y67 no
+#endif
+#if (1u < 2) - 2 < 0
+y68 yes
+#else
+y68 no
+#endif
+#if (!1u) - 1 < 0
+y69 yes
+#else
+y69 no
+#endif
+#if (~1u) > 0
+y70 yes
+#else
+y70 no
+#endif
+#if (-1u) > 0
+y71 yes
+#else
+y71 no
+#endif
+#if (+1u) - 2 > 0
+y72 yes
+#else
+y72 no
+#endif
+#if (1u || 0) - 2 < 0
+y73 yes
+#else
+y73 no
+#endif
+#if (1 << 1u) - 3 < 0
+y74 yes
+#else
+y74 no
+#endif
+#if (1u << 1) - 3 > 0
+y75 yes
+#else
+y75 no
+#endif
+#if (1 >> 1u) - 1 < 0
+y76 yes
+#else
+y76 no
+#endif
+#if (1u >> 1) - 1 > 0
+y77 yes
+#else
+y77 no
+#endif
+#if (1u & 1) - 2 > 0
+y78 yes
+#else
+y78 no
+#endif
+#if (1 | 1u) - 2 > 0
+y79 yes
+#else
+y79 no
+#endif
+#if (1 ^ 3u) - 3 > 0
+y80 yes
+#else
+y80 no
+#endif
+#if (1u * 1) - 2 > 0
+y81 yes
+#else
+y81 no
+#endif
+#if (1 + 1u) - 3 > 0
+y82 yes
+#else
+y82 no
+#endif
+#if (1 - 1u) - 1 > 0
+y83 yes
+#else
+y83 no
+#endif
+#if (4 / 1u) - 5 > 0
+y84 yes
+#else
+y84 no
+#endif
+#if (4 % 3u) - 2 > 0
+y85 yes
+#else
+y85 no
+#endif
+#if defined(BAR) - 2 < 0
+y86 yes
+#else
+y86 no
+#endif
+#if (defined BAR) - 2 < 0
+y87 yes
+#else
+y87 no
+#endif
+#if UNDEFINED_ID - 1 < 0
+y88 yes
+#else
+y88 no
+#endif
+#if true - 1 < 0
+y89 yes
+#else
+y89 no
+#endif
+#if 0x7FFFFFFFFFFFFFFF + 0x7FFFFFFFFFFFFFFF == -2
+y90 yes
+#else
+y90 no
+#endif
+#if 0xFFFFFFFFFFFFFFFF + 1 == 0
+y91 yes
+#else
+y91 no
+#endif
+#if 0x8000000000000000 - 1 > 0
+y92 yes
+#else
+y92 no
+#endif
+#if 0x8000000000000000 / -1 == 0
+y93 yes
+#else
+y93 no
+#endif
+#if 0x8000000000000000 % 3 == 2
+y94 yes
+#else
+y94 no
+#endif
+#if -0x8000000000000000 == 0x8000000000000000
+y95 yes
+#else
+y95 no
+#endif
+#if 0777777777777777777777 == -1
+y96 yes
+#else
+y96 no
+#endif
+#if 01000000000000000000000 > 0
+y97 yes
+#else
+y97 no
+#endif
+#if 0b1111111111111111111111111111111111111111111111111111111111111111 == -1
+y98 yes
+#else
+y98 no
+#endif
+#if 9223372036854775808 - 1 > 0
+y99 yes
+#else
+y99 no
+#endif
+#if 9223372036854775808u > 0
+y100 yes
+#else
+y100 no
+#endif
+#if -9223372036854775808 == 9223372036854775808
+y101 yes
+#else
+y101 no
+#endif
+end

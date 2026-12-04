@@ -1,0 +1,8 @@
+#define SHOW(x) [x: __FILE__ __LINE__ __INCLUDE_LEVEL__]
+w1 SHOW(main)
+#include "headers-chirho/show.h"
+w2 SHOW(main-again)
+#define OPEN(x) open<x>
+w3 OPEN(
+#define INSIDE in-args-before-text
+INSIDE) end

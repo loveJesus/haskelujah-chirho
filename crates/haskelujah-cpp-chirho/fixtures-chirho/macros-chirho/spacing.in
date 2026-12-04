@@ -1,0 +1,37 @@
+#define EMPTY
+#define E2 EMPTY EMPTY
+#define NEG -1
+#define PLUS +
+#define MINUS -
+#define DOT .
+#define LT <
+#define AMP &
+#define P(x) [ x ]
+#define Q(x) [x]
+#define R(x,y) x y
+#define T(x,y) x,y
+#define ID(x) x
+s1 a EMPTY b aEMPTY b (EMPTY)EMPTY x=EMPTY y
+s2 -NEG NEG- x-NEG +PLUS PLUS+ PLUS PLUS -MINUS MINUS- MINUS>
+s3 DOT DOT.DOT 1 DOT 2 .DOT LT LT< LT= LT<= AMP AMP& AMP= &AMP
+s4 P() P( ) P(a) P( a ) Q() Q( ) Q(a) Q( a )
+s5 R(a,b) R(,b) R(a,) R(,) R( , ) x R(,) y xR(,)y
+s6 T(a,b) T(,b) T(a,) T( a , b )
+s7 ID(a)ID(b) ID(a) ID(b) ID()ID(b) aID()b a ID() b ID( )x
+s8 EMPTY start-after-empty
+EMPTY s9 line starting with empty
+  EMPTY   s10 indented empty
+ID(s11) line starting with call
+  ID(s12) indented call
+ID() s13 line starting with empty call
+E2 s14 two empties
+s15 x EMPTY
+s16 x E2 y E2
+s17 ID(+)+ +ID(+) ID(-)> ID(<)< ID(/)/ ID(.). ID(:): ID(#)# ID(1)2 ID(a)b ID(1)a ID(a)1 ID(=)= ID(!)= ID(&)& ID(|)|
+s18 ID(/)ID(*) ID(-)ID(-) ID(<)ID(<)ID(=) ID(.)ID(.)ID(.) ID(1)ID(.)ID(5) ID(L)ID("s") ID(a)ID((b))
+s19 ID(%)ID(:) ID(<)ID(:) ID(:)ID(>) ID(#)ID(#) ID(>)ID(>)ID(=) ID(-)ID(>)ID(*) ID(1)ID(e)ID(+)ID(2)
+EMPTY
+s20 after a line holding only an empty macro
+ID()
+s21 after a line holding only an empty call
+s22 end

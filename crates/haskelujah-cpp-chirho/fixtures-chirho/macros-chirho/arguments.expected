@@ -1,0 +1,45 @@
+
+
+
+
+
+m1 <> < > <  a  > <a  b> <(a,b)> <"a,b"> <'a'> <','>
+m2 [|] [ | ] [a|] [|b] [ a | b ] [(,)|(,)] [a b|c  d]
+m3 none none none NONE
+m4 <baz> < baz > < <baz> > <[1|2]> [<1>|<2>]
+m5 <a  b> <> <a // not a comment
+>
+m6 <multi
+  
+# 12 "arguments.in"
+   line
+     
+# 12 "arguments.in"
+   arg> tail
+
+
+m7 ONE
+(next line) ONE
+m8 "x" 'x' baz "x" 'x' x y
+m9 [1|
+
+# 18 "arguments.in"
+   in-args] in-args
+
+
+m10 <#notdirective> <a # b> <#
+>
+m11 <unterminated 'quote
+ 
+# 23 "arguments.in"
+    still arg?> end
+
+m12 <	tabs	inside	> <a	b>
+m13 <(nested (parens) (a,b))> <()> <(,)>
+m14 [(a,
+  
+# 27 "arguments.in"
+    b)|c] x
+
+m15 last ONE
+

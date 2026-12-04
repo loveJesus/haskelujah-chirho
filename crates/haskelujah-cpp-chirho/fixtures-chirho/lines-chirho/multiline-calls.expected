@@ -1,0 +1,81 @@
+
+
+
+m1 before
+instance Storable CInt where { peek = peekTag 
+         
+# 5 "multiline-calls.in"
+"CInt"; poke = pokeTag 
+         
+# 5 "multiline-calls.in"
+"CInt" }
+
+m2 after two-line call
+instance Storable CChar where { peek = peekTag "CChar"; poke = pokeTag "CChar" } same-line tail
+instance Storable CLong where { peek = peekTag 
+
+         
+# 9 "multiline-calls.in"
+"CLong"; poke = pokeTag 
+
+         
+# 9 "multiline-calls.in"
+"CLong" } tail-after-three-line-call
+
+
+m3 next
+x = (1, 
+         
+# 13 "multiline-calls.in"
+    2) + (3, 
+                   4) + 5
+
+m4 after staggered
+y = 
+  
+# 17 "multiline-calls.in"
+    first
+  
+# 17 "multiline-calls.in"
+    second
+  
+# 17 "multiline-calls.in"
+    third
+  
+# 17 "multiline-calls.in"
+    fourth
+  
+# 17 "multiline-calls.in"
+    fifth
+  
+# 17 "multiline-calls.in"
+    sixth
+  
+# 17 "multiline-calls.in"
+    seventh
+  
+# 17 "multiline-calls.in"
+    eighth
+  
+# 17 "multiline-calls.in"
+    ninth
+  
+# 17 "multiline-calls.in"
+    tenth
+   after-eleven-lines
+
+# 29 "multiline-calls.in"
+m5 after long call
+a 
+
+# 30 "multiline-calls.in"
+      b c
+
+
+m6 next
+z = one
+ two
+ three
+
+m7 end
+

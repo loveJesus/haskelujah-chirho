@@ -1,0 +1,38 @@
+
+
+
+
+a1 foo' = BAR + x' baz
+a2 x' = BAR
+a3 "str BAR" baz "un BAR
+a4 '[] BAR ''T BAR '\'' baz
+a5 1BAR 0xBAR 1e+BAR 1.BAR x1BAR BAR1 baz# baz## #baz 1.5e-BAR 1p+BAR
+a6 (a b) fTWO a b a b [a b]
+a7 x- -1 x - -1 x+-1 - -1 -1 -
+a8 a  b aEMPTY b ()
+a9	tab	baz  trailing
+b1 a  b  c // not baz comment
+
+b2 xy bazbaz
+b3 {- baz -} -- baz 'tick
+b4 `baz` \baz -> baz@x baz.baz baz:baz
+b5 αbaz BARα →baz BAR→ x→y λbaz BAR∀BAR
+b6 20 "tokens.in" 0 0 __STDC__ 1 __GNUC__ __clang__ __APPLE__ __arm64__ __LP64__
+b7 nbsp baz ideographic　baz zwsp​BAR
+b8 $baz baz$ a$baz$b @baz baz@ ?baz ~baz ^baz |baz| <baz> {baz} [baz] ;baz; ,baz,
+b9 baz<=baz baz>>=baz baz->baz baz::baz baz...baz baz..baz baz&&baz baz||baz baz<<=baz
+c1 digraphs <: :> <% %> %: %:%: baz<:baz x%:y
+c2 numbers 0x1F 1e10 1E+5 0b101 1_000 .5 5. 1..2 0x1p-3 1e 1e+ 0xe+1 1BAR 1.BAR 0x1p+BAR 1'000 BAR
+c3 strings "a\"b BAR" 'c' '\n' L"wide BAR" L'w' u8"x" baz "unterminated BAR
+c4 after baz
+c5 x = 'a' ; y = '\'' ; z = "\\" ; baz
+c6 type T' = T'' BAR -> BAR
+c7 [e| baz |] [| baz |] $(baz) 'BAR ''BAR
+c8 formfeed vertical tab bazbazbaz
+c9 ctrl-z ab baz
+d1 trigraphs ??= ??/ ??( ??) ??< ??> ??' ??! ??- BAR??/
+d2 standalone \u00e9 \U000000e9 \uBAR \u00 baz
+d3 other controls    baz
+d4 backtick ` at @ dollar $ backslash \ baz
+d5 end
+

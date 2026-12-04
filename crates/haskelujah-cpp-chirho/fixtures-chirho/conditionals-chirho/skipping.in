@@ -1,0 +1,160 @@
+#define BAR baz
+s1 before
+#if 0
+  #else
+indented-else-after-directive
+#endif
+s2
+#if 0
+x
+  #else
+indented-else-after-text
+#endif
+s3
+#if 0
+skipped 'unterminated quote
+skipped "unterminated string
+skipped /* comment start
+#else
+swallowed-by-comment */ still-skipped
+#else
+s4 else-after-comment visible BAR
+#endif
+s5
+#if 1
+s5a taken
+#elif 1
+no
+#else
+no
+#endif
+#if 0
+no
+#elif 0
+no
+#elif 1
+s6 second-elif BAR
+#elif 1
+no
+#else
+no
+#endif
+#if 0
+# if 1
+no
+# else
+no
+# endif
+#elif 1
+s7 elif-after-nested
+#endif
+#ifdef NOPE
+no
+#elifdef BAR
+s8 elifdef
+#else
+no
+#endif
+#ifdef NOPE
+no
+#elifndef NOPE
+s9 elifndef
+#endif
+#ifdef NOPE
+no
+#elifdef NOPE2
+no
+#elifndef BAR
+no
+#else
+s10 else-after-elifdefs
+#endif
+#if 0
+#define HIDDEN 1
+#include "does-not-exist.h"
+#error not reached
+#pragma whatever
+#line 99
+#unknown stuff
+#
+#
+#if garbage ( here
+#elif more ) garbage
+#endif
+#endif
+s11 HIDDEN __LINE__
+#if 0
+   #   else
+s12 visible only if the indented else was seen
+#endif
+s13
+#if 0
+text
+   #   else
+s14 visible only if the indented else was seen
+#endif
+#if 1 /* comment */
+s15 trailing comment on if
+#endif /* trailing */ extra tokens
+s16
+#if 1
+#else garbage tokens here
+#endif garbage
+#if 0
+#else
+s17 else of empty if
+#endif
+#if 0
+skipped
+#elif 1 /* c */
+s18 elif with comment
+#endif
+#if 0
+no \
+#else
+still skipped: the else above is a continuation line
+#endif
+s19
+#if 0
+no
+#e\
+lse
+s20 spliced else
+#endif
+#if 0
+no
+#elif 0
+no
+#else
+s21 else after two false
+#endif
+#if 1
+s22 if
+#else
+#if 1
+no
+#else
+no
+#endif
+#endif
+#if 1
+s23 taken
+#elifdef
+#elif garbage (
+#elifndef 1
+#else garbage
+#endif
+#ifdef BAR
+s24 taken
+#elif 1/0
+#elif 99999999999999999999
+#elif 'x
+#endif
+#if 0
+#elif 1
+s25 elif taken
+#elif 1/0
+#elifdef
+#else
+#endif
+s26 end

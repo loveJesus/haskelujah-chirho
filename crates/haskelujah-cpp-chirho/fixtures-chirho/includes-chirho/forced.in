@@ -1,0 +1,8 @@
+f1 FOO BARE [EMPTYVAL] EXPR
+f2 DIRECTIVES_ONLY SECOND [GUARDED_H]
+#include "headers-chirho/guarded.h"
+f3 after guarded (forced before, so not entered)
+#if EXPR == 3 && defined(BARE) && BARE == 1
+f4 expr-ok
+#endif
+f5 __FILE__ __LINE__ __INCLUDE_LEVEL__ __COUNTER__

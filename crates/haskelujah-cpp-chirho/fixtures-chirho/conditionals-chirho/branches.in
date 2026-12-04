@@ -1,0 +1,70 @@
+#define BAR baz
+#define EIGHT 8
+#define MV(a,b,c) ((a)*100+(b)*10+(c) >= 471)
+#if 0
+skipped BAR
+#elif 1
+e4 taken
+#else
+no
+#endif
+#if defined(BAR) && !defined NOPE && EIGHT == 8 && UNDEF == 0 && (1 << 4) == 16 && (3 > 2 ? 1 : 0)
+g6 if-ok
+#endif
+#if MV(4,7,1) && 0xFFFFFFFFFFFFFFFF > 0 && -1 < 0 && 10 / 3 == 3 && 10 % 3 == 1 && ~0 == -1 && (1 || (1/0))
+g7 arith-ok
+#endif
+#ifdef BAR
+g8 ifdef
+#else
+no
+#endif
+#ifndef BAR
+no
+#else
+g9 else
+#endif
+#if 1
+h1 one
+#elif garbage ( here
+no
+#endif
+#if 0
+# if 1
+no
+# elif garbage ( here
+no
+# endif
+#endif
+#if EIGHT > 4
+# if EIGHT > 6
+h2 nested
+# else
+no
+# endif
+#endif
+#ifdef BAR extra tokens
+h3 ifdef-extra
+#endif
+#ifndef NOPE /* comment */
+h4 ifndef-comment
+#endif
+#if (defined(BAR) && \
+     EIGHT == 8)
+h5 spliced condition
+#endif
+#if /* leading */ 1 /* trailing */
+h6 comments in condition
+#endif
+#if	1
+h7 tab after if
+#endif
+#if(1)
+h8 no space after if
+#endif
+#ifdef BAR
+#ifdef EIGHT
+h9 adjacent ifdefs
+#endif
+#endif
+h10 last BAR
