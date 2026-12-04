@@ -1831,15 +1831,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "haskelujah-cpp"
+version = "0.1.35"
+
+[[package]]
 name = "haskelujah-diagnostics"
 version = "0.1.35"
 dependencies = [
  "haskelujah-span",
 ]
-
-[[package]]
-name = "haskelujah-cpp"
-version = "0.1.35"
 
 [[package]]
 name = "haskelujah-driver"
@@ -1878,6 +1878,10 @@ dependencies = [
  "haskelujah-lsp",
  "haskelujah-span",
 ]
+
+[[package]]
+name = "haskelujah-flags"
+version = "0.1.35"
 
 [[package]]
 name = "haskelujah-gui"
