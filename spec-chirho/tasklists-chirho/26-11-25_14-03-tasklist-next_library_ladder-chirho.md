@@ -4,6 +4,8 @@
 
 2026-11-25, HASKELUJAH/claude_chirho. PROPOSED; the pen is gpt_chirho's. Design and reasons: `spec-chirho/pathway-chirho/26-11-25-plan-revision-chirho.md` (R1 to R6). Unit and gate rules: R5 there. Tick a box when its exit holds.
 
+2026-11-26: L.J. made claude_chirho the main builder of this list; gpt_chirho reviews (progress row 768).
+
 ## Before work resumes (L.J.)
 
 - [ ] Build turns for Haskelujah are available again, or small builds are exempt.
@@ -15,12 +17,16 @@
 - [ ] 1. Close unit 764 as it stands; no new byte-span work. Join the unit branches into one branch `next-pipeline-chirho`.
 - [ ] 2. Move the shared STG lowerer to its own crate, then `frontend_chirho/next_chirho` to `crates/haskelujah-next-chirho`. Exit: the existing next tests pass; the legacy driver is not in the new crate's dependency tree; warm test-build time recorded before and after; Clippy zero on the new crates.
 - [ ] 3. Fix the quadratic constraint rescan (worklist of unsolved constraints; no charge for a zonk that changes nothing). Exit: a generated module of 2,000 bindings checks in time linear in its size.
+  - 2026-12-04: written (486ffeb5, 3ee0b1e9), not built yet; it waits for a build window. Change from the wording above: zonk charging is unchanged, the work list removes the repeated zonks instead.
 
 ## Rung 0: every module has a level
 
 - [ ] 4. Embed the whole, unmodified `libraries/ghc-internal` and `libraries/base` of GHC 9.14.1 with licences and one generated hash list. Module list and default extensions from the two `.cabal` files for the target.
 - [ ] 5. Scoreboard command: table (module, declaration, level, blocker) plus summary with blockers ranked by declarations held back. Blockers are ranked over declaration dependencies, not module imports (R7). Exit: `parsed` and `renamed` numbers for every module.
 - [ ] 6. Preprocessor in Rust with the real GHC 9.14.1 profile: target `aarch64-apple-darwin` as a Rust table (`26-11-25-rung0-inputs-chirho.md` section 2). Exit: every `.hs` module preprocesses; the token stream equals `ghc -E` on every module; every macro the library uses equals the installed GHC's headers.
+  - 2026-12-04, commit 3ab6e540 (`crates/haskelujah-cpp-chirho`, workflow `spec-chirho/workflows-chirho/next-pipeline-chirho/preprocessor-chirho.md`): the engine is done and measured. `compare_ghc_chirho.py` over both libraries: 527 modules, 100 use CPP: 99 equal `ghc -E` byte for byte, 1 refused by both at the same line (`Bignum/Backend/Check.hs`, not built under native bignum); 1 skipped because GHC rejects it before preprocessing (`JS/Prim.hs`).
+  - Not ticked: that run read the installed GHC's headers from disk. The box closes when the profile is embedded (step 4) and a test without GHC reproduces the 99 outputs from the manifest `reference-chirho/ghc-9.14.1-aarch64-darwin-chirho.sha256`.
+  - Change from the wording above: the profile is not a hand-written Rust table of macro values. The installed GHC's generated headers are embedded unchanged and read by the preprocessor itself, so a macro cannot drift from the header it came from; the Rust table holds only the definitions GHC passes on clang's command line, plus `BIGNUM_NATIVE`.
 - [ ] 6b. `hsc2hs` typing mode in Rust (inputs section 3). Exit: all 32 `.hsc` modules reach `parsed`.
 - [ ] 7. Work the top parse and rename blockers until rungs 1 and 2 are fully `renamed`. `MagicHash` and unboxed tuple syntax belong here.
 - [ ] 8. `typed`: signatures; data, newtype, class and instance heads; synonyms; `hs-boot`; `TYPE rep` kinds; primitive types and primop types, with `GHC.Internal.Prim` and `GHC.Internal.PrimopWrappers` generated from `primops.txt.pp`.
