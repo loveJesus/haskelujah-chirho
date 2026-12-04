@@ -2,7 +2,7 @@
 
 //! The scanners behind `lex_internal_chirho`: whitespace, comments, identifiers, numbers
 //! and quoted text, each after the function of clang's `Lexer.cpp` that it names.
-//! workflow: next-pipeline-chirho/preprocessor-chirho
+//! workflow: next-pipeline-chirho/sources-chirho/preprocessor-chirho
 
 use super::{FileLexerChirho, LexedChirho};
 use crate::token_chirho::{
@@ -218,10 +218,12 @@ impl FileLexerChirho {
         let (character_chirho, size_chirho) = self.char_chirho(cursor_chirho);
         let start_chirho = cursor_chirho + size_chirho - 1;
         if character_chirho == b'\\' && self.universal_name_chirho(start_chirho) {
-            return Err(self.fault_chirho(
-                start_chirho,
-                "a universal character name inside an identifier or number is not supported",
-            ));
+            return Err(self
+                .fault_chirho(
+                    start_chirho,
+                    "a universal character name inside an identifier or number is not supported",
+                )
+                .unsupported_chirho());
         }
         if character_chirho >= 0x80 {
             return Ok(self.utf8_continue_chirho(start_chirho));

@@ -4,7 +4,7 @@
 //! `ReadMacroCallArgumentList`, `ExpandBuiltinMacro` (`clang/lib/Lex/PPMacroExpansion.cpp`)
 //! and `TokenLexer::ExpandFunctionArguments` in traditional mode, where a macro body is
 //! never stringified or pasted.
-//! workflow: next-pipeline-chirho/preprocessor-chirho
+//! workflow: next-pipeline-chirho/sources-chirho/preprocessor-chirho
 
 use std::rc::Rc;
 
@@ -70,6 +70,9 @@ impl PreprocessorChirho<'_> {
             }
             return Ok(Some(token_chirho));
         }
+        // The expansion is paid for before it is built, so that it cannot outgrow the
+        // run's work limit unnoticed.
+        self.charge_work_chirho(macro_chirho.body_chirho.len() as u64)?;
         // Arguments are expanded while the macro itself may still be named in them.
         let (tokens_chirho, next_gets_space_chirho) =
             if macro_chirho.function_like_chirho && !macro_chirho.parameters_chirho.is_empty() {
@@ -224,6 +227,7 @@ impl PreprocessorChirho<'_> {
                 // An empty argument leaves the pending space for the token after it.
                 continue;
             }
+            self.charge_work_chirho(tokens_chirho.len() as u64)?;
             let first_chirho = result_chirho.len();
             result_chirho.extend(tokens_chirho.iter().map(|token_chirho| {
                 let mut token_chirho = *token_chirho;
@@ -253,8 +257,10 @@ impl PreprocessorChirho<'_> {
             return Err(FaultChirho::at_chirho(
                 place_chirho.unwrap_or_default(),
                 "macro calls are nested too deeply inside macro arguments",
-            ));
+            )
+            .limit_chirho());
         }
+        self.charge_work_chirho(argument_chirho.len() as u64)?;
         let mut stream_chirho = argument_chirho.to_vec();
         let mut marker_chirho = TokenChirho::start_chirho();
         marker_chirho.kind_chirho = KindChirho::EofChirho;
@@ -311,9 +317,12 @@ impl PreprocessorChirho<'_> {
                 return Err(FaultChirho::at_chirho(
                     place_chirho,
                     format!("the builtin macro '{name_chirho}' is not supported"),
-                ));
+                )
+                .unsupported_chirho());
             }
         };
+        // Each use writes a small text of its own, which stays until the run ends.
+        self.charge_work_chirho(text_chirho.len() as u64)?;
         let mut token_chirho = TokenChirho::start_chirho();
         token_chirho.kind_chirho = kind_chirho;
         token_chirho.length_chirho = text_chirho.len() as u32;

@@ -3,10 +3,12 @@
 //! Tokens, their source buffers and the character rules shared by every stage.
 //! The token kinds are clang's (`clang/Basic/TokenKinds.def`) for the C dialect GHC selects;
 //! the printer's spacing rule depends on them.
-//! workflow: next-pipeline-chirho/preprocessor-chirho
+//! workflow: next-pipeline-chirho/sources-chirho/preprocessor-chirho
 
 use std::borrow::Cow;
 use std::rc::Rc;
+
+use crate::CppErrorKindChirho;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum KindChirho {
@@ -287,15 +289,30 @@ pub(crate) fn clean_chirho(raw_chirho: &str) -> String {
 pub(crate) struct FaultChirho {
     pub(crate) file_chirho: u32,
     pub(crate) line_chirho: u32,
+    pub(crate) kind_chirho: CppErrorKindChirho,
     pub(crate) message_chirho: String,
 }
 
 impl FaultChirho {
+    /// An error clang reports for the same input.
     pub(crate) fn at_chirho(place_chirho: PlaceChirho, message_chirho: impl Into<String>) -> Self {
         Self {
             file_chirho: place_chirho.file_chirho,
             line_chirho: place_chirho.line_chirho,
+            kind_chirho: CppErrorKindChirho::SourceChirho,
             message_chirho: message_chirho.into(),
         }
+    }
+
+    /// Marks the refusal of something clang accepts and this crate does not do.
+    pub(crate) fn unsupported_chirho(mut self) -> Self {
+        self.kind_chirho = CppErrorKindChirho::UnsupportedChirho;
+        self
+    }
+
+    /// Marks a bound of the run that was reached.
+    pub(crate) fn limit_chirho(mut self) -> Self {
+        self.kind_chirho = CppErrorKindChirho::LimitChirho;
+        self
     }
 }

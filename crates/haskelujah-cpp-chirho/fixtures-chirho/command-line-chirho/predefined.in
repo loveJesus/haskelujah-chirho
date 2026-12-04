@@ -1,0 +1,17 @@
+#ifdef __ASSEMBLER__
+assembler
+#else
+not assembler
+#endif
+__GCC_HAVE_DWARF2_CFI_ASM __STDC_HOSTED__ __STDC_VERSION__ __STDC_UTF_16__ __STDC_UTF_32__
+__STDC_EMBED_NOT_FOUND__ __STDC_EMBED_FOUND__ __STDC_EMBED_EMPTY__ __ASSEMBLER__
+#ifdef __STDC__
+stdc
+#endif
+#ifdef __APPLE__
+apple
+#endif
+#if defined(__GNUC__) || defined(__clang__) || defined(__aarch64__) || defined(__LP64__)
+compiler or target
+#endif
+__FILE__ __LINE__ __INCLUDE_LEVEL__

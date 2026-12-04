@@ -4,7 +4,7 @@
 //! as GHC drives it: traditional mode keeps whitespace and comments as tokens outside
 //! directives, and assembler mode lets unterminated quotes and stray characters through.
 //! The start-of-line flags are clang's, because they decide what counts as a directive.
-//! workflow: next-pipeline-chirho/preprocessor-chirho
+//! workflow: next-pipeline-chirho/sources-chirho/preprocessor-chirho
 
 mod scan_chirho;
 
@@ -92,6 +92,18 @@ pub(crate) enum LexedChirho {
     EndOfFileChirho(TokenChirho),
 }
 
+/// What the end of a file means to the printer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum FileRoleChirho {
+    /// The main file, an included file, or the list of forced includes: leaving it is a
+    /// file change the printer marks.
+    OrdinaryChirho,
+    /// clang's own definitions. Nothing is written when they end.
+    BuiltinChirho,
+    /// The command line's definitions. clang's fixed markers follow them.
+    CommandLineChirho,
+}
+
 pub(crate) struct FileLexerChirho {
     pub(crate) buffer_chirho: u32,
     text_chirho: Rc<str>,
@@ -117,7 +129,7 @@ pub(crate) struct FileLexerChirho {
     /// What makes this file the same file under another name, for `#pragma once` and
     /// header guards.
     pub(crate) identity_chirho: String,
-    pub(crate) predefines_chirho: bool,
+    pub(crate) role_chirho: FileRoleChirho,
 }
 
 impl FileLexerChirho {
@@ -173,7 +185,7 @@ impl FileLexerChirho {
             include_opt_chirho: IncludeOptChirho::default(),
             resolved_name_chirho,
             identity_chirho,
-            predefines_chirho: false,
+            role_chirho: FileRoleChirho::OrdinaryChirho,
         }
     }
 
@@ -352,10 +364,12 @@ impl FileLexerChirho {
                     if cursor_chirho > self.length_chirho() {
                         return self.lex_end_of_file_chirho(token_chirho, cursor_chirho - 1);
                     }
-                    return Err(self.fault_chirho(
-                        cursor_chirho - 1,
-                        "a NUL character in the source is not supported",
-                    ));
+                    return Err(self
+                        .fault_chirho(
+                            cursor_chirho - 1,
+                            "a NUL character in the source is not supported",
+                        )
+                        .unsupported_chirho());
                 }
                 b'\r' | b'\n' => {
                     if character_chirho == b'\r' && self.byte_chirho(cursor_chirho) == b'\n' {
@@ -726,11 +740,14 @@ impl FileLexerChirho {
             )));
         }
         if let Some(open_chirho) = self.conditionals_chirho.last() {
-            return Err(FaultChirho {
-                file_chirho: self.file_chirho,
-                line_chirho: open_chirho.line_chirho,
-                message_chirho: "unterminated conditional directive".to_owned(),
-            });
+            return Err(FaultChirho::at_chirho(
+                PlaceChirho {
+                    file_chirho: self.file_chirho,
+                    line_chirho: open_chirho.line_chirho,
+                    ..PlaceChirho::default()
+                },
+                "unterminated conditional directive",
+            ));
         }
         self.position_chirho = end_chirho;
         Ok(LexedChirho::EndOfFileChirho(token_chirho))

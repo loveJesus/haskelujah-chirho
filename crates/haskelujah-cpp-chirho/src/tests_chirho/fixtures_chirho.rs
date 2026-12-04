@@ -1,36 +1,34 @@
 // For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. — John 3:16 (KJV)
 
-//! Every `NAME.in` under `fixtures-chirho/` at the crate root is preprocessed and compared
-//! byte for byte with `NAME.expected`, which `fixtures-chirho/regenerate_chirho.py` wrote
-//! from clang's output for the same file and the same command line.
+//! Every `NAME.in` under `fixtures-chirho/` at the crate root is preprocessed and the whole
+//! output is compared byte for byte with `NAME.expected`, which
+//! `fixtures-chirho/regenerate_chirho.py` wrote from everything clang prints for the same
+//! file and the same command line.
 //!
 //! Set `HASKELUJAH_CPP_ACTUAL_DIR_CHIRHO` to a directory to get this crate's output for
 //! each differing fixture written there, for a side by side look with the expected file.
-//! workflow: next-pipeline-chirho/preprocessor-chirho
+//! workflow: next-pipeline-chirho/sources-chirho/preprocessor-chirho
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::{
-    CLANG_PREDEFINES_CHIRHO, ConfigChirho, DiskReaderChirho, SearchPathChirho, preprocess_chirho,
+    ConfigChirho, DiskReaderChirho, LimitsChirho, MacroOptionChirho, SearchPathChirho,
+    preprocess_chirho,
 };
 
-/// The command line of one fixture: clang's own definitions, the fixed `-I.`, and the
-/// words of its `NAME.args` file when there is one.
+/// The command line of one fixture: the fixed `-I.`, and the words of its `NAME.args` file
+/// when there is one.
 struct ArgumentsChirho {
-    defines_chirho: Vec<(String, String)>,
+    /// Whether the word is `-D` (or else `-U`), and the text after it.
+    macro_words_chirho: Vec<(bool, String)>,
     forced_includes_chirho: Vec<String>,
     include_directories_chirho: Vec<String>,
 }
 
 fn arguments_chirho(path_chirho: &Path) -> ArgumentsChirho {
     let mut arguments_chirho = ArgumentsChirho {
-        defines_chirho: CLANG_PREDEFINES_CHIRHO
-            .iter()
-            .map(|(name_chirho, value_chirho)| {
-                ((*name_chirho).to_owned(), (*value_chirho).to_owned())
-            })
-            .collect(),
+        macro_words_chirho: Vec::new(),
         forced_includes_chirho: Vec::new(),
         include_directories_chirho: vec![".".to_owned()],
     };
@@ -43,12 +41,13 @@ fn arguments_chirho(path_chirho: &Path) -> ArgumentsChirho {
         .filter(|word_chirho| !word_chirho.is_empty());
     while let Some(word_chirho) = words_chirho.next() {
         if let Some(define_chirho) = word_chirho.strip_prefix("-D") {
-            let (name_chirho, value_chirho) = define_chirho
-                .split_once('=')
-                .unwrap_or((define_chirho, "1"));
             arguments_chirho
-                .defines_chirho
-                .push((name_chirho.to_owned(), value_chirho.to_owned()));
+                .macro_words_chirho
+                .push((true, define_chirho.to_owned()));
+        } else if let Some(name_chirho) = word_chirho.strip_prefix("-U") {
+            arguments_chirho
+                .macro_words_chirho
+                .push((false, name_chirho.to_owned()));
         } else if let Some(directory_chirho) = word_chirho.strip_prefix("-I") {
             arguments_chirho
                 .include_directories_chirho
@@ -70,7 +69,7 @@ fn arguments_chirho(path_chirho: &Path) -> ArgumentsChirho {
     arguments_chirho
 }
 
-/// Runs one fixture and returns what follows the first line marker of the output.
+/// Runs one fixture and returns the whole output.
 fn run_chirho(input_chirho: &Path) -> Result<String, String> {
     let main_name_chirho = input_chirho
         .file_name()
@@ -94,10 +93,16 @@ fn run_chirho(input_chirho: &Path) -> Result<String, String> {
         include_directories_chirho: &include_directories_chirho,
         reader_chirho: &reader_chirho,
     };
-    let defines_chirho: Vec<(&str, &str)> = arguments_chirho
-        .defines_chirho
+    let macro_options_chirho: Vec<MacroOptionChirho<'_>> = arguments_chirho
+        .macro_words_chirho
         .iter()
-        .map(|(name_chirho, value_chirho)| (name_chirho.as_str(), value_chirho.as_str()))
+        .map(|(define_chirho, text_chirho)| {
+            if *define_chirho {
+                MacroOptionChirho::DefineChirho(text_chirho)
+            } else {
+                MacroOptionChirho::UndefineChirho(text_chirho)
+            }
+        })
         .collect();
     let forced_includes_chirho: Vec<&str> = arguments_chirho
         .forced_includes_chirho
@@ -105,17 +110,13 @@ fn run_chirho(input_chirho: &Path) -> Result<String, String> {
         .map(String::as_str)
         .collect();
     let config_chirho = ConfigChirho {
-        defines_chirho: &defines_chirho,
+        macro_options_chirho: &macro_options_chirho,
         forced_includes_chirho: &forced_includes_chirho,
         resolver_chirho: &search_chirho,
+        limits_chirho: LimitsChirho::DEFAULT_CHIRHO,
     };
-    let output_chirho = preprocess_chirho(main_name_chirho, &text_chirho, &config_chirho)
-        .map_err(|error_chirho| format!("failed with {error_chirho}"))?;
-    let marker_chirho = format!("# 1 \"{main_name_chirho}\"\n");
-    output_chirho
-        .strip_prefix(&marker_chirho)
-        .map(str::to_owned)
-        .ok_or_else(|| "the output does not start with the line marker of the main file".to_owned())
+    preprocess_chirho(main_name_chirho, &text_chirho, &config_chirho)
+        .map_err(|error_chirho| format!("failed with {error_chirho}"))
 }
 
 /// The first line where two texts differ, shown with both versions.

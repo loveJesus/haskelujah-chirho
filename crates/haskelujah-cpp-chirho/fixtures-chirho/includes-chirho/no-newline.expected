@@ -1,3 +1,10 @@
+# 1 "no-newline.in"
+# 1 "<built-in>" 1
+# 1 "<built-in>" 3
+# 10 "<built-in>" 3
+# 1 "<command line>" 1
+# 1 "<built-in>" 2
+# 1 "no-newline.in" 2
 n1
 
 # 1 "./headers-chirho/no-newline.h" 1

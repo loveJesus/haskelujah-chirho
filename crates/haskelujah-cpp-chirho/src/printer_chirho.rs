@@ -6,7 +6,7 @@
 //!
 //! GHC never asks clang to print directives, so the printer's "a directive was written on
 //! this line" state is always clear and is left out here.
-//! workflow: next-pipeline-chirho/preprocessor-chirho
+//! workflow: next-pipeline-chirho/sources-chirho/preprocessor-chirho
 
 use crate::token_chirho::{
     BuffersChirho, KindChirho, NO_BUFFER_CHIRHO, TokenChirho, is_number_body_chirho,
@@ -57,6 +57,25 @@ impl PrinterChirho {
         };
         printer_chirho.write_line_info_chirho(1, "");
         printer_chirho
+    }
+
+    /// The markers clang writes once it has read its own definitions and the command
+    /// line's, which are the same for every run: into the file `<built-in>`, a system
+    /// header (the trailing 3); from the line after its `builtin_lines_chirho` lines of
+    /// definitions into `<command line>`; and back. The list of forced includes follows as
+    /// line 1 of `<built-in>` again.
+    pub(crate) fn predefines_done_chirho(&mut self, builtin_lines_chirho: u32) {
+        self.output_chirho.push_str(&format!(
+            "# 1 \"<built-in>\" 1\n# 1 \"<built-in>\" 3\n# {} \"<built-in>\" 3\n# 1 \"<command line>\" 1\n# 1 \"<built-in>\" 2\n",
+            builtin_lines_chirho + 1
+        ));
+        self.current_file_chirho = stringify_chirho(crate::PREDEFINES_NAME_CHIRHO);
+        self.current_line_chirho = 1;
+    }
+
+    /// Bytes written so far.
+    pub(crate) fn length_chirho(&self) -> usize {
+        self.output_chirho.len()
     }
 
     /// clang's `startNewLineIfNeeded`.

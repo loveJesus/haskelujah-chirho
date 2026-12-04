@@ -4,7 +4,7 @@
 //! (`clang/lib/Lex/PPExpressions.cpp`): 64-bit arithmetic where each value is signed or
 //! unsigned, operator precedence climbing, and short-circuit operands that are parsed but
 //! not "live". Everything clang reports as an error is an error here.
-//! workflow: next-pipeline-chirho/preprocessor-chirho
+//! workflow: next-pipeline-chirho/sources-chirho/preprocessor-chirho
 
 use crate::preprocessor_chirho::PreprocessorChirho;
 use crate::token_chirho::{FaultChirho, KindChirho, TokenChirho};
@@ -139,7 +139,9 @@ impl EvaluatorChirho<'_, '_> {
         live_chirho: bool,
     ) -> Result<(ValueChirho, TrackerChirho), FaultChirho> {
         if self.nesting_chirho >= MAX_NESTING_CHIRHO {
-            return Err(self.fault_chirho("preprocessor expression is nested too deeply"));
+            return Err(self
+                .fault_chirho("preprocessor expression is nested too deeply")
+                .limit_chirho());
         }
         self.nesting_chirho += 1;
         let outcome_chirho = self.operand_chirho(live_chirho);
@@ -175,9 +177,9 @@ impl EvaluatorChirho<'_, '_> {
                 self.advance_chirho()?;
                 Ok((value_chirho, TrackerChirho::UnknownChirho))
             }
-            KindChirho::CharChirho | KindChirho::WideCharChirho => Err(self.fault_chirho(
-                "a character constant in a preprocessor expression is not supported",
-            )),
+            KindChirho::CharChirho | KindChirho::WideCharChirho => Err(self
+                .fault_chirho("a character constant in a preprocessor expression is not supported")
+                .unsupported_chirho()),
             KindChirho::LParenChirho => {
                 self.advance_chirho()?;
                 let (mut value_chirho, mut tracker_chirho) = self.value_chirho(live_chirho)?;
@@ -299,6 +301,12 @@ impl EvaluatorChirho<'_, '_> {
         let (digits_chirho, suffix_chirho) = digits_chirho.split_at(digit_count_chirho);
         // The suffix is checked in its written case: `lL` is not `ll`.
         let written_suffix_chirho = &text_chirho[text_chirho.len() - suffix_chirho.len()..];
+        // C23's bit-precise suffix, which clang takes here and this crate does not.
+        if matches!(suffix_chirho, "wb" | "uwb" | "wbu") {
+            return Err(self
+                .fault_chirho("the 'wb' suffix in a preprocessor expression is not supported")
+                .unsupported_chirho());
+        }
         let long_chirho = written_suffix_chirho.trim_matches(['u', 'U']);
         let unsigned_suffix_chirho = match suffix_chirho.trim_matches('l') {
             "" => false,

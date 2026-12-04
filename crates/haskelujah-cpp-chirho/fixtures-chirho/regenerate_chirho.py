@@ -4,11 +4,11 @@
 
 Each NAME.in is preprocessed the way GHC 9.14.1 runs clang for a Haskell source
 (FLAGS_CHIRHO), from inside its own directory. When NAME.args exists, its lines are added
-as command-line words, one word per line; the Rust test understands -DNAME, -DNAME=VALUE,
+as command-line words, one word per line; the Rust test understands -D<text>, -U<name>,
 -I<directory> and -include followed by a file name on the next line.
 
-The expected text is what clang prints after the line marker that returns to the main
-file, `# 1 "NAME.in" 2`. Everything before it is clang's own preamble.
+The expected text is everything clang prints: the markers for its own definitions and the
+command line's, what the forced includes print, and the main file.
 
     regenerate_chirho.py            rewrite every NAME.expected
     regenerate_chirho.py --check    compare instead, and fail on any difference
@@ -17,7 +17,7 @@ The committed files were written by Apple clang 21.0.0 (clang-2100.3.34.2). Anot
 may print differently, and --check is how to find out. A fixture clang reports an error
 for is refused: inputs that must fail are tested in src/tests_chirho/errors_chirho.rs.
 
-workflow: next-pipeline-chirho/preprocessor-chirho
+workflow: next-pipeline-chirho/sources-chirho/preprocessor-chirho
 """
 
 import pathlib as pathlib_chirho
@@ -37,7 +37,7 @@ LANGUAGE_FLAGS_CHIRHO = ["-x", "assembler-with-cpp"]
 
 
 def expected_chirho(input_path_chirho: pathlib_chirho.Path) -> bytes:
-    """Runs clang on one fixture and returns its output for the main file."""
+    """Runs clang on one fixture and returns its whole output."""
     args_path_chirho = input_path_chirho.with_suffix(".args")
     extra_chirho = []
     if args_path_chirho.exists():
@@ -59,11 +59,7 @@ def expected_chirho(input_path_chirho: pathlib_chirho.Path) -> bytes:
     if result_chirho.returncode != 0:
         sys_chirho.stderr.buffer.write(result_chirho.stderr)
         raise SystemExit(f"clang failed on {input_path_chirho}")
-    marker_chirho = b'# 1 "' + input_path_chirho.name.encode("utf-8") + b'" 2\n'
-    start_chirho = result_chirho.stdout.find(marker_chirho)
-    if start_chirho < 0:
-        raise SystemExit(f"clang printed no return to the main file for {input_path_chirho}")
-    return result_chirho.stdout[start_chirho + len(marker_chirho) :]
+    return result_chirho.stdout
 
 
 def main_chirho() -> int:

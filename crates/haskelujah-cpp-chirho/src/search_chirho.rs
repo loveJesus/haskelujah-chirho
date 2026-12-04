@@ -5,7 +5,7 @@
 //! name, then the `-I` directories in order. Reading a path is left to a
 //! [`FileReaderChirho`], so one search serves directories on disk and files embedded in a
 //! binary.
-//! workflow: next-pipeline-chirho/preprocessor-chirho
+//! workflow: next-pipeline-chirho/sources-chirho/preprocessor-chirho
 
 use std::fs;
 use std::path::PathBuf;
@@ -100,7 +100,7 @@ fn join_chirho(directory_chirho: &str, name_chirho: &str) -> String {
 }
 
 impl IncludeResolverChirho for SearchPathChirho<'_> {
-    // workflow: next-pipeline-chirho/preprocessor-chirho (finding an included file)
+    // workflow: next-pipeline-chirho/sources-chirho/preprocessor-chirho (finding an included file)
     fn resolve_chirho(
         &self,
         name_chirho: &str,

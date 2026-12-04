@@ -1,3 +1,10 @@
+# 1 "line-directive.in"
+# 1 "<built-in>" 1
+# 1 "<built-in>" 3
+# 10 "<built-in>" 3
+# 1 "<command line>" 1
+# 1 "<built-in>" 2
+# 1 "line-directive.in" 2
 l1 1 "line-directive.in"
 
 # 100 "line-directive.in"

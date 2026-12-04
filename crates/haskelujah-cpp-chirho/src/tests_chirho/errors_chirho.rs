@@ -1,15 +1,17 @@
 // For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. — John 3:16 (KJV)
 
-//! Inputs that must end with an error, and the file and line the error names.
+//! Inputs that must end with an error, and the file, line and kind the error has.
 //!
-//! The tests pin that an input is refused and where, not the wording of the message.
-//! `REFUSED_BY_CLANG_CHIRHO` holds inputs Apple clang 21.0.0 refuses too, with the line
-//! clang reports. `REFUSED_HERE_ONLY_CHIRHO` holds inputs clang accepts and this crate
-//! refuses on purpose, because it does not do what they ask for.
-//! workflow: next-pipeline-chirho/preprocessor-chirho
+//! The tests pin that an input is refused, where, and as what kind of failure, not the
+//! wording of the message. `REFUSED_BY_CLANG_CHIRHO` holds inputs Apple clang 21.0.0
+//! refuses too, with the line clang reports: a wrong source. `REFUSED_HERE_ONLY_CHIRHO`
+//! holds what this crate refuses on purpose because it does not do what is asked for, and
+//! clang takes it: a gap, which must never be reported as a wrong source.
+//! workflow: next-pipeline-chirho/sources-chirho/preprocessor-chirho
 
 use crate::{
-    CLANG_PREDEFINES_CHIRHO, ConfigChirho, CppErrorChirho, IncludedFileChirho, preprocess_chirho,
+    COMMAND_LINE_NAME_CHIRHO, ConfigChirho, CppErrorChirho, CppErrorKindChirho, IncludedFileChirho,
+    LimitsChirho, MacroOptionChirho, PREDEFINES_NAME_CHIRHO, preprocess_chirho,
 };
 
 const MAIN_NAME_CHIRHO: &str = "main.hs";
@@ -19,6 +21,14 @@ const MAIN_NAME_CHIRHO: &str = "main.hs";
 fn run_with_chirho(
     text_chirho: &str,
     headers_chirho: &[(&str, &str)],
+) -> Result<String, CppErrorChirho> {
+    run_limited_chirho(text_chirho, headers_chirho, LimitsChirho::DEFAULT_CHIRHO)
+}
+
+fn run_limited_chirho(
+    text_chirho: &str,
+    headers_chirho: &[(&str, &str)],
+    limits_chirho: LimitsChirho,
 ) -> Result<String, CppErrorChirho> {
     let resolver_chirho = |name_chirho: &str, _: bool, _: &str| -> Option<IncludedFileChirho> {
         headers_chirho
@@ -31,15 +41,16 @@ fn run_with_chirho(
             })
     };
     let config_chirho = ConfigChirho {
-        defines_chirho: CLANG_PREDEFINES_CHIRHO,
+        macro_options_chirho: &[],
         forced_includes_chirho: &[],
         resolver_chirho: &resolver_chirho,
+        limits_chirho,
     };
     preprocess_chirho(MAIN_NAME_CHIRHO, text_chirho, &config_chirho)
 }
 
-/// Every input must be refused with an error at its line of the main file.
-fn assert_refused_chirho(cases_chirho: &[(&str, u32)]) {
+/// Every input must be refused with an error of this kind at its line of the main file.
+fn assert_refused_chirho(cases_chirho: &[(&str, u32)], kind_chirho: CppErrorKindChirho) {
     let mut failures_chirho = Vec::new();
     for (text_chirho, line_chirho) in cases_chirho {
         match run_with_chirho(text_chirho, &[]) {
@@ -51,9 +62,11 @@ fn assert_refused_chirho(cases_chirho: &[(&str, u32)]) {
             Err(error_chirho) => {
                 if error_chirho.file_chirho != MAIN_NAME_CHIRHO
                     || error_chirho.line_chirho != *line_chirho
+                    || error_chirho.kind_chirho != kind_chirho
                 {
                     failures_chirho.push(format!(
-                        "{text_chirho:?} must fail at line {line_chirho}, and failed with {error_chirho}"
+                        "{text_chirho:?} must fail at line {line_chirho} as {kind_chirho:?}, and failed as {:?} with {error_chirho}",
+                        error_chirho.kind_chirho
                     ));
                 }
             }
@@ -143,6 +156,8 @@ const REFUSED_BY_CLANG_CHIRHO: &[(&str, u32)] = &[
     ("#define defined 1\n", 1),
     ("#define ## x\n", 1),
     ("#define A ##\n", 1),
+    ("#define A ## b\n", 1),
+    ("#define A b ##\n", 1),
     ("#define F(\n", 1),
     ("#define F(a\n", 1),
     ("#define F(a,a) a\n", 1),
@@ -165,7 +180,6 @@ const REFUSED_BY_CLANG_CHIRHO: &[(&str, u32)] = &[
     ("#define F(x) x\nF(\n#include \"x.h\"\n)\n", 3),
     ("#define F(x) x\nF(\n#pragma once\n)\n", 3),
     ("#define F(x) x\nF(a\n#error inside args\n)\n", 3),
-    ("__has_include\n", 1),
     // #include.
     ("#include\n", 1),
     ("#include x\n", 1),
@@ -175,10 +189,7 @@ const REFUSED_BY_CLANG_CHIRHO: &[(&str, u32)] = &[
     ("#include <>\n", 1),
     ("#include \"missing.h\n", 1),
     ("#include <missing.h\n", 1),
-    ("#include_next <x.h>\n", 1),
-    ("#import \"x.h\"\n", 1),
-    ("#embed \"x\"\n", 1),
-    ("#__include_macros \"x\"\n", 1),
+    ("#define OPEN <x.h\n#include OPEN\n", 2),
     // #line.
     ("#line\n", 1),
     ("#line x\n", 1),
@@ -204,8 +215,18 @@ const REFUSED_HERE_ONLY_CHIRHO: &[(&str, u32)] = &[
     ("#pragma mark hello\n", 1),
     ("#ident \"x\"\n", 1),
     ("#sccs \"x\"\n", 1),
-    // An include named by a macro.
+    // An include named by a macro, quoted or in angle brackets.
     ("#define H \"x.h\"\n#include H\n", 2),
+    ("#define H <x.h>\n#include H\n", 2),
+    // Directives and a builtin that are not done at all. With these very inputs clang
+    // fails too, for a file that is missing or a name out of place.
+    ("#include_next <x.h>\n", 1),
+    ("#import \"x.h\"\n", 1),
+    ("#embed \"x\"\n", 1),
+    ("#__include_macros \"x\"\n", 1),
+    ("__has_include\n", 1),
+    // An escape in the file name of #line.
+    ("#line 5 \"a\\\\b\"\n", 1),
     // Builtin macros whose value depends on the clock, the target or the compiler.
     ("x\n__DATE__\n", 2),
     ("__TIME__\n", 1),
@@ -229,12 +250,15 @@ const REFUSED_HERE_ONLY_CHIRHO: &[(&str, u32)] = &[
 
 #[test]
 fn inputs_clang_refuses_are_refused_chirho() {
-    assert_refused_chirho(REFUSED_BY_CLANG_CHIRHO);
+    assert_refused_chirho(REFUSED_BY_CLANG_CHIRHO, CppErrorKindChirho::SourceChirho);
 }
 
 #[test]
 fn unsupported_inputs_are_refused_chirho() {
-    assert_refused_chirho(REFUSED_HERE_ONLY_CHIRHO);
+    assert_refused_chirho(
+        REFUSED_HERE_ONLY_CHIRHO,
+        CppErrorKindChirho::UnsupportedChirho,
+    );
 }
 
 /// The file and line of an error follow `#line`, as clang's messages do.
@@ -291,12 +315,14 @@ fn runaway_inputs_are_refused_chirho() {
         &[("self.h", "#include \"self.h\"\n")],
     )
     .expect_err("endless inclusion is refused");
+    // clang has the same bound on nested includes and reports the same error.
     assert_eq!(
         (
             own_includer_chirho.file_chirho.as_str(),
-            own_includer_chirho.line_chirho
+            own_includer_chirho.line_chirho,
+            own_includer_chirho.kind_chirho
         ),
-        ("self.h", 1)
+        ("self.h", 1, CppErrorKindChirho::SourceChirho)
     );
 
     // Far deeper than the limits, and small enough that the work to reach them is short:
@@ -313,62 +339,202 @@ fn runaway_inputs_are_refused_chirho() {
         "A(".repeat(DEPTH_CHIRHO),
         ")".repeat(DEPTH_CHIRHO)
     );
+    // clang goes deeper than this crate does, so these are bounds, not wrong sources.
     for text_chirho in [parentheses_chirho, negations_chirho, calls_chirho] {
-        let outcome_chirho = run_with_chirho(&text_chirho, &[]);
-        assert!(
-            outcome_chirho.is_err(),
-            "nesting {DEPTH_CHIRHO} deep was accepted"
-        );
+        let error_chirho =
+            run_with_chirho(&text_chirho, &[]).expect_err("nesting far past the bound is refused");
+        assert_eq!(error_chirho.kind_chirho, CppErrorKindChirho::LimitChirho);
     }
 }
 
-/// The definitions and the forced includes of one command line.
-type CommandLineChirho<'a> = (&'a [(&'a str, &'a str)], &'a [&'a str]);
-
-/// A command line that could not be written as one `#define` or `#include` line each is
-/// refused before anything is read.
+/// The three budgets of a run each end it with a limit error, and a source that stays
+/// inside them is not disturbed.
 #[test]
-fn bad_command_lines_are_refused_chirho() {
-    let resolver_chirho = |_: &str, _: bool, _: &str| -> Option<IncludedFileChirho> { None };
-    let cases_chirho: [CommandLineChirho<'_>; 7] = [
-        (&[("", "1")], &[]),
-        (&[("1A", "1")], &[]),
-        (&[("A B", "1")], &[]),
-        (&[("F(x)", "x")], &[]),
-        (&[("A", "1\n#define B 2")], &[]),
-        (&[], &[""]),
-        (&[], &["a\"\n#define B 2\n#include \"b"]),
-    ];
-    for (defines_chirho, forced_includes_chirho) in cases_chirho {
-        let config_chirho = ConfigChirho {
-            defines_chirho,
-            forced_includes_chirho,
-            resolver_chirho: &resolver_chirho,
-        };
-        let error_chirho = preprocess_chirho(MAIN_NAME_CHIRHO, "x\n", &config_chirho)
-            .expect_err("a bad command line is refused");
-        assert_eq!(
-            (error_chirho.file_chirho.as_str(), error_chirho.line_chirho),
-            ("<command line>", 0),
-            "{defines_chirho:?} {forced_includes_chirho:?}"
-        );
+fn budgets_end_a_run_chirho() {
+    let roomy_chirho = LimitsChirho::DEFAULT_CHIRHO;
+    // Forty macros that each name the next one twice: two to the fortieth tokens.
+    let mut doubling_chirho = String::new();
+    for level_chirho in 0..40 {
+        doubling_chirho.push_str(&format!(
+            "#define D{level_chirho} D{} D{}\n",
+            level_chirho + 1,
+            level_chirho + 1
+        ));
     }
-}
-
-/// A forced include that cannot be found is an error of the command line's own buffer,
-/// and so is an error inside a definition given there.
-#[test]
-fn command_line_faults_name_the_predefines_chirho() {
-    let resolver_chirho = |_: &str, _: bool, _: &str| -> Option<IncludedFileChirho> { None };
-    let missing_chirho = preprocess_chirho(
-        MAIN_NAME_CHIRHO,
-        "x\n",
-        &ConfigChirho {
-            defines_chirho: &[],
-            forced_includes_chirho: &["missing.h"],
-            resolver_chirho: &resolver_chirho,
+    doubling_chirho.push_str("D0\n");
+    let work_chirho = run_limited_chirho(
+        &doubling_chirho,
+        &[],
+        LimitsChirho {
+            max_work_chirho: 100_000,
+            ..roomy_chirho
         },
     )
-    .expect_err("a missing forced include is refused");
-    assert_eq!(missing_chirho.file_chirho, crate::PREDEFINES_NAME_CHIRHO);
+    .expect_err("an expansion without end in sight is refused");
+    assert_eq!(work_chirho.kind_chirho, CppErrorKindChirho::LimitChirho);
+
+    // The same growth through arguments, where a whole argument is copied at once.
+    let mut copying_chirho = String::from("#define C0(x) x x x x x x x x\n");
+    for level_chirho in 1..12 {
+        copying_chirho.push_str(&format!(
+            "#define C{level_chirho}(x) C{}(x x x x x x x x)\n",
+            level_chirho - 1
+        ));
+    }
+    copying_chirho.push_str("C11(a)\n");
+    let copied_chirho = run_limited_chirho(
+        &copying_chirho,
+        &[],
+        LimitsChirho {
+            max_work_chirho: 100_000,
+            ..roomy_chirho
+        },
+    )
+    .expect_err("copied arguments count as work");
+    assert_eq!(copied_chirho.kind_chirho, CppErrorKindChirho::LimitChirho);
+
+    let long_chirho = "a line of plain text that is simply printed again\n".repeat(100);
+    let output_chirho = run_limited_chirho(
+        &long_chirho,
+        &[],
+        LimitsChirho {
+            max_output_bytes_chirho: 1_000,
+            ..roomy_chirho
+        },
+    )
+    .expect_err("output past the bound is refused");
+    assert_eq!(output_chirho.kind_chirho, CppErrorKindChirho::LimitChirho);
+
+    // One reading of the header fits and eight do not: a file counts each time it is read.
+    let header_chirho = "h\n".repeat(100);
+    let small_files_chirho = LimitsChirho {
+        max_file_bytes_chirho: 1_000,
+        ..roomy_chirho
+    };
+    let included_chirho = run_limited_chirho(
+        &"#include \"big.h\"\n".repeat(8),
+        &[("big.h", &header_chirho)],
+        small_files_chirho,
+    )
+    .expect_err("a header read again and again is refused");
+    assert_eq!(
+        (
+            included_chirho.file_chirho.as_str(),
+            included_chirho.kind_chirho
+        ),
+        (MAIN_NAME_CHIRHO, CppErrorKindChirho::LimitChirho)
+    );
+    assert!(included_chirho.line_chirho >= 2, "{included_chirho}");
+    let main_chirho = run_limited_chirho(&"m\n".repeat(600), &[], small_files_chirho)
+        .expect_err("a main file past the bound is refused");
+    assert_eq!(main_chirho.kind_chirho, CppErrorKindChirho::LimitChirho);
+
+    // Inside the same bounds an ordinary source goes through.
+    let fine_chirho = run_limited_chirho(
+        "#include \"big.h\"\n#define TWICE(x) x x\nTWICE(ok)\n",
+        &[("big.h", "h\n")],
+        LimitsChirho {
+            max_work_chirho: 100_000,
+            max_file_bytes_chirho: 1_000,
+            max_output_bytes_chirho: 1_000,
+        },
+    )
+    .expect("a small source stays inside small bounds");
+    assert!(fine_chirho.contains("\nok ok\n"), "{fine_chirho:?}");
+}
+
+/// The `-D` and `-U` words and the forced includes of one command line.
+type CommandLineChirho<'a> = (&'a [MacroOptionChirho<'a>], &'a [&'a str]);
+
+fn run_command_line_chirho(
+    (macro_options_chirho, forced_includes_chirho): CommandLineChirho<'_>,
+) -> Result<String, CppErrorChirho> {
+    let resolver_chirho = |name_chirho: &str, _: bool, _: &str| -> Option<IncludedFileChirho> {
+        (name_chirho == "there.h").then(|| IncludedFileChirho {
+            name_chirho: name_chirho.to_owned(),
+            identity_chirho: name_chirho.to_owned(),
+            text_chirho: "there\n".to_owned(),
+        })
+    };
+    let config_chirho = ConfigChirho {
+        macro_options_chirho,
+        forced_includes_chirho,
+        resolver_chirho: &resolver_chirho,
+        limits_chirho: LimitsChirho::DEFAULT_CHIRHO,
+    };
+    preprocess_chirho(MAIN_NAME_CHIRHO, "x\n", &config_chirho)
+}
+
+/// A word that cannot be written as one line of the text clang would read is refused
+/// before anything is read, as a gap of this crate.
+#[test]
+fn unwritable_command_lines_are_refused_chirho() {
+    use MacroOptionChirho::{DefineChirho, UndefineChirho};
+    let cases_chirho: [CommandLineChirho<'_>; 5] = [
+        (&[DefineChirho("A=1\n#define B 2")], &[]),
+        (&[DefineChirho("A\rB")], &[]),
+        (&[UndefineChirho("A\n#define B 2")], &[]),
+        (&[], &["a\"\n#define B 2\n#include \"b"]),
+        (&[], &["back\\slash.h"]),
+    ];
+    for case_chirho in cases_chirho {
+        let error_chirho =
+            run_command_line_chirho(case_chirho).expect_err("the command line is refused");
+        assert_eq!(
+            (
+                error_chirho.file_chirho.as_str(),
+                error_chirho.line_chirho,
+                error_chirho.kind_chirho
+            ),
+            (
+                COMMAND_LINE_NAME_CHIRHO,
+                0,
+                CppErrorKindChirho::UnsupportedChirho
+            ),
+            "{case_chirho:?}"
+        );
+    }
+}
+
+/// An error in a `-D` word or a forced include is reported where clang reports it: at the
+/// word's line of `<command line>`, or at the forced include's line of `<built-in>`.
+#[test]
+fn command_line_faults_are_placed_as_clang_places_them_chirho() {
+    use MacroOptionChirho::{DefineChirho, UndefineChirho};
+    let cases_chirho: [(CommandLineChirho<'_>, &str, u32); 8] = [
+        ((&[DefineChirho("F(x=2")], &[]), COMMAND_LINE_NAME_CHIRHO, 1),
+        (
+            (&[DefineChirho("A=1"), DefineChirho("F(x=2")], &[]),
+            COMMAND_LINE_NAME_CHIRHO,
+            2,
+        ),
+        // A body that ends in a backslash takes two lines of that file.
+        (
+            (&[DefineChirho("X=a\\"), DefineChirho("F(x=2")], &[]),
+            COMMAND_LINE_NAME_CHIRHO,
+            3,
+        ),
+        ((&[DefineChirho("=1")], &[]), COMMAND_LINE_NAME_CHIRHO, 1),
+        ((&[DefineChirho("1A")], &[]), COMMAND_LINE_NAME_CHIRHO, 1),
+        (
+            (&[DefineChirho("A"), UndefineChirho("1")], &[]),
+            COMMAND_LINE_NAME_CHIRHO,
+            2,
+        ),
+        ((&[], &["missing.h"]), PREDEFINES_NAME_CHIRHO, 1),
+        ((&[], &["there.h", ""]), PREDEFINES_NAME_CHIRHO, 2),
+    ];
+    for (case_chirho, file_chirho, line_chirho) in cases_chirho {
+        let error_chirho =
+            run_command_line_chirho(case_chirho).expect_err("the command line is refused");
+        assert_eq!(
+            (
+                error_chirho.file_chirho.as_str(),
+                error_chirho.line_chirho,
+                error_chirho.kind_chirho
+            ),
+            (file_chirho, line_chirho, CppErrorKindChirho::SourceChirho),
+            "{case_chirho:?}"
+        );
+    }
 }

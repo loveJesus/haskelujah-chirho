@@ -3,20 +3,43 @@
 //! The preprocessor's state and its token loop, after clang's `Preprocessor::Lex`,
 //! `HandleIdentifier` and `HandleEndOfFile`: a stack of file lexers and token lexers, where
 //! the top one supplies the next token.
-//! workflow: next-pipeline-chirho/preprocessor-chirho
+//!
+//! The parts of that loop are its child modules, one for each part of clang's
+//! `clang/lib/Lex` they follow: directives, conditionals, `#if` expressions and macro
+//! expansion.
+//! workflow: next-pipeline-chirho/sources-chirho/preprocessor-chirho
+
+mod conditional_chirho;
+mod directive_chirho;
+mod expand_chirho;
+mod expression_chirho;
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use crate::IncludeResolverChirho;
-use crate::lexer_chirho::{FileLexerChirho, LexedChirho};
+use crate::lexer_chirho::{FileLexerChirho, FileRoleChirho, LexedChirho};
 use crate::macro_chirho::{BUILTINS_CHIRHO, MacroChirho, TokenLexerChirho};
 use crate::printer_chirho::FileChangeChirho;
-use crate::token_chirho::{BuffersChirho, FaultChirho, KindChirho, TokenChirho};
+use crate::token_chirho::{BuffersChirho, FaultChirho, KindChirho, PlaceChirho, TokenChirho};
+use crate::{CppErrorChirho, CppErrorKindChirho, IncludeResolverChirho, LimitsChirho};
 
-/// The name clang gives the buffer that holds command-line definitions. Forced includes
-/// are resolved with it as the including file.
+/// The name clang gives the file of its own definitions and the file that lists the forced
+/// includes. A forced include is resolved with it as the including file.
 pub const PREDEFINES_NAME_CHIRHO: &str = "<built-in>";
+
+/// The name clang gives the file of the command line's `-D` and `-U` words, one line each.
+pub const COMMAND_LINE_NAME_CHIRHO: &str = "<command line>";
+
+/// The three texts clang reads before the main file (`InitializePreprocessor` in
+/// `clang/lib/Frontend/InitPreprocessor.cpp`).
+pub(crate) struct PredefinesChirho {
+    /// One `#define` per macro clang defines by itself.
+    pub(crate) builtin_chirho: String,
+    /// One `#define` or `#undef` per `-D` or `-U` word.
+    pub(crate) command_line_chirho: String,
+    /// One `#include` per `-include` word.
+    pub(crate) forced_includes_chirho: String,
+}
 
 /// clang's limit on nested `#include`s.
 pub(crate) const MAX_INCLUDE_DEPTH_CHIRHO: usize = 200;
@@ -29,8 +52,9 @@ pub(crate) enum SourceChirho {
 /// Something the printer must know before it sees the next token.
 pub(crate) enum EventChirho {
     FileChirho(FileChangeChirho),
-    /// The command-line definitions and forced includes are done: the main file begins.
-    MainFileChirho,
+    /// clang's own definitions and the command line's are read: the forced includes begin,
+    /// and after them the main file.
+    PredefinesDoneChirho,
 }
 
 enum StepChirho {
@@ -64,16 +88,25 @@ pub(crate) struct PreprocessorChirho<'a> {
     pub(crate) counter_chirho: u32,
     pub(crate) pre_expansion_depth_chirho: u32,
     pub(crate) resolver_chirho: &'a dyn IncludeResolverChirho,
+    limits_chirho: LimitsChirho,
+    /// Work done so far, in the units of [`LimitsChirho::max_work_chirho`].
+    work_chirho: u64,
+    /// Bytes of every text entered so far.
+    file_bytes_chirho: u64,
+    /// Where the latest token was, for a fault that has no place of its own.
+    last_place_chirho: PlaceChirho,
 }
 
 impl<'a> PreprocessorChirho<'a> {
-    /// Sets up the main file, with the command-line definitions on top of it when there
-    /// are any, as clang's `EnterMainSourceFile` does.
+    /// Sets up the main file with clang's three texts on top of it, as clang's
+    /// `EnterMainSourceFile` does: its own definitions are read first, then the command
+    /// line's, then the forced includes, then the main file.
     pub(crate) fn new_chirho(
         main_name_chirho: &str,
         main_text_chirho: &str,
-        predefines_chirho: Option<String>,
+        predefines_chirho: PredefinesChirho,
         resolver_chirho: &'a dyn IncludeResolverChirho,
+        limits_chirho: LimitsChirho,
     ) -> Self {
         let mut preprocessor_chirho = Self {
             buffers_chirho: BuffersChirho::default(),
@@ -89,6 +122,10 @@ impl<'a> PreprocessorChirho<'a> {
             counter_chirho: 0,
             pre_expansion_depth_chirho: 0,
             resolver_chirho,
+            limits_chirho,
+            work_chirho: 0,
+            file_bytes_chirho: 0,
+            last_place_chirho: PlaceChirho::default(),
         };
         for (name_chirho, builtin_chirho) in BUILTINS_CHIRHO {
             preprocessor_chirho.macros_chirho.insert(
@@ -102,16 +139,94 @@ impl<'a> PreprocessorChirho<'a> {
             Rc::from(main_text_chirho),
             0,
         );
-        if let Some(text_chirho) = predefines_chirho {
+        // The last one entered is read first.
+        for (name_chirho, text_chirho, role_chirho) in [
+            (
+                PREDEFINES_NAME_CHIRHO,
+                predefines_chirho.forced_includes_chirho,
+                FileRoleChirho::OrdinaryChirho,
+            ),
+            (
+                COMMAND_LINE_NAME_CHIRHO,
+                predefines_chirho.command_line_chirho,
+                FileRoleChirho::CommandLineChirho,
+            ),
+            (
+                PREDEFINES_NAME_CHIRHO,
+                predefines_chirho.builtin_chirho,
+                FileRoleChirho::BuiltinChirho,
+            ),
+        ] {
             let lexer_chirho = preprocessor_chirho.enter_file_chirho(
-                PREDEFINES_NAME_CHIRHO,
-                PREDEFINES_NAME_CHIRHO,
+                name_chirho,
+                name_chirho,
                 Rc::from(text_chirho),
                 0,
             );
-            lexer_chirho.predefines_chirho = true;
+            lexer_chirho.role_chirho = role_chirho;
         }
         preprocessor_chirho
+    }
+
+    /// Counts work against the run's limit. One unit is one turn of the token loop, one
+    /// token put into an expansion, or one byte of text a builtin macro writes.
+    pub(crate) fn charge_work_chirho(&mut self, units_chirho: u64) -> Result<(), FaultChirho> {
+        self.work_chirho = self.work_chirho.saturating_add(units_chirho);
+        if self.work_chirho > self.limits_chirho.max_work_chirho {
+            return Err(FaultChirho::at_chirho(
+                self.last_place_chirho,
+                format!(
+                    "the work limit of {} steps was reached",
+                    self.limits_chirho.max_work_chirho
+                ),
+            )
+            .limit_chirho());
+        }
+        Ok(())
+    }
+
+    /// Counts the text of a file that is about to be entered against the run's limit.
+    pub(crate) fn charge_file_chirho(
+        &mut self,
+        bytes_chirho: usize,
+        place_chirho: PlaceChirho,
+    ) -> Result<(), FaultChirho> {
+        self.file_bytes_chirho = self.file_bytes_chirho.saturating_add(bytes_chirho as u64);
+        if self.file_bytes_chirho > self.limits_chirho.max_file_bytes_chirho {
+            return Err(FaultChirho::at_chirho(
+                place_chirho,
+                format!(
+                    "the limit of {} bytes of source text was reached",
+                    self.limits_chirho.max_file_bytes_chirho
+                ),
+            )
+            .limit_chirho());
+        }
+        Ok(())
+    }
+
+    /// A fault as the error a caller sees, with the file named.
+    pub(crate) fn error_chirho(&self, fault_chirho: FaultChirho) -> CppErrorChirho {
+        CppErrorChirho {
+            file_chirho: self.file_names_chirho[fault_chirho.file_chirho as usize].clone(),
+            line_chirho: fault_chirho.line_chirho,
+            kind_chirho: fault_chirho.kind_chirho,
+            message_chirho: fault_chirho.message_chirho,
+        }
+    }
+
+    /// A limit that the printed text reached, placed at the latest token.
+    pub(crate) fn output_limit_chirho(&self) -> CppErrorChirho {
+        self.error_chirho(
+            FaultChirho::at_chirho(
+                self.last_place_chirho,
+                format!(
+                    "the limit of {} bytes of output was reached",
+                    self.limits_chirho.max_output_bytes_chirho
+                ),
+            )
+            .limit_chirho(),
+        )
     }
 
     /// Puts a lexer for a file on top of the stack and returns it.
@@ -156,6 +271,7 @@ impl<'a> PreprocessorChirho<'a> {
         FaultChirho {
             file_chirho: 0,
             line_chirho: 0,
+            kind_chirho: CppErrorKindChirho::InternalChirho,
             message_chirho: format!("internal preprocessor error: {message_chirho}"),
         }
     }
@@ -183,6 +299,7 @@ impl<'a> PreprocessorChirho<'a> {
     /// clang's `Preprocessor::Lex`: the next token after directives and macro expansion.
     pub(crate) fn lex_chirho(&mut self) -> Result<TokenChirho, FaultChirho> {
         loop {
+            self.charge_work_chirho(1)?;
             let step_chirho = match self.stack_chirho.last_mut() {
                 Some(SourceChirho::FileChirho(lexer_chirho)) => {
                     // A lexer that is skipping a conditional block hands out raw tokens.
@@ -217,6 +334,7 @@ impl<'a> PreprocessorChirho<'a> {
             };
             match step_chirho {
                 StepChirho::TokenChirho(token_chirho, lookup_chirho) => {
+                    self.last_place_chirho = token_chirho.place_chirho;
                     if !lookup_chirho || !token_chirho.is_chirho(KindChirho::IdentifierChirho) {
                         return Ok(token_chirho);
                     }
@@ -294,15 +412,19 @@ impl<'a> PreprocessorChirho<'a> {
             result_chirho.start_of_line_chirho,
             result_chirho.leading_space_chirho,
         );
-        if ended_chirho.predefines_chirho {
-            self.events_chirho.push(EventChirho::MainFileChirho);
-        } else {
-            let place_chirho = self.file_lexer_chirho()?.current_place_chirho();
-            self.events_chirho
-                .push(EventChirho::FileChirho(FileChangeChirho::ExitChirho {
-                    file_chirho: place_chirho.file_chirho,
-                    line_chirho: place_chirho.line_chirho,
-                }));
+        match ended_chirho.role_chirho {
+            FileRoleChirho::BuiltinChirho => {}
+            FileRoleChirho::CommandLineChirho => {
+                self.events_chirho.push(EventChirho::PredefinesDoneChirho);
+            }
+            FileRoleChirho::OrdinaryChirho => {
+                let place_chirho = self.file_lexer_chirho()?.current_place_chirho();
+                self.events_chirho
+                    .push(EventChirho::FileChirho(FileChangeChirho::ExitChirho {
+                        file_chirho: place_chirho.file_chirho,
+                        line_chirho: place_chirho.line_chirho,
+                    }));
+            }
         }
         Ok(None)
     }

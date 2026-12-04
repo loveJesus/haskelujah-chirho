@@ -1,3 +1,10 @@
+# 1 "within.in"
+# 1 "<built-in>" 1
+# 1 "<built-in>" 3
+# 10 "<built-in>" 3
+# 1 "<command line>" 1
+# 1 "<built-in>" 2
+# 1 "within.in" 2
 
 w1 [main: "within.in" 2 0]
 

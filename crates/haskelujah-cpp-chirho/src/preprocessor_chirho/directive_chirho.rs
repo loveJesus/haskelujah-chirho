@@ -3,7 +3,7 @@
 //! Directives other than conditionals, after clang's `HandleDirective` and its handlers
 //! (`clang/lib/Lex/PPDirectives.cpp`, `Pragma.cpp`) in assembler mode: a `#` line that is no
 //! known directive is ordinary text, which is what lets Haskell lines such as `#-}` through.
-//! workflow: next-pipeline-chirho/preprocessor-chirho
+//! workflow: next-pipeline-chirho/sources-chirho/preprocessor-chirho
 
 use std::rc::Rc;
 
@@ -86,7 +86,8 @@ impl PreprocessorChirho<'_> {
                     return Err(FaultChirho::at_chirho(
                         place_chirho,
                         format!("the #{name_chirho} directive is not supported"),
-                    ));
+                    )
+                    .unsupported_chirho());
                 }
                 _ => {}
             }
@@ -190,10 +191,20 @@ impl PreprocessorChirho<'_> {
                     token_chirho.kind_chirho = KindChirho::UnknownChirho;
                 }
             } else if token_chirho.is_chirho(KindChirho::HashHashChirho) {
+                // clang refuses a `##` at either end of the body and pastes one inside it.
+                let at_start_chirho = body_chirho.is_empty();
+                let next_chirho = self.lex_unexpanded_chirho()?;
+                if at_start_chirho || next_chirho.is_chirho(KindChirho::EodChirho) {
+                    return Err(FaultChirho::at_chirho(
+                        token_chirho.place_chirho,
+                        "'##' cannot appear at either end of a macro expansion",
+                    ));
+                }
                 return Err(FaultChirho::at_chirho(
                     token_chirho.place_chirho,
                     "token pasting with '##' in an object-like macro is not supported",
-                ));
+                )
+                .unsupported_chirho());
             }
             body_chirho.push(token_chirho);
             token_chirho = self.lex_unexpanded_chirho()?;
@@ -245,7 +256,11 @@ impl PreprocessorChirho<'_> {
                     return fault_chirho("expected identifier in macro parameter list");
                 }
                 KindChirho::EllipsisChirho => {
-                    return fault_chirho("variadic macros are not supported");
+                    return Err(FaultChirho::at_chirho(
+                        token_chirho.place_chirho,
+                        "variadic macros are not supported",
+                    )
+                    .unsupported_chirho());
                 }
                 KindChirho::EodChirho => {
                     return fault_chirho("missing ')' in macro parameter list");
@@ -269,7 +284,8 @@ impl PreprocessorChirho<'_> {
                     return Err(FaultChirho::at_chirho(
                         next_chirho.place_chirho,
                         "variadic macros are not supported",
-                    ));
+                    )
+                    .unsupported_chirho());
                 }
                 _ => {
                     return Err(FaultChirho::at_chirho(
@@ -298,9 +314,34 @@ impl PreprocessorChirho<'_> {
         // still be on the stack. Every error ends the run, so the flag is only cleared on
         // the path that goes on.
         if !name_token_chirho.is_chirho(KindChirho::HeaderNameChirho) {
+            // clang goes on to build the name from what a macro left here: a string, or the
+            // tokens from a `<` to the next `>` of the line. This crate does not.
+            let mut built_chirho = name_token_chirho.is_chirho(KindChirho::StringChirho);
+            if name_token_chirho.is_chirho(KindChirho::LessChirho) {
+                loop {
+                    let token_chirho = self.lex_chirho()?;
+                    if token_chirho.is_chirho(KindChirho::GreaterChirho) {
+                        built_chirho = true;
+                        break;
+                    }
+                    if matches!(
+                        token_chirho.kind_chirho,
+                        KindChirho::EodChirho | KindChirho::EofChirho
+                    ) {
+                        break;
+                    }
+                }
+            }
+            if built_chirho {
+                return Err(FaultChirho::at_chirho(
+                    place_chirho,
+                    "an include name built by macros is not supported",
+                )
+                .unsupported_chirho());
+            }
             return Err(FaultChirho::at_chirho(
                 place_chirho,
-                "expected \"FILENAME\" or <FILENAME>; an include name built by macros is not supported",
+                "expected \"FILENAME\" or <FILENAME>",
             ));
         }
         self.file_lexer_chirho()?.parsing_filename_chirho = false;
@@ -342,6 +383,7 @@ impl PreprocessorChirho<'_> {
                 "#include nested too deeply",
             ));
         }
+        self.charge_file_chirho(found_chirho.text_chirho.len(), place_chirho)?;
         let entered_chirho = self.enter_file_chirho(
             &found_chirho.name_chirho,
             &found_chirho.identity_chirho,
@@ -391,7 +433,8 @@ impl PreprocessorChirho<'_> {
                 return Err(FaultChirho::at_chirho(
                     name_token_chirho.place_chirho,
                     "an escape in the file name of a #line directive is not supported",
-                ));
+                )
+                .unsupported_chirho());
             }
             renamed_chirho = Some(self.file_index_chirho(name_chirho));
             self.end_directive_chirho(true)?;
@@ -428,7 +471,8 @@ impl PreprocessorChirho<'_> {
             return Err(FaultChirho::at_chirho(
                 token_chirho.place_chirho,
                 "only '#pragma once' is supported",
-            ));
+            )
+            .unsupported_chirho());
         }
         self.end_directive_chirho(false)?;
         // In the main file clang ignores it with a warning.

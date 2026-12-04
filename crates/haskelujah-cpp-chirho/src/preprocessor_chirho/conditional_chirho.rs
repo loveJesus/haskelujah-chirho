@@ -4,7 +4,7 @@
 //! `HandleIfDirective`, `HandleIfdefDirective`, `HandleElifFamilyDirective`,
 //! `HandleElseDirective`, `HandleEndifDirective` and `SkipExcludedConditionalBlock`
 //! (`clang/lib/Lex/PPDirectives.cpp`).
-//! workflow: next-pipeline-chirho/preprocessor-chirho
+//! workflow: next-pipeline-chirho/sources-chirho/preprocessor-chirho
 
 use crate::lexer_chirho::ConditionalChirho;
 use crate::preprocessor_chirho::PreprocessorChirho;

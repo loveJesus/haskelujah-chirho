@@ -1,0 +1,2 @@
+valueChirho = helperChirho + SEVEN
+main __FILE__ __LINE__ LEVEL ONLY_MACROS

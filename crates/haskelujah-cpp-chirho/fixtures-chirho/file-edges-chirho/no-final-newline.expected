@@ -1,3 +1,10 @@
+# 1 "no-final-newline.in"
+# 1 "<built-in>" 1
+# 1 "<built-in>" 3
+# 10 "<built-in>" 3
+# 1 "<command line>" 1
+# 1 "<built-in>" 2
+# 1 "no-final-newline.in" 2
 
 j1 x
 j2 no newline at end baz

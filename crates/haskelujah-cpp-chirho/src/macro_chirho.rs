@@ -2,7 +2,7 @@
 
 //! Macro definitions and the lexer that replays a list of tokens, after clang's `MacroInfo`
 //! and `TokenLexer` (`clang/lib/Lex/TokenLexer.cpp`).
-//! workflow: next-pipeline-chirho/preprocessor-chirho
+//! workflow: next-pipeline-chirho/sources-chirho/preprocessor-chirho
 
 use std::cell::Cell;
 use std::rc::Rc;

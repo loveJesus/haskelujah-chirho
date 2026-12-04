@@ -1,3 +1,10 @@
+# 1 "spacing.in"
+# 1 "<built-in>" 1
+# 1 "<built-in>" 3
+# 10 "<built-in>" 3
+# 1 "<command line>" 1
+# 1 "<built-in>" 2
+# 1 "spacing.in" 2
 # 14 "spacing.in"
 s1 a  b aEMPTY b () x= y
 s2 - -1 -1 - x- -1 + + + + + + - - - - - >

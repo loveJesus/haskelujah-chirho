@@ -2,7 +2,8 @@
 
 //! Tests of whole preprocessor runs: outputs compared with clang's, and inputs that must
 //! be refused.
-//! workflow: next-pipeline-chirho/preprocessor-chirho
+//! workflow: next-pipeline-chirho/sources-chirho/preprocessor-chirho
 
 mod errors_chirho;
 mod fixtures_chirho;
+mod ghc_chirho;

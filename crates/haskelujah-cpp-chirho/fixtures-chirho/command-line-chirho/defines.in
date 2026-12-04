@@ -1,0 +1,7 @@
+PLAIN|VALUE|F(3)|G|SLASH|AFTER|[EMPTY]|EQ
+#ifdef __ASSEMBLER__
+assembler
+#else
+not assembler
+#endif
+__STDC_HOSTED__ GONE TWICE

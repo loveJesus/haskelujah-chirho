@@ -1,0 +1,14 @@
+-DPLAIN
+-DVALUE=two words
+-DF(x)=x+1
+-DG H=5
+-DSLASH=a\
+-DAFTER=2
+-DEMPTY=
+-DEQ=a=b
+-U__ASSEMBLER__
+-D__STDC_HOSTED__=7
+-DGONE=1
+-UGONE
+-DTWICE=1
+-DTWICE=2
