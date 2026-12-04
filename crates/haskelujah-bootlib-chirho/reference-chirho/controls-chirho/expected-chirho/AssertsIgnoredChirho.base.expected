@@ -1,0 +1,52 @@
+# 1 "AssertsIgnoredChirho.hs"
+# 1 "<built-in>" 1
+# 1 "<built-in>" 3
+# 10 "<built-in>" 3
+# 1 "<command line>" 1
+# 1 "<built-in>" 2
+# 1 "ghcversion.h" 1
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# 2 "<built-in>" 2
+# 1 "<package macros>" 1
+
+
+
+
+
+
+
+
+
+
+
+
+
+# 3 "<built-in>" 2
+# 1 "AssertsIgnoredChirho.hs" 2
+{-# LANGUAGE CPP #-}
+{-# OPTIONS_GHC -fignore-asserts #-}
+-- For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. — John 3:16 (KJV)
+-- A source whose own options make GHC ignore assertions, as `-O` does.
+-- workflow: next-pipeline-chirho/sources-chirho/boot-libraries-chirho
+module AssertsIgnoredChirho where
+
+
+assertsChirho = "ignored"
+

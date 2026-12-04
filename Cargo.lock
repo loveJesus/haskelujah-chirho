@@ -1821,6 +1821,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "haskelujah-bootlib"
+version = "0.1.35"
+dependencies = [
+ "haskelujah-cpp",
+ "haskelujah-flags",
+ "sha2",
+]
+
+[[package]]
 name = "haskelujah-core"
 version = "0.1.35"
 dependencies = [

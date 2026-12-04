@@ -1,0 +1,560 @@
+plain libraries/ghc-internal/src/GHC/Internal/AllocationLimitHandler.hs
+plain libraries/ghc-internal/src/GHC/Internal/Arr.hs
+plain libraries/ghc-internal/src/GHC/Internal/ArrayArray.hs
+equal libraries/ghc-internal/src/GHC/Internal/Base.hs f8db364ea03ab6e9f3e986f2000b955300b219dbcfc633ebcde1f0e08178010d
+refused libraries/ghc-internal/src/GHC/Internal/Bignum/Backend/Check.hs src/GHC/Internal/Bignum/Backend/Check.hs:26
+plain libraries/ghc-internal/src/GHC/Internal/Bignum/Backend/FFI.hs
+equal libraries/ghc-internal/src/GHC/Internal/Bignum/Backend/GMP.hs 0183b8c57047607b32ea2b475828fcff67fc69e3ba0adea5d9d792c7c0452b96
+equal libraries/ghc-internal/src/GHC/Internal/Bignum/Backend/Native.hs 71984c0942bee63ab2e80bbbb87be662a5bf1463cbeab817167be5bc6da2243b
+equal libraries/ghc-internal/src/GHC/Internal/Bignum/Backend/Selected.hs 7328542cb73c41f60982a90e635f1a667fbc9fcde3717ace01ed0dea926372f8
+equal libraries/ghc-internal/src/GHC/Internal/Bignum/Backend.hs 61555b5debcc7f034e21fab5730c15ef178c3b4e370efb1b38bad55b5a2b82ae
+equal libraries/ghc-internal/src/GHC/Internal/Bignum/BigNat.hs b8917e4dbb5f0aed67632640c75f435900f20b83b618e27c1914777cbdce7691
+plain libraries/ghc-internal/src/GHC/Internal/Bignum/BigNat.hs-boot
+equal libraries/ghc-internal/src/GHC/Internal/Bignum/Integer.hs df4258e98d9be5b1430fe8e96a0d3aed3afb372f9189b533850541a734695beb
+plain libraries/ghc-internal/src/GHC/Internal/Bignum/Integer.hs-boot
+equal libraries/ghc-internal/src/GHC/Internal/Bignum/Natural.hs 6ca111898740b1ac413aa27c31342fd35a84bf59127af888f6b9e823330d1198
+plain libraries/ghc-internal/src/GHC/Internal/Bignum/Natural.hs-boot
+equal libraries/ghc-internal/src/GHC/Internal/Bignum/Primitives.hs b930afef5538c91d1b9a94b046c6bf7d066ad361592a9257b61ffdb72f0a3cc3
+equal libraries/ghc-internal/src/GHC/Internal/Bignum/WordArray.hs e6415fc7799a8d59eee74c1a260977f738c7c3b14dbf4e757fb17eb9a9a7baa6
+equal libraries/ghc-internal/src/GHC/Internal/Bits.hs cd8b22534d8a9f308a395ba04cf376898c74a0d482aac7e3a57c27c990c6b4c0
+equal libraries/ghc-internal/src/GHC/Internal/ByteOrder.hs c781640c5602012327abbc26c0c8dbb0ec2519b5c2a9f71fa7a50265b3b385d9
+plain libraries/ghc-internal/src/GHC/Internal/ByteOrder.hs-boot
+plain libraries/ghc-internal/src/GHC/Internal/CString.hs
+plain libraries/ghc-internal/src/GHC/Internal/Char.hs
+plain libraries/ghc-internal/src/GHC/Internal/Classes.hs
+plain libraries/ghc-internal/src/GHC/Internal/ClosureTypes.hs
+equal libraries/ghc-internal/src/GHC/Internal/Conc/Bound.hs 7e43868f7868190a58b1951c6aee0b6f1fab58f7e673403f1b12aebf9ec1991b
+equal libraries/ghc-internal/src/GHC/Internal/Conc/IO.hs 351aa93ce2392d6738982ed061dc1d957d379d7a277b098eb46a284648e6fb80
+equal libraries/ghc-internal/src/GHC/Internal/Conc/POSIX.hs e58f153d5d602624a949f59b1780919a8da380c9e8137d8f8c1149f912b3a471
+plain libraries/ghc-internal/src/GHC/Internal/Conc/Signal.hs
+plain libraries/ghc-internal/src/GHC/Internal/Conc/Sync.hs
+plain libraries/ghc-internal/src/GHC/Internal/Conc/Sync.hs-boot
+equal libraries/ghc-internal/src/GHC/Internal/Conc/Windows.hs 7d49281dc1731537bc5fbf0ecb86432ca26c4acd85957152f2141fd78b381080
+plain libraries/ghc-internal/src/GHC/Internal/Control/Arrow.hs
+plain libraries/ghc-internal/src/GHC/Internal/Control/Category.hs
+plain libraries/ghc-internal/src/GHC/Internal/Control/Concurrent/MVar.hs
+plain libraries/ghc-internal/src/GHC/Internal/Control/Exception/Base.hs
+plain libraries/ghc-internal/src/GHC/Internal/Control/Exception.hs
+plain libraries/ghc-internal/src/GHC/Internal/Control/Monad/Fail.hs
+plain libraries/ghc-internal/src/GHC/Internal/Control/Monad/Fix.hs
+plain libraries/ghc-internal/src/GHC/Internal/Control/Monad/IO/Class.hs
+plain libraries/ghc-internal/src/GHC/Internal/Control/Monad/ST/Imp.hs
+plain libraries/ghc-internal/src/GHC/Internal/Control/Monad/ST/Lazy/Imp.hs
+plain libraries/ghc-internal/src/GHC/Internal/Control/Monad/ST/Lazy.hs
+plain libraries/ghc-internal/src/GHC/Internal/Control/Monad/ST.hs
+plain libraries/ghc-internal/src/GHC/Internal/Control/Monad/Zip.hs
+plain libraries/ghc-internal/src/GHC/Internal/Control/Monad.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/Bits.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/Bool.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/Coerce.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/Data.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/Dynamic.hs
+equal libraries/ghc-internal/src/GHC/Internal/Data/Either.hs 0d22e5e470ea0c5bdd1b64ec21e3a241204fb87be621c1559b44998b4068b66a
+plain libraries/ghc-internal/src/GHC/Internal/Data/Eq.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/Foldable.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/Function.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/Functor/Const.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/Functor/Identity.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/Functor/Utils.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/Functor.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/IORef.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/Ix.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/List/NonEmpty.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/List.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/Maybe.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/Monoid.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/NonEmpty.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/OldList.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/Ord.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/Proxy.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/STRef/Strict.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/STRef.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/Semigroup/Internal.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/String.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/Traversable.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/Tuple.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/Type/Bool.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/Type/Coercion.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/Type/Equality.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/Type/Ord.hs
+equal libraries/ghc-internal/src/GHC/Internal/Data/Typeable/Internal.hs 6b1a011dd95423a2bac1d79498640ab12b646021291e49636184d270e8a97425
+plain libraries/ghc-internal/src/GHC/Internal/Data/Typeable.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/Unique.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/Version.hs
+plain libraries/ghc-internal/src/GHC/Internal/Data/Version.hs-boot
+plain libraries/ghc-internal/src/GHC/Internal/Data/Void.hs
+plain libraries/ghc-internal/src/GHC/Internal/Debug/Trace.hs
+plain libraries/ghc-internal/src/GHC/Internal/Debug/Trace.hs-boot
+plain libraries/ghc-internal/src/GHC/Internal/Debug.hs
+plain libraries/ghc-internal/src/GHC/Internal/Desugar.hs
+plain libraries/ghc-internal/src/GHC/Internal/Encoding/UTF8.hs
+equal libraries/ghc-internal/src/GHC/Internal/Enum.hs 2ede38905c0c557e5820cc376bad73fcb3cd6b270227dca3b0484387f838ecf0
+plain libraries/ghc-internal/src/GHC/Internal/Enum.hs-boot
+equal libraries/ghc-internal/src/GHC/Internal/Environment.hs 15459071c9e658b361547ec7addb375fde6759c70eca953330363e955d4f2ef9
+plain libraries/ghc-internal/src/GHC/Internal/Err.hs
+plain libraries/ghc-internal/src/GHC/Internal/Event/Arr.hs
+equal libraries/ghc-internal/src/GHC/Internal/Event/Array.hs 423aaa9e3f33dcf78f00bfe40f7f49fb8c5b76e97198038f0de1b868c80535cc
+equal libraries/ghc-internal/src/GHC/Internal/Event/Control.hs d0dd145101eee4c2ff5908f470c54c64149a1d88046f86e2ab038f37e09edac7
+plain libraries/ghc-internal/src/GHC/Internal/Event/IntTable.hs
+equal libraries/ghc-internal/src/GHC/Internal/Event/IntVar.hs 82c539b7cb8f745676c211a9201ba2e3427ec4de5f64e5cfad54dc8c63cdf432
+plain libraries/ghc-internal/src/GHC/Internal/Event/Internal/Types.hs
+plain libraries/ghc-internal/src/GHC/Internal/Event/Internal.hs
+equal libraries/ghc-internal/src/GHC/Internal/Event/Manager.hs 09c6bd65802054be2d32d1a195160695f4b7d45099883589d78b135c22537de6
+equal libraries/ghc-internal/src/GHC/Internal/Event/PSQ.hs 688c901dd1372ca6a6b967894f33892cea6aa8e71e49eab5bf61d5ac04435807
+equal libraries/ghc-internal/src/GHC/Internal/Event/Thread.hs 5281f361b66017f4c310a624d92371fe4bddd36b9a8f77e627233d78cb936e86
+plain libraries/ghc-internal/src/GHC/Internal/Event/TimeOut.hs
+equal libraries/ghc-internal/src/GHC/Internal/Event/TimerManager.hs 576f29bd67abbac3cb6b392968e8c26924320e916df6b9b34226df904341acd6
+equal libraries/ghc-internal/src/GHC/Internal/Event/Unique.hs 92d93324cc8706531c26e61df9527aca5e39bc1ff440c02790a6535fcd4d25c8
+plain libraries/ghc-internal/src/GHC/Internal/Event/Windows/Clock.hs
+equal libraries/ghc-internal/src/GHC/Internal/Event/Windows/ManagedThreadPool.hs 528dfbdbb328b484e67906b27beef5c14194f3b86c240829ad6f1dba1cc32217
+plain libraries/ghc-internal/src/GHC/Internal/Event/Windows/Thread.hs
+equal libraries/ghc-internal/src/GHC/Internal/Event.hs 8181c21265bfa65b8b9cd09fd215c892a2c9dd605031da76cb0b6e1d85a222fd
+plain libraries/ghc-internal/src/GHC/Internal/Exception/Backtrace.hs
+plain libraries/ghc-internal/src/GHC/Internal/Exception/Backtrace.hs-boot
+plain libraries/ghc-internal/src/GHC/Internal/Exception/Context.hs
+plain libraries/ghc-internal/src/GHC/Internal/Exception/Context.hs-boot
+plain libraries/ghc-internal/src/GHC/Internal/Exception/Type.hs
+plain libraries/ghc-internal/src/GHC/Internal/Exception/Type.hs-boot
+plain libraries/ghc-internal/src/GHC/Internal/Exception.hs
+plain libraries/ghc-internal/src/GHC/Internal/Exception.hs-boot
+plain libraries/ghc-internal/src/GHC/Internal/ExecutionStack.hs
+plain libraries/ghc-internal/src/GHC/Internal/Exts.hs
+plain libraries/ghc-internal/src/GHC/Internal/Fingerprint/Type.hs
+equal libraries/ghc-internal/src/GHC/Internal/Fingerprint.hs 5d8aa1a2ba461635dc5e7e5bb93809f4856498baed8b90afe42eb03ab94a479d
+plain libraries/ghc-internal/src/GHC/Internal/Fingerprint.hs-boot
+equal libraries/ghc-internal/src/GHC/Internal/Float/ConversionUtils.hs 3fe969f92d8f3baa2b112c917875cdec75778b5b84eb4875e9dfc681a8780d55 ignore-asserts
+equal libraries/ghc-internal/src/GHC/Internal/Float/RealFracMethods.hs 6068971848c9cff5c3b8f41a4556a4d0d2447fde8da986bb529e1a748d05213f
+equal libraries/ghc-internal/src/GHC/Internal/Float.hs f4119ae23c9294625b3a388c6eba7edfa99fe57addcc643e19264624c6c2df0f
+plain libraries/ghc-internal/src/GHC/Internal/Foreign/C/ConstPtr.hs
+equal libraries/ghc-internal/src/GHC/Internal/Foreign/C/Error.hs f5241aaec1ea9188c19ec9e2c93498d54086358d2e0503e0929c5df87b56d1f5
+plain libraries/ghc-internal/src/GHC/Internal/Foreign/C/String/Encoding.hs
+equal libraries/ghc-internal/src/GHC/Internal/Foreign/C/String.hs 6b4a3b8d73a55e30120ded35cbfc156ac0f691b1c41ee76f9e31a715839b9325
+equal libraries/ghc-internal/src/GHC/Internal/Foreign/C/Types.hs a56ae39ad1f657180fb7087421c19c2a3a273d16d59cab88854b6aacbeb2d44c
+plain libraries/ghc-internal/src/GHC/Internal/Foreign/Concurrent.hs
+plain libraries/ghc-internal/src/GHC/Internal/Foreign/ForeignPtr/Imp.hs
+plain libraries/ghc-internal/src/GHC/Internal/Foreign/ForeignPtr/Unsafe.hs
+plain libraries/ghc-internal/src/GHC/Internal/Foreign/ForeignPtr.hs
+plain libraries/ghc-internal/src/GHC/Internal/Foreign/Marshal/Alloc.hs
+plain libraries/ghc-internal/src/GHC/Internal/Foreign/Marshal/Array.hs
+equal libraries/ghc-internal/src/GHC/Internal/Foreign/Marshal/Error.hs 0ba14ccc7c55c62e29156221736879ba435343fde5263e4ddc4a39e7286bf47f
+plain libraries/ghc-internal/src/GHC/Internal/Foreign/Marshal/Pool.hs
+plain libraries/ghc-internal/src/GHC/Internal/Foreign/Marshal/Safe.hs
+plain libraries/ghc-internal/src/GHC/Internal/Foreign/Marshal/Unsafe.hs
+plain libraries/ghc-internal/src/GHC/Internal/Foreign/Marshal/Utils.hs
+equal libraries/ghc-internal/src/GHC/Internal/Foreign/Ptr.hs 5ab3b3c8b9675b00d54a4097892e57c76c998ef70f4158a0749399aaa90e6982
+plain libraries/ghc-internal/src/GHC/Internal/Foreign/StablePtr.hs
+equal libraries/ghc-internal/src/GHC/Internal/Foreign/Storable.hs c06d9bb2d0d362816232ed017eeab252691b2175cf709fbc959e5920c2b37bd0
+plain libraries/ghc-internal/src/GHC/Internal/ForeignPtr.hs
+equal libraries/ghc-internal/src/GHC/Internal/ForeignSrcLang.hs 10950a91291eccbc7cb21bf48c98641c75d4c7a8d687873c54a31887c5f16f28
+plain libraries/ghc-internal/src/GHC/Internal/Functor/ZipList.hs
+plain libraries/ghc-internal/src/GHC/Internal/GHCi/Helpers.hs
+plain libraries/ghc-internal/src/GHC/Internal/GHCi.hs
+equal libraries/ghc-internal/src/GHC/Internal/Generics.hs 5331db49908b8cfd976b429d1b44fb5c1f891f05d044c0aa1ef2e6e4c1afb671
+equal libraries/ghc-internal/src/GHC/Internal/Heap/Closures.hs e746a82625fcd024e2e8d0a0b10bbdfe7d5d1a47f88b5bd896ff8da7ba963ab4
+plain libraries/ghc-internal/src/GHC/Internal/Heap/ProfInfo/Types.hs
+equal libraries/ghc-internal/src/GHC/Internal/IO/Buffer.hs 5e2183ec4cc8591a180c356518a70360e385bcde053465e85ed84a52934182d2
+plain libraries/ghc-internal/src/GHC/Internal/IO/BufferedIO.hs
+plain libraries/ghc-internal/src/GHC/Internal/IO/Device.hs
+equal libraries/ghc-internal/src/GHC/Internal/IO/Encoding/CodePage/API.hs d46fdcc5ea21d3e20c598b85de6da92049fde2e68a499424c1e4c430d19f118c
+plain libraries/ghc-internal/src/GHC/Internal/IO/Encoding/CodePage/Table.hs
+equal libraries/ghc-internal/src/GHC/Internal/IO/Encoding/CodePage.hs fa91f8f207f9ad5baef3d67c31b3f6f285593db655b493ff3cf50d87d30f4cd2
+plain libraries/ghc-internal/src/GHC/Internal/IO/Encoding/Failure.hs
+equal libraries/ghc-internal/src/GHC/Internal/IO/Encoding/Iconv.hs 91492f0cb6c859373664476d755b46bb326fa7c8b5d598d12422e26e6dca0b11
+plain libraries/ghc-internal/src/GHC/Internal/IO/Encoding/Latin1.hs
+plain libraries/ghc-internal/src/GHC/Internal/IO/Encoding/Types.hs
+plain libraries/ghc-internal/src/GHC/Internal/IO/Encoding/UTF16.hs
+plain libraries/ghc-internal/src/GHC/Internal/IO/Encoding/UTF32.hs
+plain libraries/ghc-internal/src/GHC/Internal/IO/Encoding/UTF8.hs
+equal libraries/ghc-internal/src/GHC/Internal/IO/Encoding.hs 5b25e0f3ed7e36b9db17e8966bcdfb66618b556ed8030e357765d7dc407f1314
+plain libraries/ghc-internal/src/GHC/Internal/IO/Encoding.hs-boot
+plain libraries/ghc-internal/src/GHC/Internal/IO/Exception.hs
+plain libraries/ghc-internal/src/GHC/Internal/IO/Exception.hs-boot
+equal libraries/ghc-internal/src/GHC/Internal/IO/FD.hs 317ef728e02171449c3ff1c6982278a5db94405176e1080e7956f5f62ac54209
+equal libraries/ghc-internal/src/GHC/Internal/IO/Handle/FD.hs 2b4557b758b6f173a9d98fb78d872e59061687179480d343b25a7e483ca02088
+plain libraries/ghc-internal/src/GHC/Internal/IO/Handle/FD.hs-boot
+plain libraries/ghc-internal/src/GHC/Internal/IO/Handle/Internals.hs
+plain libraries/ghc-internal/src/GHC/Internal/IO/Handle/Lock/Common.hs
+plain libraries/ghc-internal/src/GHC/Internal/IO/Handle/Lock/NoOp.hs
+equal libraries/ghc-internal/src/GHC/Internal/IO/Handle/Lock.hs e53b32f70b45a1cb84cd1802a104cb8c27b5403fa06bbe7c16575055464df2bd
+equal libraries/ghc-internal/src/GHC/Internal/IO/Handle/Text.hs 758d6567e73476e600578537188973ce45b29f14a56075714d79f59e891b09e3
+plain libraries/ghc-internal/src/GHC/Internal/IO/Handle/Text.hs-boot
+equal libraries/ghc-internal/src/GHC/Internal/IO/Handle/Types.hs f89c9b5ad0fd7adbb4e3f2fb98279a0c704c6d8ed41e120bf512dd2a791686f9
+plain libraries/ghc-internal/src/GHC/Internal/IO/Handle/Types.hs-boot
+equal libraries/ghc-internal/src/GHC/Internal/IO/Handle/Windows.hs 5676ea3baf570d4f1e5cb8dc9f0661d538574325b02d387dd98168054d34dbb0
+equal libraries/ghc-internal/src/GHC/Internal/IO/Handle.hs 35a85cab34bb93b9989f309adbcdeb774f627e8e63afc5beeb6f5d8bbd936bed
+plain libraries/ghc-internal/src/GHC/Internal/IO/Handle.hs-boot
+plain libraries/ghc-internal/src/GHC/Internal/IO/IOMode.hs
+equal libraries/ghc-internal/src/GHC/Internal/IO/StdHandles.hs 9c21d7f6cbf44062e75665d9e9731d8633168ad9f7134cd0c2602d94404d04be
+equal libraries/ghc-internal/src/GHC/Internal/IO/StdHandles.hs-boot cafad32a74b1782bfe522c3bb7f89d8d6d927370f061121213baa8231664deac
+equal libraries/ghc-internal/src/GHC/Internal/IO/SubSystem.hs 0a8627e509665b02a64a8e4b0d486532d06594fd432d18373ffefa2a6663a6a9
+plain libraries/ghc-internal/src/GHC/Internal/IO/Unsafe.hs
+equal libraries/ghc-internal/src/GHC/Internal/IO/Windows/Encoding.hs e037a26aedcb34d030c858fc79dd0a8b0ebe06ba32146e9c040922a2cd4f7522
+equal libraries/ghc-internal/src/GHC/Internal/IO/Windows/Paths.hs 12acfc3c31dfd2aabea344c3764df52b94432982daa980467e09dd0bf21be0bf
+plain libraries/ghc-internal/src/GHC/Internal/IO.hs
+plain libraries/ghc-internal/src/GHC/Internal/IO.hs-boot
+plain libraries/ghc-internal/src/GHC/Internal/IOArray.hs
+plain libraries/ghc-internal/src/GHC/Internal/IORef.hs
+plain libraries/ghc-internal/src/GHC/Internal/InfoProv.hs
+equal libraries/ghc-internal/src/GHC/Internal/Int.hs 4bcc1fbc64312408a21a60653b3e861b488524cbdde52eb72cf13c19ea85e3d2
+plain libraries/ghc-internal/src/GHC/Internal/Integer/Logarithms.hs
+equal libraries/ghc-internal/src/GHC/Internal/Integer.hs f9c21aa5b807ac89496b169932f5ef542202de1ce01cf1f2c75a81ac3c675055
+plain libraries/ghc-internal/src/GHC/Internal/IsList.hs
+plain libraries/ghc-internal/src/GHC/Internal/Ix.hs
+plain libraries/ghc-internal/src/GHC/Internal/JS/Foreign/Callback.hs
+equal libraries/ghc-internal/src/GHC/Internal/JS/Prim/Internal/Build.hs 85176f52ec53b308de312d93c6860bfef93a22baeb03021354782393c9226383
+plain libraries/ghc-internal/src/GHC/Internal/JS/Prim/Internal.hs
+skipped libraries/ghc-internal/src/GHC/Internal/JS/Prim.hs Unsupported extension: JavaScriptFFI
+equal libraries/ghc-internal/src/GHC/Internal/LanguageExtensions.hs 577e8872d6dfd0234b4ffadf783c24d0959504207720e265be9288edcdb961b7
+equal libraries/ghc-internal/src/GHC/Internal/Lexeme.hs 0886942232f1377186cb27e6cc0c3e1ee9bc5570d69017df8b73628d1b846f27
+plain libraries/ghc-internal/src/GHC/Internal/List.hs
+plain libraries/ghc-internal/src/GHC/Internal/MVar.hs
+plain libraries/ghc-internal/src/GHC/Internal/Magic/Dict.hs
+plain libraries/ghc-internal/src/GHC/Internal/Magic.hs
+plain libraries/ghc-internal/src/GHC/Internal/Maybe.hs
+plain libraries/ghc-internal/src/GHC/Internal/Natural.hs
+equal libraries/ghc-internal/src/GHC/Internal/Num.hs e243852d6a5975d88c1ba6db8ac6d486a2d454dd65921f04b82b3325cd4b26a4
+plain libraries/ghc-internal/src/GHC/Internal/Num.hs-boot
+plain libraries/ghc-internal/src/GHC/Internal/Numeric/Natural.hs
+plain libraries/ghc-internal/src/GHC/Internal/Numeric.hs
+plain libraries/ghc-internal/src/GHC/Internal/OverloadedLabels.hs
+plain libraries/ghc-internal/src/GHC/Internal/Pack.hs
+plain libraries/ghc-internal/src/GHC/Internal/Prim/Exception.hs
+equal libraries/ghc-internal/src/GHC/Internal/Prim/Ext.hs 196f89197fb59c20f01730905d979e77315135370b32a71229a05c42445f1ba2
+plain libraries/ghc-internal/src/GHC/Internal/Prim/Panic.hs
+plain libraries/ghc-internal/src/GHC/Internal/Prim/PtrEq.hs
+plain libraries/ghc-internal/src/GHC/Internal/Profiling.hs
+equal libraries/ghc-internal/src/GHC/Internal/Ptr.hs 8bf84dbf54eb5bd6f5523bb7647887b021e6c89422bcf0222fda116fec5a5963
+equal libraries/ghc-internal/src/GHC/Internal/Read.hs e67d2f98182264ab687e4c5ad74ca8336f192778157bb94bfacedff7be5566a5
+equal libraries/ghc-internal/src/GHC/Internal/Real.hs 60d69b6abdb4012c3410712460e6567940bc5292f31e341f5e72357bf7ea1ea3
+plain libraries/ghc-internal/src/GHC/Internal/Real.hs-boot
+plain libraries/ghc-internal/src/GHC/Internal/Records.hs
+plain libraries/ghc-internal/src/GHC/Internal/ResponseFile.hs
+plain libraries/ghc-internal/src/GHC/Internal/ST.hs
+plain libraries/ghc-internal/src/GHC/Internal/STRef.hs
+equal libraries/ghc-internal/src/GHC/Internal/Show.hs 10007d97351d8e8b39b811a91cc19a76a7ddb3243ec820d52bbb7a47ff1f56c2
+plain libraries/ghc-internal/src/GHC/Internal/Stable.hs
+plain libraries/ghc-internal/src/GHC/Internal/StableName.hs
+plain libraries/ghc-internal/src/GHC/Internal/Stack/Annotation.hs
+plain libraries/ghc-internal/src/GHC/Internal/Stack/CloneStack.hs
+equal libraries/ghc-internal/src/GHC/Internal/Stack/Decode.hs 01c131a81ff42bafbab9fb4064a4329a695d974860ae01412731abca13ff8a67
+plain libraries/ghc-internal/src/GHC/Internal/Stack/Types.hs
+plain libraries/ghc-internal/src/GHC/Internal/Stack.hs
+plain libraries/ghc-internal/src/GHC/Internal/Stack.hs-boot
+plain libraries/ghc-internal/src/GHC/Internal/StaticPtr/Internal.hs
+plain libraries/ghc-internal/src/GHC/Internal/StaticPtr.hs
+plain libraries/ghc-internal/src/GHC/Internal/Storable.hs
+equal libraries/ghc-internal/src/GHC/Internal/System/Environment.hs 21622efaa0c99fac78740da75cc207b58bdf7f3764c737090c3d68adf4e117fd
+plain libraries/ghc-internal/src/GHC/Internal/System/Exit.hs
+plain libraries/ghc-internal/src/GHC/Internal/System/IO/Error.hs
+equal libraries/ghc-internal/src/GHC/Internal/System/IO.hs e2b61152b4ac13c324f3f50b7fdda7cf5f5ce6b104f6db3aa1f29c07e45105db
+plain libraries/ghc-internal/src/GHC/Internal/System/Mem/StableName.hs
+plain libraries/ghc-internal/src/GHC/Internal/System/Mem.hs
+equal libraries/ghc-internal/src/GHC/Internal/System/Posix/Internals.hs aebba77ee76d62ea87d441d11aaa1b0ea8c97049d73a691499d88384e525c2ee
+equal libraries/ghc-internal/src/GHC/Internal/System/Posix/Types.hs fa94d65f30d7d0028fa40e27297c7663f289d2774896c52fa54188f32907f79e
+equal libraries/ghc-internal/src/GHC/Internal/TH/Lib.hs c3a01424ca53d3d83afb161b73e64239ea21376dd2e51bc8eb8c92d1b14484a5
+equal libraries/ghc-internal/src/GHC/Internal/TH/Lift.hs 62ee2303419ed3896577993cc06b105e08decf94bc3fb5db5f58ab00c5d85ab4
+equal libraries/ghc-internal/src/GHC/Internal/TH/Quote.hs 3420d7a8dcd5add3b6d801fe3f05e563015e89cabef52bfd40eaf1c983cb6c32
+equal libraries/ghc-internal/src/GHC/Internal/TH/Syntax.hs 8a0e05d93d472852978a44f4fe42d4b1c581079a2d3f0755b927fb1b111f2109
+plain libraries/ghc-internal/src/GHC/Internal/Text/ParserCombinators/ReadP.hs
+plain libraries/ghc-internal/src/GHC/Internal/Text/ParserCombinators/ReadPrec.hs
+plain libraries/ghc-internal/src/GHC/Internal/Text/Read/Lex.hs
+plain libraries/ghc-internal/src/GHC/Internal/Text/Read.hs
+plain libraries/ghc-internal/src/GHC/Internal/Text/Show.hs
+equal libraries/ghc-internal/src/GHC/Internal/TopHandler.hs 145c108f2d91ac36a980502cba82f6de71a1cba7017db0cfc997dd077589475d
+plain libraries/ghc-internal/src/GHC/Internal/Tuple.hs
+plain libraries/ghc-internal/src/GHC/Internal/Type/Reflection/Unsafe.hs
+plain libraries/ghc-internal/src/GHC/Internal/Type/Reflection.hs
+plain libraries/ghc-internal/src/GHC/Internal/TypeError.hs
+plain libraries/ghc-internal/src/GHC/Internal/TypeLits/Internal.hs
+plain libraries/ghc-internal/src/GHC/Internal/TypeLits.hs
+plain libraries/ghc-internal/src/GHC/Internal/TypeNats/Internal.hs
+plain libraries/ghc-internal/src/GHC/Internal/TypeNats.hs
+equal libraries/ghc-internal/src/GHC/Internal/Types.hs e53799823ca4a41858d1bc6cfd942c7723bbc523bde850f0917bb1d7fce8c7f8
+plain libraries/ghc-internal/src/GHC/Internal/Unicode/Bits.hs
+plain libraries/ghc-internal/src/GHC/Internal/Unicode/Char/DerivedCoreProperties.hs
+plain libraries/ghc-internal/src/GHC/Internal/Unicode/Char/UnicodeData/GeneralCategory.hs
+plain libraries/ghc-internal/src/GHC/Internal/Unicode/Char/UnicodeData/SimpleLowerCaseMapping.hs
+plain libraries/ghc-internal/src/GHC/Internal/Unicode/Char/UnicodeData/SimpleTitleCaseMapping.hs
+plain libraries/ghc-internal/src/GHC/Internal/Unicode/Char/UnicodeData/SimpleUpperCaseMapping.hs
+plain libraries/ghc-internal/src/GHC/Internal/Unicode/Version.hs
+plain libraries/ghc-internal/src/GHC/Internal/Unicode.hs
+plain libraries/ghc-internal/src/GHC/Internal/Unsafe/Coerce.hs
+plain libraries/ghc-internal/src/GHC/Internal/Wasm/Prim/Conc/Internal.hs
+plain libraries/ghc-internal/src/GHC/Internal/Wasm/Prim/Conc.hs
+plain libraries/ghc-internal/src/GHC/Internal/Wasm/Prim/Exports.hs
+plain libraries/ghc-internal/src/GHC/Internal/Wasm/Prim/Flag.hs
+plain libraries/ghc-internal/src/GHC/Internal/Wasm/Prim/Imports.hs
+plain libraries/ghc-internal/src/GHC/Internal/Wasm/Prim/Types.hs
+plain libraries/ghc-internal/src/GHC/Internal/Wasm/Prim.hs
+plain libraries/ghc-internal/src/GHC/Internal/Weak/Finalize.hs
+plain libraries/ghc-internal/src/GHC/Internal/Weak.hs
+equal libraries/ghc-internal/src/GHC/Internal/Windows.hs 294ea12fb7ce7e89e38bb051f20dbfb40753c15d76848aba1052362efa892532
+equal libraries/ghc-internal/src/GHC/Internal/Word.hs 8ba810b47bfa14d80f26989df43433145efa62470ef655251a2bf484494bc656
+plain libraries/ghc-prim/Dummy.hs
+plain libraries/base/src/Control/Applicative.hs
+plain libraries/base/src/Control/Arrow.hs
+plain libraries/base/src/Control/Category.hs
+equal libraries/base/src/Control/Concurrent/Chan.hs c03067e2a4c1c75dc12f06face708e6e81f87eef9f957a6f39261bc16345e642
+plain libraries/base/src/Control/Concurrent/MVar.hs
+plain libraries/base/src/Control/Concurrent/QSem.hs
+plain libraries/base/src/Control/Concurrent/QSemN.hs
+equal libraries/base/src/Control/Concurrent.hs 7832779e0b2992a6fe83a26e213060183ba3963a56df5da54fd29a6de9293b00
+plain libraries/base/src/Control/Exception/Annotation.hs
+plain libraries/base/src/Control/Exception/Backtrace.hs
+plain libraries/base/src/Control/Exception/Base.hs
+plain libraries/base/src/Control/Exception/Context.hs
+plain libraries/base/src/Control/Exception.hs
+plain libraries/base/src/Control/Monad/Fail.hs
+plain libraries/base/src/Control/Monad/Fix.hs
+plain libraries/base/src/Control/Monad/IO/Class.hs
+plain libraries/base/src/Control/Monad/Instances.hs
+plain libraries/base/src/Control/Monad/ST/Lazy/Safe.hs
+plain libraries/base/src/Control/Monad/ST/Lazy/Unsafe.hs
+plain libraries/base/src/Control/Monad/ST/Lazy.hs
+plain libraries/base/src/Control/Monad/ST/Safe.hs
+plain libraries/base/src/Control/Monad/ST/Strict.hs
+plain libraries/base/src/Control/Monad/ST/Unsafe.hs
+plain libraries/base/src/Control/Monad/ST.hs
+plain libraries/base/src/Control/Monad/Zip.hs
+plain libraries/base/src/Control/Monad.hs
+plain libraries/base/src/Data/Array/Byte.hs
+plain libraries/base/src/Data/Bifoldable.hs
+plain libraries/base/src/Data/Bifoldable1.hs
+equal libraries/base/src/Data/Bifunctor.hs 6f7539d14fa501e247cde61ca583f62782f1e41fa13fcef4674f41f2d56f5662
+plain libraries/base/src/Data/Bitraversable.hs
+plain libraries/base/src/Data/Bits.hs
+plain libraries/base/src/Data/Bool.hs
+plain libraries/base/src/Data/Bounded.hs
+plain libraries/base/src/Data/Char.hs
+plain libraries/base/src/Data/Coerce.hs
+plain libraries/base/src/Data/Complex.hs
+plain libraries/base/src/Data/Data.hs
+plain libraries/base/src/Data/Dynamic.hs
+plain libraries/base/src/Data/Either.hs
+plain libraries/base/src/Data/Enum.hs
+plain libraries/base/src/Data/Eq.hs
+plain libraries/base/src/Data/Fixed.hs
+plain libraries/base/src/Data/Foldable.hs
+plain libraries/base/src/Data/Foldable1.hs
+plain libraries/base/src/Data/Function.hs
+plain libraries/base/src/Data/Functor/Classes.hs
+plain libraries/base/src/Data/Functor/Compose.hs
+plain libraries/base/src/Data/Functor/Const.hs
+plain libraries/base/src/Data/Functor/Contravariant.hs
+plain libraries/base/src/Data/Functor/Identity.hs
+plain libraries/base/src/Data/Functor/Product.hs
+plain libraries/base/src/Data/Functor/Sum.hs
+plain libraries/base/src/Data/Functor.hs
+plain libraries/base/src/Data/IORef.hs
+plain libraries/base/src/Data/Int.hs
+plain libraries/base/src/Data/Ix.hs
+plain libraries/base/src/Data/Kind.hs
+plain libraries/base/src/Data/List/NonEmpty.hs
+plain libraries/base/src/Data/List.hs
+plain libraries/base/src/Data/Maybe.hs
+plain libraries/base/src/Data/Monoid.hs
+plain libraries/base/src/Data/Ord.hs
+plain libraries/base/src/Data/Proxy.hs
+plain libraries/base/src/Data/Ratio.hs
+plain libraries/base/src/Data/STRef/Lazy.hs
+plain libraries/base/src/Data/STRef/Strict.hs
+plain libraries/base/src/Data/STRef.hs
+equal libraries/base/src/Data/Semigroup.hs 9965f2a5f457196973b3ad4e67b99417a22b5749532f92dc753ccc63dc644e58
+plain libraries/base/src/Data/String.hs
+plain libraries/base/src/Data/Traversable.hs
+plain libraries/base/src/Data/Tuple.hs
+plain libraries/base/src/Data/Type/Bool.hs
+plain libraries/base/src/Data/Type/Coercion.hs
+plain libraries/base/src/Data/Type/Equality.hs
+plain libraries/base/src/Data/Type/Ord.hs
+plain libraries/base/src/Data/Typeable.hs
+plain libraries/base/src/Data/Unique.hs
+plain libraries/base/src/Data/Version.hs
+plain libraries/base/src/Data/Void.hs
+plain libraries/base/src/Data/Word.hs
+plain libraries/base/src/Debug/Trace.hs
+plain libraries/base/src/Foreign/C/ConstPtr.hs
+plain libraries/base/src/Foreign/C/Error.hs
+plain libraries/base/src/Foreign/C/String.hs
+plain libraries/base/src/Foreign/C/Types.hs
+plain libraries/base/src/Foreign/C.hs
+plain libraries/base/src/Foreign/Concurrent.hs
+plain libraries/base/src/Foreign/ForeignPtr/Safe.hs
+plain libraries/base/src/Foreign/ForeignPtr/Unsafe.hs
+plain libraries/base/src/Foreign/ForeignPtr.hs
+plain libraries/base/src/Foreign/Marshal/Alloc.hs
+plain libraries/base/src/Foreign/Marshal/Array.hs
+plain libraries/base/src/Foreign/Marshal/Error.hs
+plain libraries/base/src/Foreign/Marshal/Pool.hs
+plain libraries/base/src/Foreign/Marshal/Safe.hs
+plain libraries/base/src/Foreign/Marshal/Unsafe.hs
+plain libraries/base/src/Foreign/Marshal/Utils.hs
+plain libraries/base/src/Foreign/Marshal.hs
+plain libraries/base/src/Foreign/Ptr.hs
+plain libraries/base/src/Foreign/Safe.hs
+plain libraries/base/src/Foreign/StablePtr.hs
+plain libraries/base/src/Foreign/Storable.hs
+plain libraries/base/src/Foreign.hs
+plain libraries/base/src/GHC/Arr.hs
+plain libraries/base/src/GHC/ArrayArray.hs
+plain libraries/base/src/GHC/Base.hs
+plain libraries/base/src/GHC/Bits.hs
+plain libraries/base/src/GHC/ByteOrder.hs
+plain libraries/base/src/GHC/Char.hs
+plain libraries/base/src/GHC/Clock.hs
+plain libraries/base/src/GHC/Conc/IO.hs
+plain libraries/base/src/GHC/Conc/POSIX/Const.hs
+plain libraries/base/src/GHC/Conc/POSIX.hs
+plain libraries/base/src/GHC/Conc/Signal.hs
+plain libraries/base/src/GHC/Conc/Sync.hs
+plain libraries/base/src/GHC/Conc/WinIO.hs
+equal libraries/base/src/GHC/Conc/Windows.hs aa6f0de07b0cee0e460a9690259a9f2332c91a5daf51efd8f437374022adfeaf
+equal libraries/base/src/GHC/Conc.hs 5c3d116c6b8020294fa2062e90e6e88146410d60904126ff2c6efbca904aba47
+equal libraries/base/src/GHC/ConsoleHandler.hs cffb815da6099260b8827f5503bb39280a6e7b435d47c62be43f0bf505291ddd
+plain libraries/base/src/GHC/Constants.hs
+equal libraries/base/src/GHC/Desugar.hs 4fe99e7d77b7ce13c14fb89329b9ed5ba10d692dda3155a31090457f627410c6
+plain libraries/base/src/GHC/Encoding/UTF8.hs
+plain libraries/base/src/GHC/Enum.hs
+plain libraries/base/src/GHC/Environment.hs
+plain libraries/base/src/GHC/Err.hs
+plain libraries/base/src/GHC/Event/TimeOut.hs
+plain libraries/base/src/GHC/Event/Windows/Clock.hs
+plain libraries/base/src/GHC/Event/Windows/ConsoleEvent.hs
+plain libraries/base/src/GHC/Event/Windows/FFI.hs
+plain libraries/base/src/GHC/Event/Windows/ManagedThreadPool.hs
+plain libraries/base/src/GHC/Event/Windows/Thread.hs
+plain libraries/base/src/GHC/Event/Windows.hs
+equal libraries/base/src/GHC/Event.hs 89f39bd96a8159329ca93ef4b521830f3e7bccda7b021ae85f92da95a9433381
+plain libraries/base/src/GHC/Exception/Type.hs
+plain libraries/base/src/GHC/Exception.hs
+plain libraries/base/src/GHC/ExecutionStack.hs
+plain libraries/base/src/GHC/Exts.hs
+plain libraries/base/src/GHC/Fingerprint/Type.hs
+plain libraries/base/src/GHC/Fingerprint.hs
+plain libraries/base/src/GHC/Float/ConversionUtils.hs
+plain libraries/base/src/GHC/Float/RealFracMethods.hs
+plain libraries/base/src/GHC/Float.hs
+plain libraries/base/src/GHC/Foreign.hs
+plain libraries/base/src/GHC/ForeignPtr.hs
+plain libraries/base/src/GHC/GHCi/Helpers.hs
+plain libraries/base/src/GHC/GHCi.hs
+plain libraries/base/src/GHC/Generics.hs
+plain libraries/base/src/GHC/IO/Buffer.hs
+plain libraries/base/src/GHC/IO/BufferedIO.hs
+plain libraries/base/src/GHC/IO/Device.hs
+plain libraries/base/src/GHC/IO/Encoding/CodePage/API.hs
+plain libraries/base/src/GHC/IO/Encoding/CodePage/Table.hs
+equal libraries/base/src/GHC/IO/Encoding/CodePage.hs 0b3d8840adf8c034b6260e6ae77caeaa0f6fef568c09ad32bfd20ff64ffa1ab8
+plain libraries/base/src/GHC/IO/Encoding/Failure.hs
+equal libraries/base/src/GHC/IO/Encoding/Iconv.hs 3882f96cbd4980e7ee937dff5975330041060f1c4756838186b1d56f19e556f3
+plain libraries/base/src/GHC/IO/Encoding/Latin1.hs
+plain libraries/base/src/GHC/IO/Encoding/Types.hs
+plain libraries/base/src/GHC/IO/Encoding/UTF16.hs
+plain libraries/base/src/GHC/IO/Encoding/UTF32.hs
+plain libraries/base/src/GHC/IO/Encoding/UTF8.hs
+plain libraries/base/src/GHC/IO/Encoding.hs
+plain libraries/base/src/GHC/IO/Exception.hs
+plain libraries/base/src/GHC/IO/FD.hs
+plain libraries/base/src/GHC/IO/Handle/FD.hs
+plain libraries/base/src/GHC/IO/Handle/Internals.hs
+plain libraries/base/src/GHC/IO/Handle/Lock.hs
+plain libraries/base/src/GHC/IO/Handle/Text.hs
+plain libraries/base/src/GHC/IO/Handle/Types.hs
+plain libraries/base/src/GHC/IO/Handle/Windows.hs
+plain libraries/base/src/GHC/IO/Handle.hs
+plain libraries/base/src/GHC/IO/IOMode.hs
+plain libraries/base/src/GHC/IO/StdHandles.hs
+plain libraries/base/src/GHC/IO/SubSystem.hs
+plain libraries/base/src/GHC/IO/Unsafe.hs
+plain libraries/base/src/GHC/IO/Windows/Encoding.hs
+plain libraries/base/src/GHC/IO/Windows/Handle.hs
+plain libraries/base/src/GHC/IO/Windows/Paths.hs
+plain libraries/base/src/GHC/IO.hs
+plain libraries/base/src/GHC/IOArray.hs
+plain libraries/base/src/GHC/IORef.hs
+plain libraries/base/src/GHC/InfoProv.hs
+plain libraries/base/src/GHC/Int.hs
+plain libraries/base/src/GHC/Integer/Logarithms.hs
+plain libraries/base/src/GHC/Integer.hs
+plain libraries/base/src/GHC/IsList.hs
+plain libraries/base/src/GHC/Ix.hs
+plain libraries/base/src/GHC/JS/Foreign/Callback.hs
+equal libraries/base/src/GHC/JS/Prim/Internal/Build.hs 9907cfbe35c20b941059abf1cf1827ad0bb420e4fa16c0b89a936a16012705b3
+plain libraries/base/src/GHC/JS/Prim/Internal.hs
+equal libraries/base/src/GHC/JS/Prim.hs 4a7e63b3d93ed026cd8f606896d7858d5a703bb6934cf5e09dec04ef087b5741
+plain libraries/base/src/GHC/List.hs
+plain libraries/base/src/GHC/MVar.hs
+plain libraries/base/src/GHC/Maybe.hs
+plain libraries/base/src/GHC/Natural.hs
+plain libraries/base/src/GHC/Num/BigNat.hs
+plain libraries/base/src/GHC/Num/Integer.hs
+plain libraries/base/src/GHC/Num/Natural.hs
+plain libraries/base/src/GHC/Num.hs
+plain libraries/base/src/GHC/OldList.hs
+plain libraries/base/src/GHC/OverloadedLabels.hs
+plain libraries/base/src/GHC/Profiling.hs
+plain libraries/base/src/GHC/Ptr.hs
+plain libraries/base/src/GHC/RTS/Flags.hs
+plain libraries/base/src/GHC/Read.hs
+plain libraries/base/src/GHC/Real.hs
+plain libraries/base/src/GHC/Records.hs
+plain libraries/base/src/GHC/ResponseFile.hs
+plain libraries/base/src/GHC/ST.hs
+plain libraries/base/src/GHC/STRef.hs
+plain libraries/base/src/GHC/Show.hs
+plain libraries/base/src/GHC/Stable.hs
+plain libraries/base/src/GHC/StableName.hs
+plain libraries/base/src/GHC/Stack/CCS.hs
+plain libraries/base/src/GHC/Stack/CloneStack.hs
+plain libraries/base/src/GHC/Stack/Types.hs
+plain libraries/base/src/GHC/Stack.hs
+plain libraries/base/src/GHC/StaticPtr.hs
+plain libraries/base/src/GHC/Stats.hs
+plain libraries/base/src/GHC/Storable.hs
+plain libraries/base/src/GHC/TopHandler.hs
+plain libraries/base/src/GHC/TypeError.hs
+plain libraries/base/src/GHC/TypeLits.hs
+plain libraries/base/src/GHC/TypeNats.hs
+plain libraries/base/src/GHC/Unicode.hs
+plain libraries/base/src/GHC/Weak/Finalize.hs
+plain libraries/base/src/GHC/Weak.hs
+equal libraries/base/src/GHC/Windows.hs 14d5d1bbf6619ecefdaeda7e044faf57438df76f4afb4576a80286452d8f8aae
+plain libraries/base/src/GHC/Word.hs
+plain libraries/base/src/Numeric/Natural.hs
+plain libraries/base/src/Numeric.hs
+plain libraries/base/src/Prelude.hs
+skipped libraries/base/src/System/CPUTime/Javascript.hs Unsupported extension: JavaScriptFFI
+plain libraries/base/src/System/CPUTime/Unsupported.hs
+plain libraries/base/src/System/CPUTime/Utils.hs
+plain libraries/base/src/System/Console/GetOpt.hs
+plain libraries/base/src/System/Environment/Blank.hs
+plain libraries/base/src/System/Environment.hs
+plain libraries/base/src/System/Exit.hs
+plain libraries/base/src/System/IO/Error.hs
+plain libraries/base/src/System/IO/Unsafe.hs
+plain libraries/base/src/System/IO.hs
+equal libraries/base/src/System/Info.hs c1c944bf15d398a6d506faad0554460c6ca991804b9c1832c0861950ef3552eb
+plain libraries/base/src/System/Mem/StableName.hs
+plain libraries/base/src/System/Mem/Weak.hs
+plain libraries/base/src/System/Mem.hs
+plain libraries/base/src/System/Posix/Internals.hs
+plain libraries/base/src/System/Posix/Types.hs
+equal libraries/base/src/System/Timeout.hs a0d3ef60a1db52c32b44317e09055b30839d40df12e4a36cf9fa46abad0a8732
+plain libraries/base/src/Text/ParserCombinators/ReadP.hs
+plain libraries/base/src/Text/ParserCombinators/ReadPrec.hs
+plain libraries/base/src/Text/Printf.hs
+plain libraries/base/src/Text/Read/Lex.hs
+plain libraries/base/src/Text/Read.hs
+plain libraries/base/src/Text/Show/Functions.hs
+plain libraries/base/src/Text/Show.hs
+plain libraries/base/src/Type/Reflection/Unsafe.hs
+plain libraries/base/src/Type/Reflection.hs
+plain libraries/base/src/Unsafe/Coerce.hs
+equal controls-chirho/AssertsIgnoredChirho.ghc-internal 8c83a31b510c50cebd5696e44decb470effc2f58cc5efe3d37016294ab82e14a ignore-asserts
+equal controls-chirho/AssertsIgnoredChirho.base c325196cc079b0a1581bb4ec5e4907c69dff15b0f46544a835d0620d9af848ca ignore-asserts
+equal controls-chirho/ForcedIncludeChirho.ghc-internal 7c162ba1daacc51bb92641f1e9c1fbe64ed87cb214d9292024f3039b072b932f
+equal controls-chirho/ForcedIncludeChirho.base bf3036190bdb7503cbaffeb4e5e5e3320998b3990ce8bf42a408ae4d56118dc1
+equal controls-chirho/PackageVersionsChirho.ghc-internal 4f413c2520f1fc8876c73f9a6e89864c267494025df7bb654a09eaa5bcd92539
+equal controls-chirho/PackageVersionsChirho.base d6303dde8b562d20781f86fc157851c9dba899e25a0ac453277e729ad0067a85
+equal controls-chirho/PlatformChirho.ghc-internal 28008abfaa354ccb33b4b464c557fd3810abebf4a331a30dfa55069a3bc60a70
+equal controls-chirho/PlatformChirho.base 89ab1b0fda3a892b529bc4159470d8b84fc54f98db87a05ea38413123645aa10

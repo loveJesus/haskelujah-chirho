@@ -1,0 +1,333 @@
+// For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. — John 3:16 (KJV)
+
+//! What a source's own header decides, against what GHC 9.14.1 did with the same source:
+//! whether the preprocessor runs, what its words are, whether assertions are ignored, and
+//! which flags the source is compiled with in the end.
+//! workflow: next-pipeline-chirho/sources-chirho/boot-libraries-chirho
+
+use std::collections::BTreeMap;
+
+use haskelujah_flags_chirho::{FlagErrorKindChirho, SessionChirho};
+
+use super::{CONTROLS_CHIRHO, GhcOutcomeChirho, measured_chirho, plan_chirho, read_chirho};
+use crate::source_chirho::with_header_chirho;
+use crate::{BootPackageChirho, SourceErrorChirho, embedded_below_chirho};
+
+/// The name a made-up source of a package is compiled under.
+const SAMPLE_CHIRHO: &str = "src/SampleChirho.hs";
+
+/// Every embedded Haskell source and every control is decided by its own header as GHC
+/// decided it: GHC ran its preprocessor on exactly the sources whose headers turn the
+/// extension on here, ignored assertions in exactly the runs whose headers say so, and
+/// rejected exactly the sources whose headers are faulty here.
+#[test]
+fn headers_decide_as_ghc_did_chirho() {
+    // The text of every source GHC was given and its package's flags, by the label the
+    // kept file has for it.
+    let mut sources_chirho: BTreeMap<String, (SessionChirho, String)> = BTreeMap::new();
+    let libraries_chirho = BootPackageChirho::ALL_CHIRHO.map(plan_chirho);
+    for library_chirho in &libraries_chirho {
+        let session_chirho = library_chirho
+            .session_chirho(&[])
+            .expect("the package's own flags");
+        let root_chirho = library_chirho.package_chirho.root_chirho();
+        for directory_chirho in &library_chirho.library_chirho.hs_source_dirs_chirho {
+            let below_chirho = if directory_chirho == "." {
+                root_chirho.to_owned()
+            } else {
+                format!("{root_chirho}/{directory_chirho}")
+            };
+            for (path_chirho, text_chirho) in embedded_below_chirho(&below_chirho) {
+                if path_chirho.ends_with(".hs") || path_chirho.ends_with(".hs-boot") {
+                    let (_, label_chirho) =
+                        path_chirho.split_once('/').expect("a path in GHC's tree");
+                    sources_chirho.insert(
+                        label_chirho.to_owned(),
+                        (session_chirho.clone(), text_chirho.to_owned()),
+                    );
+                }
+            }
+        }
+    }
+    let measured_chirho: BTreeMap<String, (GhcOutcomeChirho, bool)> = measured_chirho()
+        .into_iter()
+        .map(|measured_chirho| {
+            (
+                measured_chirho.label_chirho,
+                (
+                    measured_chirho.outcome_chirho,
+                    measured_chirho.ignore_asserts_chirho,
+                ),
+            )
+        })
+        .collect();
+    for label_chirho in measured_chirho.keys() {
+        let Some(name_chirho) = label_chirho.strip_prefix("controls-chirho/") else {
+            continue;
+        };
+        let (stem_chirho, package_chirho) = name_chirho
+            .rsplit_once('.')
+            .expect("a control and a package");
+        let library_chirho = libraries_chirho
+            .iter()
+            .find(|library_chirho| library_chirho.package_chirho.name_chirho() == package_chirho)
+            .unwrap_or_else(|| panic!("{label_chirho}: {package_chirho} is not embedded"));
+        sources_chirho.insert(
+            label_chirho.clone(),
+            (
+                library_chirho
+                    .session_chirho(&[])
+                    .expect("the package's own flags"),
+                read_chirho(&format!("{CONTROLS_CHIRHO}/{stem_chirho}.hs")),
+            ),
+        );
+    }
+    for label_chirho in measured_chirho.keys() {
+        assert!(
+            sources_chirho.contains_key(label_chirho),
+            "{label_chirho} was measured and is no source here"
+        );
+    }
+
+    let mut preprocessed_chirho = 0;
+    let mut ignoring_chirho = 0;
+    let mut plain_chirho = 0;
+    let mut rejected_chirho = 0;
+    let mut wrong_chirho = Vec::new();
+    for (label_chirho, (session_chirho, text_chirho)) in &sources_chirho {
+        let decided_chirho = with_header_chirho(session_chirho, text_chirho)
+            .map(|session_chirho| {
+                (
+                    session_chirho.cpp_chirho,
+                    session_chirho.ignore_asserts_chirho,
+                )
+            })
+            .map_err(|error_chirho| error_chirho.kind_chirho);
+        let wanted_chirho = measured_chirho.get(label_chirho);
+        let right_chirho = match (wanted_chirho, &decided_chirho) {
+            (
+                Some((
+                    GhcOutcomeChirho::EqualChirho(_) | GhcOutcomeChirho::RefusedChirho(..),
+                    ignored_chirho,
+                )),
+                Ok((true, ignores_chirho)),
+            ) => {
+                preprocessed_chirho += 1;
+                ignoring_chirho += usize::from(*ignores_chirho);
+                ignores_chirho == ignored_chirho
+            }
+            (Some((GhcOutcomeChirho::PlainChirho, _)), Ok((false, _))) => {
+                plain_chirho += 1;
+                true
+            }
+            (
+                Some((GhcOutcomeChirho::SkippedChirho, _)),
+                Err(FlagErrorKindChirho::SourceChirho),
+            ) => {
+                rejected_chirho += 1;
+                true
+            }
+            _ => false,
+        };
+        if !right_chirho {
+            wrong_chirho.push(format!(
+                "{label_chirho}: {decided_chirho:?}, and GHC: {wanted_chirho:?}"
+            ));
+        }
+    }
+    assert!(wrong_chirho.is_empty(), "{wrong_chirho:#?}");
+    assert!(
+        preprocessed_chirho > 0,
+        "no preprocessed source was decided"
+    );
+    assert!(
+        ignoring_chirho > 0,
+        "no run that ignores assertions was decided"
+    );
+    assert!(
+        plain_chirho > 0,
+        "no source without the extension was decided"
+    );
+    assert!(rejected_chirho > 0, "no source GHC rejects was decided");
+}
+
+/// A pragma can stand where only the preprocessor shows it. GHC 9.14.1 compiled the first
+/// source below, which needs the extension its live branch names, and stopped at the
+/// unknown name when the branches were swapped: the flags a source is compiled with are
+/// the ones in the preprocessor's output.
+#[test]
+fn flags_are_read_again_from_the_output_chirho() {
+    let library_chirho = plan_chirho(BootPackageChirho::BaseChirho);
+    let session_chirho = SessionChirho::default();
+    let source_chirho = |condition_chirho: &str| {
+        format!(
+            "{{-# LANGUAGE CPP #-}}\n#if {condition_chirho}\n{{-# LANGUAGE NoSuchLanguageAtAll #-}}\n\
+             #else\n{{-# LANGUAGE UnboxedTuples #-}}\n#endif\nmodule SampleChirho where\n"
+        )
+    };
+    let shown_chirho = source_chirho("defined(NEVER)");
+    let ready_chirho = library_chirho
+        .ready_chirho(SAMPLE_CHIRHO, &shown_chirho, &session_chirho)
+        .expect("a source GHC compiles");
+    assert!(ready_chirho.preprocessed_chirho);
+    // Each flag once: the output's are set on the flags the source started from.
+    assert_eq!(
+        ready_chirho.session_chirho.extension_words_chirho,
+        ["CPP", "UnboxedTuples"]
+    );
+    assert!(
+        ready_chirho
+            .text_chirho
+            .contains("\nmodule SampleChirho where\n")
+    );
+    assert!(!ready_chirho.text_chirho.contains("NoSuchLanguageAtAll"));
+
+    let hidden_chirho = source_chirho("!defined(NEVER)");
+    let error_chirho = library_chirho
+        .ready_chirho(SAMPLE_CHIRHO, &hidden_chirho, &session_chirho)
+        .expect_err("an unknown extension");
+    assert!(
+        matches!(
+            &error_chirho,
+            SourceErrorChirho::OutputFlagsChirho(flag_chirho)
+                if flag_chirho.kind_chirho == FlagErrorKindChirho::SourceChirho
+        ),
+        "{error_chirho}"
+    );
+
+    // GHC reads the output's header a first time on top of the written header's flags.
+    // Given `-optP-DSafe=Trustworthy`, GHC 9.14.1 stopped at the source below with its
+    // error for two Safe Haskell modes, though the output names only one.
+    let rewritten_chirho = "{-# LANGUAGE CPP, Safe #-}\nmodule SampleChirho where\n";
+    let mut renaming_chirho = SessionChirho::default();
+    renaming_chirho
+        .apply_command_line_chirho(&["-optP-DSafe=Trustworthy"])
+        .expect("a word for the preprocessor");
+    let error_chirho = library_chirho
+        .ready_chirho(SAMPLE_CHIRHO, rewritten_chirho, &renaming_chirho)
+        .expect_err("two Safe Haskell modes");
+    assert!(
+        matches!(
+            &error_chirho,
+            SourceErrorChirho::OutputFlagsChirho(flag_chirho)
+                if flag_chirho.kind_chirho == FlagErrorKindChirho::SourceChirho
+        ),
+        "{error_chirho}"
+    );
+    // Without the macro the same source is compiled, in its one mode.
+    let ready_chirho = library_chirho
+        .ready_chirho(SAMPLE_CHIRHO, rewritten_chirho, &session_chirho)
+        .expect("one Safe Haskell mode");
+    assert_eq!(
+        ready_chirho.session_chirho.safe_haskell_chirho.as_deref(),
+        Some("Safe")
+    );
+}
+
+/// The header of the source as written decides the run. GHC 9.14.1 left a source without
+/// the extension alone, wrote `seenChirho = 7` for the second source below, and left
+/// `SEEN` standing in the third, whose pragma only the preprocessor shows.
+#[test]
+fn the_written_header_decides_the_run_chirho() {
+    let library_chirho = plan_chirho(BootPackageChirho::BaseChirho);
+    let session_chirho = SessionChirho::default();
+
+    let plain_chirho = "module SampleChirho where\n#if 0\n";
+    let left_chirho = library_chirho
+        .ready_chirho(SAMPLE_CHIRHO, plain_chirho, &session_chirho)
+        .expect("a source without the extension");
+    assert!(!left_chirho.preprocessed_chirho);
+    assert_eq!(left_chirho.text_chirho, plain_chirho);
+
+    let given_chirho = "{-# LANGUAGE CPP #-}\n{-# OPTIONS_GHC -DSEEN=7 #-}\n\
+                        module SampleChirho where\nseenChirho = SEEN\n";
+    let ready_chirho = library_chirho
+        .ready_chirho(SAMPLE_CHIRHO, given_chirho, &session_chirho)
+        .expect("a word for the preprocessor");
+    assert!(ready_chirho.text_chirho.contains("\nseenChirho = 7\n"));
+
+    let behind_chirho = "{-# LANGUAGE CPP #-}\n#if 1\n{-# OPTIONS_GHC -DSEEN=7 #-}\n#endif\n\
+                         module SampleChirho where\nseenChirho = SEEN\n";
+    let ready_chirho = library_chirho
+        .ready_chirho(SAMPLE_CHIRHO, behind_chirho, &session_chirho)
+        .expect("a word the run comes too late for");
+    assert!(ready_chirho.text_chirho.contains("\nseenChirho = SEEN\n"));
+    assert_eq!(
+        ready_chirho.session_chirho.preprocessor_words_chirho,
+        ["-DSEEN=7"]
+    );
+
+    let optimised_chirho = "{-# LANGUAGE CPP #-}\n{-# OPTIONS_GHC -O #-}\n\
+                            #if defined(__GLASGOW_HASKELL_ASSERTS_IGNORED__)\nassertsChirho = \"ignored\"\n#endif\n";
+    let ready_chirho = library_chirho
+        .ready_chirho(SAMPLE_CHIRHO, optimised_chirho, &session_chirho)
+        .expect("an optimised source");
+    assert!(
+        ready_chirho
+            .text_chirho
+            .contains("\nassertsChirho = \"ignored\"\n")
+    );
+
+    // A directory of the source's own has no place in the plan's list yet.
+    let placed_chirho = "{-# LANGUAGE CPP #-}\n{-# OPTIONS_GHC -Iinclude #-}\n";
+    let error_chirho = library_chirho
+        .ready_chirho(SAMPLE_CHIRHO, placed_chirho, &session_chirho)
+        .expect_err("a directory with no place");
+    assert!(
+        matches!(
+            &error_chirho,
+            SourceErrorChirho::FlagsChirho(flag_chirho)
+                if flag_chirho.kind_chirho == FlagErrorKindChirho::UnsupportedChirho
+        ),
+        "{error_chirho}"
+    );
+}
+
+/// A package's flags are its cabal file's, after the ones the caller passes first.
+#[test]
+fn a_package_has_its_cabal_files_flags_chirho() {
+    for package_chirho in BootPackageChirho::ALL_CHIRHO {
+        let name_chirho = package_chirho.name_chirho();
+        let session_chirho = plan_chirho(package_chirho)
+            .session_chirho(&[])
+            .unwrap_or_else(|error_chirho| panic!("{name_chirho}: {error_chirho}"));
+        assert!(
+            !session_chirho.cpp_chirho && !session_chirho.ignore_asserts_chirho,
+            "{name_chirho}"
+        );
+        let names_chirho = &session_chirho.extension_words_chirho;
+        assert!(
+            names_chirho
+                .iter()
+                .any(|word_chirho| word_chirho == "Haskell2010"),
+            "{name_chirho}: {names_chirho:?}"
+        );
+        assert_eq!(
+            names_chirho
+                .iter()
+                .any(|word_chirho| word_chirho == "NoImplicitPrelude"),
+            package_chirho != BootPackageChirho::GhcPrimChirho,
+            "{name_chirho}: {names_chirho:?}"
+        );
+        assert_eq!(
+            session_chirho.this_unit_id_chirho.as_deref(),
+            (package_chirho == BootPackageChirho::GhcInternalChirho).then_some("ghc-internal"),
+            "{name_chirho}"
+        );
+    }
+    let library_chirho = plan_chirho(BootPackageChirho::BaseChirho);
+    assert!(
+        library_chirho
+            .session_chirho(&["-O"])
+            .expect("an optimised build")
+            .ignore_asserts_chirho
+    );
+    // A word of the caller's that is not read yet is refused, not passed over.
+    let error_chirho = library_chirho
+        .session_chirho(&["-prof"])
+        .expect_err("a way of building that is not read yet");
+    assert_eq!(
+        error_chirho.kind_chirho,
+        FlagErrorKindChirho::UnsupportedChirho
+    );
+}

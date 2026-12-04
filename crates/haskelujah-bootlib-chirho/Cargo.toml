@@ -1,0 +1,19 @@
+# For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. — John 3:16 (KJV)
+
+[package]
+name = "haskelujah-bootlib"
+description = "GHC's ghc-internal, ghc-prim and base libraries, embedded unmodified, with their build plan for a target"
+repository = "https://github.com/loveJesus/haskelujah-chirho"
+edition.workspace = true
+# This crate's own code is under the workspace's licence. `vendor-chirho/` holds GHC's
+# libraries under theirs; the licence files are vendored and embedded with them.
+license = "(MIT OR Apache-2.0) AND BSD-3-Clause"
+rust-version.workspace = true
+version.workspace = true
+
+[dependencies]
+haskelujah-cpp-chirho = { package = "haskelujah-cpp", path = "../haskelujah-cpp-chirho", version = "0.1.35" }
+haskelujah-flags-chirho = { package = "haskelujah-flags", path = "../haskelujah-flags-chirho", version = "0.1.35" }
+
+[dev-dependencies]
+sha2 = "=0.11.1"
