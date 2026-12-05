@@ -44,7 +44,7 @@ flowchart TD
 
 The reader follows Cabal's rules for exactly what these three files use and stops at anything else: an unknown field, section, condition test, operating system or architecture, a second library, or a flag the file does not declare is an error with its line, not something passed over. `BootProfileChirho` holds what a target fixes: Cabal's names for the system and architecture, the preprocessor's platform, the version of GHC's `rts` package and the directory of the generated headers. `ghc-internal` is built with the flag `bignum-native`, the bignum backend written in Haskell; GHC's own build uses GMP.
 
-`module_source_chirho` finds a module's `.hs` or `.hsc` file in the source directories as Cabal searches them, and `boot_source_chirho` its `.hs-boot` file.
+`module_source_chirho` finds a module's `.hs` or `.hsc` file in the source directories as Cabal searches them, and `boot_source_chirho` its `.hs-boot` file. A `.hsc` module stays in the list with its file, so it is counted; it is not made ready until `hsc2hs` is part of this compiler (see below).
 
 ## Preprocessing a source
 
@@ -67,9 +67,12 @@ Every input of a run comes from the plan or from the caller. `SourceOptionsChirh
 flowchart TD
   A["BootLibraryChirho::session_chirho(the caller's words)<br/>source_chirho.rs"] --> B["SessionChirho: the caller's words, then the cabal file's default-language,<br/>default-extensions and ghc-options, in the order Cabal passes them"]
   B --> C["BootLibraryChirho::ready_chirho(path in the package, text, session)"]
-  C --> D["The header of the source as written, on top of the session<br/>(crate haskelujah-flags)"]
+  C --> K{"How does the name end?"}
+  K -->|".hsc"| K1["NeedsHsc2hsChirho:<br/>nothing of the file is read"]
+  K -->|"anything else but<br/>.hs and .hs-boot"| K2["UnsupportedKindChirho:<br/>nothing of the file is read"]
+  K -->|".hs, .hs-boot"| D["The header of the source as written, on top of the session<br/>(crate haskelujah-flags)"]
   D --> E{"Is CPP on?"}
-  E -->|"no"| F["ReadySourceChirho: the text as written, with those flags"]
+  E -->|"no"| F["ReadySourceChirho: the text as written, behind a byte order mark<br/>if it starts with one, with those flags"]
   E -->|"yes"| G["preprocess_chirho with the preprocessor words and the<br/>assertion setting of those flags"]
   G --> H["The header of the output, on top of the written header's flags:<br/>only a fault in it counts"]
   H --> I["The header of the output, on top of the session"]
@@ -78,6 +81,8 @@ flowchart TD
 
 This is `preprocessPipeline` of GHC's `compiler/GHC/Driver/Pipeline.hs`, step for step. GHC 9.14.1 was run on what each step implies, and the tests hold those runs:
 
+- **The name says the kind before anything is read.** Given a `.hsc` file, GHC reads none of it: it takes the file for a linker input and stops with "no input files". Cabal runs `hsc2hs` first and gives GHC the Haskell that comes out. Such a file has preprocessor lines and often a `LANGUAGE CPP` header of its own (`GHC/Internal/Clock.hsc`), so reading it as Haskell would preprocess text that is not Haskell yet. The entry refuses it by its name with an error that names the missing step, and refuses every other ending but `.hs` and `.hs-boot` as a kind it does not read.
+- **One byte order mark at the start of a file is dropped.** GHC drops it before its header reader and its parser see the text, and clang drops it before the first line. A source that starts with one and turns CPP on is preprocessed, and GHC's whole output for such a source is a control. Without CPP the text for the parser starts behind the mark, and `dropped_prefix_chirho` says how many bytes that is, so a place in the text can be given as a place in the file.
 - **The written header decides the run.** A `-D` word in an `OPTIONS_GHC` pragma of the header reaches the preprocessor. The same pragma behind `#if 1` comes too late for it, and the macro stays unexpanded.
 - **The flags a source is compiled with are read from the output.** A `LANGUAGE` pragma in the live branch of a `#if` counts and one in the dead branch does not: GHC compiled a module that needs the extension its live branch names, and stopped at an unknown name once the branches were swapped.
 - **No flag is applied twice.** The last reading starts again from the package's flags, not from the written header's.
@@ -102,8 +107,8 @@ flowchart LR
 - **Against GHC.** The script runs `ghc -E` on every source of the three libraries, with the flags Cabal gives GHC for the package (`-hide-all-packages`, one `-package` for each dependency, the cabal file's `cpp-options` and include directories), and requires GHC's printed preprocessor command to be the one this crate follows. Outputs must be equal byte for byte, GHC's file of package macros included. A source GHC's preprocessor refuses must be refused here at the same file and line. What GHC did with each source is kept in one line: preprocessed it, left it alone, or rejected it.
 - **Headers, without GHC.** `headers_decide_as_ghc_did_chirho` reads the header of every embedded source on top of its package's flags and requires GHC's decision for it: the preprocessor ran on exactly those sources, assertions were ignored in exactly those runs, and GHC rejected exactly the sources whose header is faulty here.
 - **Outputs, without GHC.** `embedded_sources_preprocess_as_ghc_did_chirho` makes every source ready through `ready_chirho`, with nothing fed in by hand. A source GHC preprocessed must give an output with the SHA-256 of GHC's; one GHC left alone must come back as it is written; one GHC rejected must be a fault of the source. Host paths in line markers are cut to their file names on both sides first; nothing else is changed. `every_source_was_measured_chirho` fails when a source was left out of the comparison.
-- **Controls.** Four small sources in `reference-chirho/controls-chirho/` show what a source sees, each run as a `ghc-internal` source and as a `base` source: the versions of the packages it can see and no others; the platform, word size and header values; a forced include that holds a declaration and a macro; and the assertion macro. GHC's whole output for each is kept, and the tests compare with it and name the lines that matter.
+- **Controls.** Five small sources in `reference-chirho/controls-chirho/` show what a source sees, each run as a `ghc-internal` source and as a `base` source: the versions of the packages it can see and no others; the platform, word size and header values; a forced include that holds a declaration and a macro; the assertion macro; and a byte order mark in front of the header. GHC's whole output for each is kept. The tests make each control ready as a module is made ready, so its own header decides the run, compare the result with GHC's output and name the lines that matter.
 - **The cabal files.** The modules, hidden modules, reexports and versions the reader finds are compared with what `ghc-pkg` reports for the installed packages. Because the installed `ghc-internal` was built with GMP, that comparison evaluates the file with `bignum-gmp`, and a second test pins how this compiler's choice differs from it.
-- **Fail closed.** One-fault cabal samples must each stop the reader at the faulty line. A missing header, an unknown preprocessor word and each of the three budgets must end a run with the right kind of error. A word of the caller's that the flag table does not hold is refused.
+- **Fail closed.** One-fault cabal samples must each stop the reader at the faulty line. A missing header, an unknown preprocessor word and each of the three budgets must end a run with the right kind of error. A word of the caller's that the flag table does not hold is refused. Every `.hsc` module of the three packages is refused with the `hsc2hs` error, and a name that is no source's is refused, whatever the text says.
 
-Measured with GHC 9.14.1 on 64-bit ARM macOS on 2026-12-04: 552 library sources and 8 control runs. GHC ran its preprocessor on 109 of the 560. For 108 the output here is GHC's byte for byte. Both refuse `GHC/Internal/Bignum/Backend/Check.hs` at line 26, an `#error` in a module that only a build with the flag `bignum-check` compiles. GHC ran no preprocessor on 449, and rejected 2 that name an extension this target does not have (`JavaScriptFFI`). The tests without GHC reproduce every one of the 560 from the kept file.
+Measured with GHC 9.14.1 on 64-bit ARM macOS on 2026-12-04: 552 library sources and 10 control runs. GHC ran its preprocessor on 111 of the 562. For 110 the output here is GHC's byte for byte. Both refuse `GHC/Internal/Bignum/Backend/Check.hs` at line 26, an `#error` in a module that only a build with the flag `bignum-check` compiles. GHC ran no preprocessor on 449, and rejected 2 that name an extension this target does not have (`JavaScriptFFI`). The tests without GHC reproduce every one of the 562 from the kept file.

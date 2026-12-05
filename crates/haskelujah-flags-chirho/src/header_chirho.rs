@@ -12,6 +12,9 @@
 //! GHC sorts characters outside ASCII by their Unicode category. This file knows only
 //! which of them are spaces, so in the few places where another category decides, such a
 //! character ends the reading with an error.
+//!
+//! GHC drops one byte order mark at the very start of a file before anything reads it,
+//! and so does the reading here ([`byte_order_mark_length_chirho`]).
 //! workflow: next-pipeline-chirho/sources-chirho/file-header-chirho
 
 use crate::{FlagErrorChirho, FlagErrorKindChirho, is_supported_extension_chirho};
@@ -24,6 +27,20 @@ pub struct HeaderOptionChirho {
     pub text_chirho: String,
     pub start_chirho: usize,
     pub end_chirho: usize,
+}
+
+/// How many bytes at the start of a source GHC drops before its header reader and its
+/// parser see the text: the length of one byte order mark, or zero. Only a mark at the
+/// very start of a file is one (`skipBOM` in GHC's `compiler/GHC/Data/StringBuffer.hs`);
+/// anywhere else the same character is text. The first character behind the mark is in
+/// line one, column one.
+pub fn byte_order_mark_length_chirho(text_chirho: &str) -> usize {
+    const MARK_CHIRHO: char = '\u{feff}';
+    if text_chirho.starts_with(MARK_CHIRHO) {
+        MARK_CHIRHO.len_utf8()
+    } else {
+        0
+    }
 }
 
 /// The lexer's `$ascsymbol`.
@@ -151,6 +168,9 @@ enum PragmaChirho {
 
 struct ScannerChirho<'a> {
     text_chirho: &'a str,
+    /// Where the reading starts: behind a byte order mark, or at the start of the text.
+    /// GHC's buffer starts there, so for its lexer no character stands before this place.
+    start_chirho: usize,
     at_chirho: usize,
     /// The lexer's `bol` state: it holds at the start of the text and after each line end
     /// between tokens, until something other than blank text is met.
@@ -175,7 +195,8 @@ impl<'a> ScannerChirho<'a> {
 
     /// Alex's `^`: the character before this one is a line end, or there is none.
     fn at_line_start_chirho(&self) -> bool {
-        self.at_chirho == 0 || self.text_chirho.as_bytes()[self.at_chirho - 1] == b'\n'
+        self.at_chirho == self.start_chirho
+            || self.text_chirho.as_bytes()[self.at_chirho - 1] == b'\n'
     }
 
     fn line_rest_chirho(&self) -> &'a str {
@@ -783,13 +804,19 @@ fn language_chirho(
 ///
 /// A pragma after the first token of the module is not part of the header. GHC warns
 /// about one there; this function says nothing.
+///
+/// `text_chirho` is the whole file as it is stored. A byte order mark at its start is
+/// stepped over, and every place given is a byte offset in `text_chirho`, the mark's
+/// bytes counted.
 // workflow: next-pipeline-chirho/sources-chirho/file-header-chirho (reading a header)
 pub fn header_options_chirho(
     text_chirho: &str,
 ) -> Result<Vec<HeaderOptionChirho>, FlagErrorChirho> {
+    let start_chirho = byte_order_mark_length_chirho(text_chirho);
     let mut scanner_chirho = ScannerChirho {
         text_chirho,
-        at_chirho: 0,
+        start_chirho,
+        at_chirho: start_chirho,
         at_bol_chirho: true,
     };
     let mut options_chirho = Vec::new();

@@ -122,8 +122,13 @@ pub struct LimitsChirho {
     pub max_work_chirho: u64,
     /// Bytes of source text entered: the main file, the command line, and every included
     /// file each time it is read.
+    ///
+    /// A file is counted when the run enters it, and by then its reader holds the whole
+    /// text. So this bounds what a run accepts, not what a reader takes from a disk: a
+    /// reader of files that are not in memory already has to bound its own reading.
     pub max_file_bytes_chirho: u64,
-    /// Bytes of output.
+    /// Bytes of output, every marker and the final line end included. A run whose whole
+    /// output is longer ends with the limit error.
     pub max_output_bytes_chirho: u64,
 }
 
@@ -326,7 +331,8 @@ pub fn preprocess_chirho(
     {
         return Err(preprocessor_chirho.error_chirho(fault_chirho));
     }
-    let mut printer_chirho = PrinterChirho::new_chirho(main_name_chirho);
+    let mut printer_chirho =
+        PrinterChirho::new_chirho(main_name_chirho, limits_chirho.max_output_bytes_chirho);
     // clang's own definitions and the command line's print nothing.
     let mut muted_chirho = true;
     loop {
@@ -347,8 +353,16 @@ pub fn preprocess_chirho(
                 }
             }
         }
+        // The printer holds its text to the bound whatever it is asked to write: the
+        // markers above, the token below and the final line end. A run that asked for
+        // more ends here.
+        if printer_chirho.is_over_chirho() {
+            return Err(preprocessor_chirho.output_limit_chirho());
+        }
         if token_chirho.is_chirho(KindChirho::EofChirho) {
-            return Ok(printer_chirho.finish_chirho());
+            return printer_chirho
+                .finish_chirho()
+                .ok_or_else(|| preprocessor_chirho.output_limit_chirho());
         }
         if !muted_chirho {
             printer_chirho.token_chirho(&preprocessor_chirho.buffers_chirho, &token_chirho);
@@ -363,7 +377,7 @@ pub fn preprocess_chirho(
                 ),
             ));
         }
-        if printer_chirho.length_chirho() as u64 > limits_chirho.max_output_bytes_chirho {
+        if printer_chirho.is_over_chirho() {
             return Err(preprocessor_chirho.output_limit_chirho());
         }
     }

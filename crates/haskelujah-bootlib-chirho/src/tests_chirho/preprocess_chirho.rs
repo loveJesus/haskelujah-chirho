@@ -10,7 +10,7 @@ use std::fs;
 use haskelujah_cpp_chirho::{
     CppErrorChirho, CppErrorKindChirho, FileReaderChirho, LimitsChirho, ReadFileChirho,
 };
-use haskelujah_flags_chirho::FlagErrorKindChirho;
+use haskelujah_flags_chirho::{FlagErrorKindChirho, SessionChirho};
 
 use super::{
     CONTROLS_CHIRHO, EXPECTED_CHIRHO, GhcOutcomeChirho, crate_path_chirho, measured_chirho,
@@ -197,13 +197,14 @@ fn every_source_was_measured_chirho() {
     assert_eq!(sources_chirho, measured_chirho);
 }
 
-/// Runs a control as a source of a package the way GHC ran it: started in the controls'
-/// directory, so a file of that directory is found before any embedded one.
-fn control_chirho(
+/// A control as GHC was given it: its package's plan, its text, the preprocessor words of
+/// its `.args` file, and a reader that finds a file of the controls' directory before any
+/// embedded one, because GHC was started in that directory.
+fn with_control_chirho<T>(
     stem_chirho: &str,
     package_chirho: BootPackageChirho,
-    ignore_asserts_chirho: bool,
-) -> Result<String, CppErrorChirho> {
+    run_chirho: impl FnOnce(&BootLibraryChirho, &str, &[&str], &dyn FileReaderChirho) -> T,
+) -> T {
     let library_chirho = plan_chirho(package_chirho);
     let source_chirho = read_chirho(&format!("{CONTROLS_CHIRHO}/{stem_chirho}.hs"));
     // One preprocessor word a line, as the comparison passes them to GHC.
@@ -229,19 +230,78 @@ fn control_chirho(
         }
         embedded_chirho.read_chirho(path_chirho)
     };
-    library_chirho.preprocess_with_chirho(
-        &format!("{stem_chirho}.hs"),
+    run_chirho(
+        &library_chirho,
         &source_chirho,
-        &SourceOptionsChirho {
-            cpp_options_chirho: &words_chirho,
-            ignore_asserts_chirho,
-        },
+        &words_chirho,
         &reader_chirho,
+    )
+}
+
+/// Runs a control through the preprocessor entry, with the assertion setting said by
+/// hand.
+fn control_chirho(
+    stem_chirho: &str,
+    package_chirho: BootPackageChirho,
+    ignore_asserts_chirho: bool,
+) -> Result<String, CppErrorChirho> {
+    with_control_chirho(
+        stem_chirho,
+        package_chirho,
+        |library_chirho, source_chirho, words_chirho, reader_chirho| {
+            library_chirho.preprocess_with_chirho(
+                &format!("{stem_chirho}.hs"),
+                source_chirho,
+                &SourceOptionsChirho {
+                    cpp_options_chirho: words_chirho,
+                    ignore_asserts_chirho,
+                },
+                reader_chirho,
+            )
+        },
+    )
+}
+
+/// Makes a control ready as a module of the package is made ready: its preprocessor
+/// words go in front of the package's flags as `-optP` words, which is how GHC was given
+/// them. Gives whether the preprocessor ran, and the text for the parser.
+fn ready_control_chirho(
+    stem_chirho: &str,
+    package_chirho: BootPackageChirho,
+) -> Result<(bool, String), SourceErrorChirho> {
+    with_control_chirho(
+        stem_chirho,
+        package_chirho,
+        |library_chirho, source_chirho, words_chirho, reader_chirho| {
+            let given_chirho: Vec<String> = words_chirho
+                .iter()
+                .map(|word_chirho| format!("-optP{word_chirho}"))
+                .collect();
+            let given_chirho: Vec<&str> = given_chirho.iter().map(String::as_str).collect();
+            let session_chirho: SessionChirho = library_chirho
+                .session_chirho(&given_chirho)
+                .expect("the words of a control and the package's flags");
+            library_chirho
+                .ready_with_chirho(
+                    &format!("{stem_chirho}.hs"),
+                    source_chirho,
+                    &session_chirho,
+                    reader_chirho,
+                )
+                .map(|ready_chirho| {
+                    (
+                        ready_chirho.preprocessed_chirho,
+                        ready_chirho.text_chirho.into_owned(),
+                    )
+                })
+        },
     )
 }
 
 /// The controls come out as GHC's own outputs, which are kept as text. Each control was
 /// run as a source of ghc-internal and as a source of base, and nothing else is kept.
+/// A control is made ready as a module is: its own header says that the preprocessor
+/// runs and whether assertions are ignored.
 #[test]
 fn controls_preprocess_as_ghc_did_chirho() {
     let mut compared_chirho = BTreeSet::new();
@@ -264,12 +324,10 @@ fn controls_preprocess_as_ghc_did_chirho() {
             GhcOutcomeChirho::EqualChirho(sha256_chirho(expected_chirho.as_bytes())),
             "{name_chirho}"
         );
-        let output_chirho = control_chirho(
-            stem_chirho,
-            package_chirho,
-            measured_chirho.ignore_asserts_chirho,
-        )
-        .unwrap_or_else(|error_chirho| panic!("{name_chirho}: {error_chirho}"));
+        let (preprocessed_chirho, output_chirho) =
+            ready_control_chirho(stem_chirho, package_chirho)
+                .unwrap_or_else(|error_chirho| panic!("{name_chirho}: {error_chirho}"));
+        assert!(preprocessed_chirho, "{name_chirho}");
         assert_eq!(
             portable_chirho(&output_chirho),
             expected_chirho,
@@ -378,6 +436,20 @@ fn controls_show_what_a_source_sees_chirho() {
         "AssertsIgnoredChirho.base",
     ] {
         shown_chirho(name_chirho, &["assertsChirho = \"ignored\""], &[]);
+    }
+    // The control starts with a byte order mark, and GHC's output has none.
+    assert!(
+        read_chirho(&format!("{CONTROLS_CHIRHO}/ByteOrderMarkChirho.hs")).starts_with('\u{feff}')
+    );
+    for name_chirho in [
+        "ByteOrderMarkChirho.ghc-internal",
+        "ByteOrderMarkChirho.base",
+    ] {
+        shown_chirho(
+            name_chirho,
+            &["module ByteOrderMarkChirho where", "markedChirho = 3"],
+            &["\u{feff}", "MARKED"],
+        );
     }
 }
 

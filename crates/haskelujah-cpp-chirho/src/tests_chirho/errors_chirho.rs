@@ -9,6 +9,7 @@
 //! clang takes it: a gap, which must never be reported as a wrong source.
 //! workflow: next-pipeline-chirho/sources-chirho/preprocessor-chirho
 
+use crate::printer_chirho::BoundedTextChirho;
 use crate::{
     COMMAND_LINE_NAME_CHIRHO, ConfigChirho, CppErrorChirho, CppErrorKindChirho, IncludedFileChirho,
     LimitsChirho, MacroOptionChirho, PREDEFINES_NAME_CHIRHO, preprocess_chirho,
@@ -441,6 +442,109 @@ fn budgets_end_a_run_chirho() {
     )
     .expect("a small source stays inside small bounds");
     assert!(fine_chirho.contains("\nok ok\n"), "{fine_chirho:?}");
+}
+
+/// The text a run writes never holds more than its bound: a write that would pass it is
+/// left out whole, and so is every write after it, however small. Every byte the printer
+/// writes goes through this text.
+#[test]
+fn the_output_never_holds_more_than_its_bound_chirho() {
+    let mut text_chirho = BoundedTextChirho::new_chirho(5);
+    text_chirho.push_str_chirho("abc");
+    text_chirho.push_chirho('d');
+    text_chirho.push_str_chirho("");
+    assert_eq!(
+        (text_chirho.text_chirho(), text_chirho.is_over_chirho()),
+        ("abcd", false)
+    );
+    text_chirho.push_str_chirho("ef");
+    assert_eq!(
+        (text_chirho.text_chirho(), text_chirho.is_over_chirho()),
+        ("abcd", true)
+    );
+    // What is held stays the start of the output: nothing follows text that was left out.
+    text_chirho.push_chirho('g');
+    assert_eq!(text_chirho.text_chirho(), "abcd");
+
+    // A character of several bytes fits whole, to the last byte of the bound, or not at
+    // all.
+    let mut exact_chirho = BoundedTextChirho::new_chirho(5);
+    exact_chirho.push_str_chirho("abc");
+    exact_chirho.push_chirho('\u{e9}');
+    assert_eq!(
+        (exact_chirho.text_chirho(), exact_chirho.is_over_chirho()),
+        ("abc\u{e9}", false)
+    );
+    let mut wide_chirho = BoundedTextChirho::new_chirho(5);
+    wide_chirho.push_str_chirho("abcd");
+    wide_chirho.push_chirho('\u{e9}');
+    assert_eq!(
+        (wide_chirho.text_chirho(), wide_chirho.is_over_chirho()),
+        ("abcd", true)
+    );
+
+    let mut none_chirho = BoundedTextChirho::new_chirho(0);
+    none_chirho.push_str_chirho("");
+    assert!(!none_chirho.is_over_chirho());
+    none_chirho.push_chirho('x');
+    assert_eq!(
+        (none_chirho.text_chirho(), none_chirho.is_over_chirho()),
+        ("", true)
+    );
+
+    let mut unbounded_chirho = BoundedTextChirho::new_chirho(u64::MAX);
+    unbounded_chirho.push_str_chirho("abc");
+    assert_eq!(
+        (
+            unbounded_chirho.text_chirho(),
+            unbounded_chirho.is_over_chirho()
+        ),
+        ("abc", false)
+    );
+}
+
+/// The bound on output holds for everything a run writes: the markers of a main file
+/// with no text and the final line end count like any other byte, so a run fits exactly
+/// when its whole output does.
+#[test]
+fn the_output_bound_counts_every_byte_chirho() {
+    let roomy_chirho = LimitsChirho::DEFAULT_CHIRHO;
+    let headers_chirho = [("inner.h", "inner\n"), ("empty.h", "")];
+    for source_chirho in [
+        "",
+        "one line\n",
+        "no line end",
+        "#define TWICE(x) x x\nTWICE(a)\n#include \"inner.h\"\nlast\n",
+        // Nothing but markers: no token stands between these files.
+        "#include \"empty.h\"\n#include \"empty.h\"\n#include \"empty.h\"\n",
+    ] {
+        let whole_chirho = run_limited_chirho(source_chirho, &headers_chirho, roomy_chirho)
+            .unwrap_or_else(|error_chirho| panic!("{source_chirho:?}: {error_chirho}"));
+        let bounded_chirho = |bytes_chirho: usize| {
+            run_limited_chirho(
+                source_chirho,
+                &headers_chirho,
+                LimitsChirho {
+                    max_output_bytes_chirho: bytes_chirho as u64,
+                    ..roomy_chirho
+                },
+            )
+        };
+        assert_eq!(
+            bounded_chirho(whole_chirho.len()).as_deref(),
+            Ok(whole_chirho.as_str()),
+            "{source_chirho:?}"
+        );
+        for short_chirho in [whole_chirho.len() - 1, 0] {
+            let error_chirho = bounded_chirho(short_chirho)
+                .expect_err("an output longer than the bound is refused");
+            assert_eq!(
+                error_chirho.kind_chirho,
+                CppErrorKindChirho::LimitChirho,
+                "{source_chirho:?} within {short_chirho} bytes: {error_chirho}"
+            );
+        }
+    }
 }
 
 /// The `-D` and `-U` words and the forced includes of one command line.

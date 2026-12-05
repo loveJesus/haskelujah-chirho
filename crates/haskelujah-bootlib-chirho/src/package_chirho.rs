@@ -166,6 +166,25 @@ pub enum SourceKindChirho {
     BootChirho,
 }
 
+impl SourceKindChirho {
+    /// How the name of a file of this kind ends.
+    pub const fn ending_chirho(self) -> &'static str {
+        match self {
+            Self::HaskellChirho => ".hs",
+            Self::HscChirho => ".hsc",
+            Self::BootChirho => ".hs-boot",
+        }
+    }
+
+    /// The kind of the file a path names. The end of the name says it, which is how GHC
+    /// and Cabal tell sources apart. `None` for every other name.
+    pub fn of_path_chirho(path_chirho: &str) -> Option<Self> {
+        [Self::HaskellChirho, Self::HscChirho, Self::BootChirho]
+            .into_iter()
+            .find(|kind_chirho| path_chirho.ends_with(kind_chirho.ending_chirho()))
+    }
+}
+
 /// The embedded source of a module.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ModuleSourceChirho {
@@ -261,23 +280,24 @@ impl BootLibraryChirho {
             .map(String::as_str)
     }
 
-    /// The first embedded file that one of the source directories has for the module under
-    /// one of the endings, searched as Cabal searches: directory by directory.
+    /// The first embedded file that one of the source directories has for the module as
+    /// one of the kinds, searched as Cabal searches: directory by directory.
     fn find_chirho(
         &self,
         module_chirho: &str,
-        endings_chirho: &[(&str, SourceKindChirho)],
+        kinds_chirho: &[SourceKindChirho],
     ) -> Option<ModuleSourceChirho> {
         let file_chirho = module_chirho.replace('.', "/");
         self.library_chirho
             .hs_source_dirs_chirho
             .iter()
             .flat_map(|directory_chirho| {
-                endings_chirho
+                kinds_chirho
                     .iter()
-                    .map(move |ending_chirho| (directory_chirho, ending_chirho))
+                    .map(move |kind_chirho| (directory_chirho, kind_chirho))
             })
-            .find_map(|(directory_chirho, (ending_chirho, kind_chirho))| {
+            .find_map(|(directory_chirho, kind_chirho)| {
+                let ending_chirho = kind_chirho.ending_chirho();
                 let path_chirho = if directory_chirho == "." {
                     format!("{file_chirho}{ending_chirho}")
                 } else {
@@ -297,19 +317,19 @@ impl BootLibraryChirho {
 
     /// The source of a module of this package: its `.hs` file, or else its `.hsc` file.
     /// There is none for a module the build writes itself.
+    ///
+    /// A `.hsc` file is given so that its module is counted. It is not Haskell yet, and
+    /// [`Self::ready_chirho`] refuses it until `hsc2hs` is part of this compiler.
     pub fn module_source_chirho(&self, module_chirho: &str) -> Option<ModuleSourceChirho> {
         self.find_chirho(
             module_chirho,
-            &[
-                (".hs", SourceKindChirho::HaskellChirho),
-                (".hsc", SourceKindChirho::HscChirho),
-            ],
+            &[SourceKindChirho::HaskellChirho, SourceKindChirho::HscChirho],
         )
     }
 
     /// The `.hs-boot` file of a module, when it has one.
     pub fn boot_source_chirho(&self, module_chirho: &str) -> Option<ModuleSourceChirho> {
-        self.find_chirho(module_chirho, &[(".hs-boot", SourceKindChirho::BootChirho)])
+        self.find_chirho(module_chirho, &[SourceKindChirho::BootChirho])
     }
 
     /// Reads the embedded files as a preprocessor run of this package names them.
@@ -322,6 +342,10 @@ impl BootLibraryChirho {
     /// Preprocesses a source of this package as GHC 9.14.1 does when the source turns the
     /// CPP extension on, with every header read from the embedded files. `main_name_chirho`
     /// is the source's path in the package, as in [`ModuleSourceChirho::path_chirho`].
+    ///
+    /// This is the preprocessor run and nothing before it: it does not ask what kind of
+    /// file the text is from, or what its header says. [`Self::ready_chirho`] does both,
+    /// and is the entry for a module's source.
     pub fn preprocess_chirho(
         &self,
         main_name_chirho: &str,

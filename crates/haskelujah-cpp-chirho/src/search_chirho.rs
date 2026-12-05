@@ -38,6 +38,12 @@ where
 /// the directory clang would have been started in. A file's identity is its canonical
 /// path, so links and `./` detours to one file are one file. A file that is missing,
 /// unreadable or not UTF-8 is not found.
+///
+/// This reader is for the comparison tools, which read sources of this repository. It
+/// reads a file whole, however long it is, before a run can count it against
+/// [`crate::LimitsChirho`]: a compiler that reads sources it was merely given needs a
+/// reader that bounds its own reading and tells a file it will not read from one that
+/// is missing.
 #[derive(Clone, Debug)]
 pub struct DiskReaderChirho {
     pub root_chirho: PathBuf,

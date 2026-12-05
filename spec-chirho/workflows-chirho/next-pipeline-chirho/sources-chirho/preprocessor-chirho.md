@@ -55,7 +55,7 @@ flowchart TD
 
 A forced include can hold Haskell text as well as macros, and that text is part of the program, so nothing of the output is dropped. `ghc -E` writes one `{-# LINE 1 "file" #-}` line of its own in front of it.
 
-Every token read, every byte of a file read and every byte written is counted against `LimitsChirho`, the text of clang's own definitions and tokens in skipped branches included. `examples/preprocess_chirho.rs` is the GHC layer from a command line.
+Every token read, every byte of a file read and every byte written is counted against `LimitsChirho`, the text of clang's own definitions and tokens in skipped branches included. The bound on output holds for the whole output: it is looked at after every marker and every token, and once more with the final line end, so a run fits exactly when its whole output does, a main file with no text included. The bound on file bytes is a bound on the text a run accepts. A reader hands a file over whole before the run can count it, so a reader of files that are not in memory already has to bound its own reading; `DiskReaderChirho` does not, and serves the comparison tools only. `examples/preprocess_chirho.rs` is the GHC layer from a command line.
 
 ## How a run ends
 
@@ -95,6 +95,6 @@ flowchart LR
 
 - **Fixtures.** 32 inputs in seven directories. `regenerate_chirho.py --check` shows whether another clang prints the same as the committed expectations, which Apple clang 21.0.0 (clang-2100.3.34.2) wrote. The `command-line-chirho` fixtures are run with no word from GHC at all: they show what a direct caller of `preprocess_chirho` sees, clang's own `__ASSEMBLER__` among it.
 - **GHC's own inputs.** The words and the package macro text are compared with what GHC 9.14.1 printed and kept on 64-bit ARM macOS, the place of the assertion word included.
-- **GHC on its own libraries.** The boot library crate compares whole outputs with `ghc -E` for every source of `ghc-internal`, `ghc-prim` and `base` that uses CPP, through the same GHC layer. On 2026-12-04 that was 109 runs: 108 equal byte for byte, and one refused by both at the same line. See `boot-libraries-chirho.md`.
+- **GHC on its own libraries.** The boot library crate compares whole outputs with `ghc -E` for every source of `ghc-internal`, `ghc-prim` and `base` that uses CPP, through the same GHC layer. On 2026-12-04 that was 111 runs, the control sources among them: 110 equal byte for byte, and one refused by both at the same line. See `boot-libraries-chirho.md`.
 
 Not measured: other platforms, other clang versions, and `.hsc` files, which go through `hsc2hs` first.

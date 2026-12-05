@@ -11,8 +11,8 @@ use std::fs;
 use std::path::PathBuf;
 
 use crate::{
-    FlagErrorChirho, FlagErrorKindChirho, SessionChirho, header_options_chirho,
-    is_supported_extension_chirho, supported_extensions_chirho,
+    FlagErrorChirho, FlagErrorKindChirho, SessionChirho, byte_order_mark_length_chirho,
+    header_options_chirho, is_supported_extension_chirho, supported_extensions_chirho,
 };
 
 const CASES_CHIRHO: &str = "reference-chirho/header-cases-chirho";
@@ -102,6 +102,85 @@ fn headers_are_read_as_ghc_read_them_chirho() {
         answered_chirho.len() >= 50,
         "{} cases",
         answered_chirho.len()
+    );
+}
+
+/// GHC drops one byte order mark at the very start of a file and no other: the header
+/// behind it is read from the first character on, every place stays a place in the file
+/// as it is stored, and the same character anywhere else is text that ends the header.
+/// GHC's own answers for such files are the cases under `marks-chirho/`.
+#[test]
+fn one_leading_byte_order_mark_is_dropped_chirho() {
+    const MARK_CHIRHO: &str = "\u{feff}";
+    for (text_chirho, length_chirho) in [
+        ("", 0),
+        ("module M where\n", 0),
+        ("\n\u{feff}", 0),
+        (" \u{feff}", 0),
+        (MARK_CHIRHO, 3),
+        ("\u{feff}\u{feff}module M where\n", 3),
+    ] {
+        assert_eq!(
+            byte_order_mark_length_chirho(text_chirho),
+            length_chirho,
+            "{text_chirho:?}"
+        );
+    }
+
+    // No editor or checkout has taken the marks out of the measured cases.
+    let marked_chirho = names_in_chirho(&format!("{CASES_CHIRHO}/marks-chirho"));
+    assert!(marked_chirho.len() >= 10, "{} cases", marked_chirho.len());
+    for case_chirho in marked_chirho {
+        let text_chirho = fs::read_to_string(
+            crate_path_chirho(CASES_CHIRHO)
+                .join("marks-chirho")
+                .join(&case_chirho),
+        )
+        .unwrap_or_else(|error_chirho| panic!("{case_chirho}: {error_chirho}"));
+        assert!(
+            text_chirho.contains(MARK_CHIRHO),
+            "{case_chirho} has no mark"
+        );
+    }
+
+    let places_chirho = |text_chirho: &str| -> Vec<String> {
+        header_options_chirho(text_chirho)
+            .expect("a header")
+            .iter()
+            .map(|option_chirho| {
+                text_chirho[option_chirho.start_chirho..option_chirho.end_chirho].to_owned()
+            })
+            .collect()
+    };
+    // A line marker and a script's first line are read at the start of a line, and the
+    // place behind the mark is one.
+    assert_eq!(
+        places_chirho("\u{feff}{-# LANGUAGE CPP #-}\n{-# OPTIONS_GHC -optP-DX #-}\n"),
+        ["CPP", "-optP-DX"]
+    );
+    assert_eq!(
+        places_chirho("\u{feff}# 1 \"elsewhere.hs\"\n{-# LANGUAGE CPP #-}\n"),
+        ["CPP"]
+    );
+    assert_eq!(
+        places_chirho("\u{feff}#!/usr/bin/env runghc\n{-# LANGUAGE CPP #-}\n"),
+        ["CPP"]
+    );
+    // A second mark, and a mark anywhere later, end the header where they stand.
+    assert!(places_chirho("\u{feff}\u{feff}{-# LANGUAGE CPP #-}\n").is_empty());
+    assert_eq!(
+        places_chirho("{-# LANGUAGE MagicHash #-}\u{feff}\n{-# LANGUAGE CPP #-}\n"),
+        ["MagicHash"]
+    );
+
+    // A fault behind the mark is placed in the file as it is stored.
+    let faulty_chirho = "\u{feff}{-# LANGUAGE NoSuchLanguageAtAll #-}\n";
+    let error_chirho = header_session_chirho(faulty_chirho).expect_err("an unknown extension");
+    assert_eq!(error_chirho.kind_chirho, FlagErrorKindChirho::SourceChirho);
+    let (start_chirho, end_chirho) = error_chirho.span_chirho.expect("a place in the source");
+    assert_eq!(
+        &faulty_chirho[start_chirho..end_chirho],
+        "NoSuchLanguageAtAll"
     );
 }
 

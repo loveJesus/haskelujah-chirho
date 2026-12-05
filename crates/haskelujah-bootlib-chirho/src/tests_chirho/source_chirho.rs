@@ -11,7 +11,7 @@ use haskelujah_flags_chirho::{FlagErrorKindChirho, SessionChirho};
 
 use super::{CONTROLS_CHIRHO, GhcOutcomeChirho, measured_chirho, plan_chirho, read_chirho};
 use crate::source_chirho::with_header_chirho;
-use crate::{BootPackageChirho, SourceErrorChirho, embedded_below_chirho};
+use crate::{BootPackageChirho, SourceErrorChirho, SourceKindChirho, embedded_below_chirho};
 
 /// The name a made-up source of a package is compiled under.
 const SAMPLE_CHIRHO: &str = "src/SampleChirho.hs";
@@ -281,6 +281,163 @@ fn the_written_header_decides_the_run_chirho() {
         ),
         "{error_chirho}"
     );
+}
+
+/// GHC drops one byte order mark at the very start of a file before its header reader,
+/// its preprocessor and its parser see the text. GHC 9.14.1 ran the preprocessor on a
+/// source whose `LANGUAGE CPP` stands behind a mark, and stopped at an unknown extension
+/// there. The control `ByteOrderMarkChirho` holds its whole output for such a source.
+#[test]
+fn a_byte_order_mark_is_dropped_first_chirho() {
+    let library_chirho = plan_chirho(BootPackageChirho::BaseChirho);
+    let session_chirho = SessionChirho::default();
+
+    // With the preprocessor, which drops the mark as clang does.
+    let marked_chirho = "\u{feff}{-# LANGUAGE CPP #-}\nmodule SampleChirho where\n\
+                         #define MARKED 3\nmarkedChirho = MARKED\n";
+    let ready_chirho = library_chirho
+        .ready_chirho(SAMPLE_CHIRHO, marked_chirho, &session_chirho)
+        .expect("a header behind a mark");
+    assert!(ready_chirho.preprocessed_chirho);
+    assert!(ready_chirho.text_chirho.contains("\nmarkedChirho = 3\n"));
+    assert!(!ready_chirho.text_chirho.contains('\u{feff}'));
+    assert_eq!(ready_chirho.dropped_prefix_chirho, 0);
+
+    // Without it, the parser is given the text behind the mark, and is told how far in
+    // the file that text starts.
+    let plain_chirho = "\u{feff}{-# LANGUAGE MagicHash #-}\nmodule SampleChirho where\n";
+    let ready_chirho = library_chirho
+        .ready_chirho(SAMPLE_CHIRHO, plain_chirho, &session_chirho)
+        .expect("a source behind a mark");
+    assert!(!ready_chirho.preprocessed_chirho);
+    assert_eq!(
+        ready_chirho.session_chirho.extension_words_chirho,
+        ["MagicHash"]
+    );
+    assert_eq!(ready_chirho.dropped_prefix_chirho, '\u{feff}'.len_utf8());
+    assert_eq!(
+        ready_chirho.text_chirho,
+        &plain_chirho[ready_chirho.dropped_prefix_chirho..]
+    );
+    assert!(
+        ready_chirho
+            .text_chirho
+            .starts_with("{-# LANGUAGE MagicHash")
+    );
+
+    // A fault behind the mark is found, at its place in the file as it is stored.
+    let faulty_chirho = "\u{feff}{-# LANGUAGE NoSuchLanguageAtAll #-}\n";
+    let error_chirho = library_chirho
+        .ready_chirho(SAMPLE_CHIRHO, faulty_chirho, &session_chirho)
+        .expect_err("an unknown extension behind a mark");
+    let SourceErrorChirho::FlagsChirho(flag_chirho) = &error_chirho else {
+        panic!("{error_chirho}");
+    };
+    assert_eq!(flag_chirho.kind_chirho, FlagErrorKindChirho::SourceChirho);
+    let (start_chirho, end_chirho) = flag_chirho.span_chirho.expect("a place in the source");
+    assert_eq!(
+        &faulty_chirho[start_chirho..end_chirho],
+        "NoSuchLanguageAtAll"
+    );
+
+    // A source without a mark is given as it is.
+    let unmarked_chirho = "module SampleChirho where\n";
+    let ready_chirho = library_chirho
+        .ready_chirho(SAMPLE_CHIRHO, unmarked_chirho, &session_chirho)
+        .expect("a source without a mark");
+    assert_eq!(
+        (
+            ready_chirho.dropped_prefix_chirho,
+            &*ready_chirho.text_chirho
+        ),
+        (0, unmarked_chirho)
+    );
+}
+
+/// A `.hsc` file is not Haskell yet: `hsc2hs` writes the Haskell. Until that step exists
+/// here, the entry refuses such a source by its name, before its header or a line of it
+/// is read, and says which step is missing. The module stays in the package's list.
+#[test]
+fn hsc_sources_wait_for_hsc2hs_chirho() {
+    let mut waiting_chirho = Vec::new();
+    for package_chirho in BootPackageChirho::ALL_CHIRHO {
+        let library_chirho = plan_chirho(package_chirho);
+        let session_chirho = library_chirho
+            .session_chirho(&[])
+            .expect("the package's own flags");
+        for module_chirho in library_chirho.modules_chirho() {
+            let Some(source_chirho) = library_chirho.module_source_chirho(module_chirho) else {
+                continue;
+            };
+            assert_eq!(
+                SourceKindChirho::of_path_chirho(&source_chirho.path_chirho),
+                Some(source_chirho.kind_chirho),
+                "{module_chirho}"
+            );
+            if source_chirho.kind_chirho != SourceKindChirho::HscChirho {
+                continue;
+            }
+            assert_eq!(
+                library_chirho
+                    .ready_chirho(
+                        &source_chirho.path_chirho,
+                        source_chirho.text_chirho,
+                        &session_chirho
+                    )
+                    .map(|_| ()),
+                Err(SourceErrorChirho::NeedsHsc2hsChirho),
+                "{module_chirho}"
+            );
+            waiting_chirho.push(module_chirho.to_owned());
+        }
+    }
+    // One whose `.hsc` file has a `LANGUAGE CPP` header of its own, and one whose header
+    // GHC's reader faults.
+    for module_chirho in ["GHC.Internal.Clock", "System.CPUTime.Posix.ClockGetTime"] {
+        assert!(
+            waiting_chirho
+                .iter()
+                .any(|waiting_chirho| waiting_chirho == module_chirho),
+            "{module_chirho} is not among {waiting_chirho:?}"
+        );
+    }
+
+    // The name decides, whatever the text is: nothing of a refused file is read.
+    let library_chirho = plan_chirho(BootPackageChirho::BaseChirho);
+    let session_chirho = SessionChirho::default();
+    let unread_chirho = "{-# LANGUAGE NoSuchLanguageAtAll #-}\n#error not read\n";
+    let refused_chirho = |name_chirho: &str| {
+        library_chirho
+            .ready_chirho(name_chirho, unread_chirho, &session_chirho)
+            .expect_err("a source that is not read")
+    };
+    assert_eq!(
+        refused_chirho("src/SampleChirho.hsc"),
+        SourceErrorChirho::NeedsHsc2hsChirho
+    );
+    for name_chirho in [
+        "src/SampleChirho.lhs",
+        "src/SampleChirho.hsig",
+        "src/SampleChirho",
+        "SampleChirho.h",
+    ] {
+        assert_eq!(
+            refused_chirho(name_chirho),
+            SourceErrorChirho::UnsupportedKindChirho,
+            "{name_chirho}"
+        );
+    }
+    // The same text under a name that is read is faulted by its header, and a boot file
+    // is read like any other source.
+    for name_chirho in [SAMPLE_CHIRHO, "src/SampleChirho.hs-boot"] {
+        assert!(
+            matches!(
+                refused_chirho(name_chirho),
+                SourceErrorChirho::FlagsChirho(_)
+            ),
+            "{name_chirho}"
+        );
+    }
 }
 
 /// A package's flags are its cabal file's, after the ones the caller passes first.

@@ -22,7 +22,7 @@ them to its flag parser, each with the bytes of the source it was read from.
 
 ```mermaid
 flowchart TD
-    start[start of the text] --> bol
+    start["start of the text,<br/>behind one byte order mark"] --> bol
     bol["start of a line (bol_chirho)<br/>blank lines, # 12 &quot;file&quot; markers,<br/>#pragma lines, #! lines"] --> token
     token["next token (token_chirho)<br/>blank text and comments are skipped"] --> kind{what is it}
     kind -->|"LANGUAGE"| language["names separated by commas<br/>each must be a name GHC supports"]
@@ -40,6 +40,13 @@ flowchart TD
 
 What the header is, in GHC's terms:
 
+- One byte order mark at the very start of a file is dropped before anything reads the
+  file (`skipBOM` in `compiler/GHC/Data/StringBuffer.hs`). The place behind it is the
+  start of a line, so a line marker or a script's `#!` line can stand there. Every place
+  this crate gives still counts the mark's bytes: it is a place in the file as it is
+  stored. `byte_order_mark_length_chirho` gives the mark's length to a caller that hands
+  the text on to a parser. The same character anywhere else is text the lexer cannot
+  read.
 - The header ends, without a word of complaint, at the first token that is neither a
   comment nor one of the four pragmas. A pragma after that point is not part of the
   header. Text the lexer cannot read ends the header the same way, because the parser
@@ -106,23 +113,26 @@ such a path.
 
 ```mermaid
 flowchart LR
-    cases["reference-chirho/header-cases-chirho/<br/>52 small sources"] --> script["header_cases_chirho.py<br/>runs ghc -E on each"]
+    cases["reference-chirho/header-cases-chirho/<br/>66 small sources"] --> script["header_cases_chirho.py<br/>runs ghc -E on each"]
     script --> answers["ghc-header-cases-9.14.1-chirho.txt<br/>cpp, plain or error"]
     answers --> test["cargo test -p haskelujah-flags"]
     cases --> test
     libs["every .hs and .hs-boot of<br/>ghc-internal, ghc-prim, base"] --> oracle["cargo test -p haskelujah-bootlib<br/>the header decides as GHC did"]
 ```
 
-- GHC 9.14.1 was asked how it reads each of 52 header cases: it ran the preprocessor on
-  27, ran none on 17 and stopped with an error on 8. `header_cases_chirho.py` writes that
+- GHC 9.14.1 was asked how it reads each of 66 header cases: it ran the preprocessor on
+  34, ran none on 23 and stopped with an error on 9. Fourteen of them have a byte order
+  mark: at the start, twice at the start, and in later places. `header_cases_chirho.py` writes that
   answer to a kept file, and fails without `--write` when GHC says something else now.
   The Rust test needs no GHC: it requires the reader to agree with the kept file for
   every case, and every case on disk to have an answer.
 - The flag orderings in the Rust tests are the ones GHC 9.14.1 was run with: which
   optimisation flags leave assertions ignored, the order of preprocessor words, and
   which command lines it stops at.
-- The list of extension names is the output of `ghc --supported-extensions`, kept
-  unchanged so that `diff` against a newer GHC shows what moved.
+- The list of extension names is the output of `ghc --supported-extensions` on 64-bit
+  ARM macOS, kept unchanged so that `diff` against a newer GHC shows what moved. GHC
+  makes the list for its target: the JavaScript and WebAssembly targets have
+  `JavaScriptFFI` in addition, and AIX lacks `TemplateHaskell` and `QuasiQuotes`.
 - The boot library crate reads the header of every embedded source and requires the
-  decision GHC made for it: 552 sources and 8 control runs on 2026-12-04. See
+  decision GHC made for it: 552 sources and 10 control runs on 2026-12-04. See
   `boot-libraries-chirho.md`.

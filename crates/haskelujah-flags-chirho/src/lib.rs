@@ -24,12 +24,16 @@ mod tests_chirho;
 
 use std::fmt;
 
-pub use crate::header_chirho::{HeaderOptionChirho, header_options_chirho};
+pub use crate::header_chirho::{
+    HeaderOptionChirho, byte_order_mark_length_chirho, header_options_chirho,
+};
 pub use crate::session_chirho::SessionChirho;
 
-/// What `ghc --supported-extensions` prints for GHC 9.14.1: every name GHC takes in a
-/// `LANGUAGE` pragma and after `-X`, one a line. The list is the same for every target
-/// but AIX.
+/// What `ghc --supported-extensions` prints for GHC 9.14.1 on 64-bit ARM macOS: every
+/// name GHC takes in a `LANGUAGE` pragma and after `-X`, one a line. GHC's
+/// `supportedExtensions` makes the list for the target: the JavaScript and WebAssembly
+/// targets have `JavaScriptFFI` in addition, and AIX lacks `TemplateHaskell` and
+/// `QuasiQuotes`. Every other target has this list.
 const SUPPORTED_EXTENSIONS_CHIRHO: &str =
     include_str!("../reference-chirho/supported-extensions-9.14.1-chirho.txt");
 

@@ -31,8 +31,54 @@ pub(crate) enum FileChangeChirho {
     },
 }
 
+/// The text a run writes, which never holds more than the caller's bound. A write that
+/// would pass the bound is left out whole, and so is every write after it: what is held
+/// stays the start of clang's output, and the run ends with the limit error.
+pub(crate) struct BoundedTextChirho {
+    text_chirho: String,
+    /// The most bytes the text may hold. The text is never longer.
+    limit_chirho: usize,
+    /// Whether a write was left out.
+    over_chirho: bool,
+}
+
+impl BoundedTextChirho {
+    pub(crate) fn new_chirho(max_bytes_chirho: u64) -> Self {
+        Self {
+            text_chirho: String::new(),
+            // A bound past what this machine can address is one no text reaches.
+            limit_chirho: usize::try_from(max_bytes_chirho).unwrap_or(usize::MAX),
+            over_chirho: false,
+        }
+    }
+
+    pub(crate) fn push_str_chirho(&mut self, text_chirho: &str) {
+        if self.over_chirho || text_chirho.len() > self.limit_chirho - self.text_chirho.len() {
+            self.over_chirho = true;
+        } else {
+            self.text_chirho.push_str(text_chirho);
+        }
+    }
+
+    pub(crate) fn push_chirho(&mut self, character_chirho: char) {
+        self.push_str_chirho(character_chirho.encode_utf8(&mut [0; 4]));
+    }
+
+    /// What is held, for the tests of the bound.
+    #[cfg(test)]
+    pub(crate) fn text_chirho(&self) -> &str {
+        &self.text_chirho
+    }
+
+    /// Whether a write was left out because the text would have passed its bound.
+    pub(crate) fn is_over_chirho(&self) -> bool {
+        self.over_chirho
+    }
+}
+
 pub(crate) struct PrinterChirho {
-    output_chirho: String,
+    /// Every byte of output goes through this, so none is written past the bound.
+    output_chirho: BoundedTextChirho,
     current_line_chirho: u32,
     /// The presumed file name, already written as the inside of a string literal.
     current_file_chirho: String,
@@ -44,10 +90,11 @@ pub(crate) struct PrinterChirho {
 }
 
 impl PrinterChirho {
-    /// Starts the output of a main file with its first line marker.
-    pub(crate) fn new_chirho(main_name_chirho: &str) -> Self {
+    /// Starts the output of a main file with its first line marker. The output is held
+    /// to `max_bytes_chirho` bytes.
+    pub(crate) fn new_chirho(main_name_chirho: &str, max_bytes_chirho: u64) -> Self {
         let mut printer_chirho = Self {
-            output_chirho: String::new(),
+            output_chirho: BoundedTextChirho::new_chirho(max_bytes_chirho),
             current_line_chirho: 1,
             current_file_chirho: stringify_chirho(main_name_chirho),
             emitted_tokens_chirho: false,
@@ -65,7 +112,7 @@ impl PrinterChirho {
     /// definitions into `<command line>`; and back. The list of forced includes follows as
     /// line 1 of `<built-in>` again.
     pub(crate) fn predefines_done_chirho(&mut self, builtin_lines_chirho: u32) {
-        self.output_chirho.push_str(&format!(
+        self.output_chirho.push_str_chirho(&format!(
             "# 1 \"<built-in>\" 1\n# 1 \"<built-in>\" 3\n# {} \"<built-in>\" 3\n# 1 \"<command line>\" 1\n# 1 \"<built-in>\" 2\n",
             builtin_lines_chirho + 1
         ));
@@ -73,15 +120,15 @@ impl PrinterChirho {
         self.current_line_chirho = 1;
     }
 
-    /// Bytes written so far.
-    pub(crate) fn length_chirho(&self) -> usize {
-        self.output_chirho.len()
+    /// Whether the output would have passed its bound: the run is over.
+    pub(crate) fn is_over_chirho(&self) -> bool {
+        self.output_chirho.is_over_chirho()
     }
 
     /// clang's `startNewLineIfNeeded`.
     fn start_new_line_if_needed_chirho(&mut self) {
         if self.emitted_tokens_chirho {
-            self.output_chirho.push('\n');
+            self.output_chirho.push_chirho('\n');
             self.emitted_tokens_chirho = false;
         }
     }
@@ -89,13 +136,12 @@ impl PrinterChirho {
     /// clang's `WriteLineInfo`: a GNU line marker.
     fn write_line_info_chirho(&mut self, line_chirho: u32, extra_chirho: &str) {
         self.start_new_line_if_needed_chirho();
-        self.output_chirho.push_str("# ");
-        self.output_chirho.push_str(&line_chirho.to_string());
-        self.output_chirho.push_str(" \"");
-        write_escaped_chirho(&mut self.output_chirho, &self.current_file_chirho);
-        self.output_chirho.push('"');
-        self.output_chirho.push_str(extra_chirho);
-        self.output_chirho.push('\n');
+        let mut marker_chirho = format!("# {line_chirho} \"");
+        write_escaped_chirho(&mut marker_chirho, &self.current_file_chirho);
+        marker_chirho.push('"');
+        marker_chirho.push_str(extra_chirho);
+        marker_chirho.push('\n');
+        self.output_chirho.push_str_chirho(&marker_chirho);
     }
 
     /// clang's `MoveToLine`: reaches a line with newlines when it is near, with a line marker
@@ -107,12 +153,12 @@ impl PrinterChirho {
         if distance_chirho == 0 {
             // Already there.
         } else if distance_chirho == 1 {
-            self.output_chirho.push('\n');
+            self.output_chirho.push_chirho('\n');
             started_chirho = true;
         } else {
             if distance_chirho <= 8 {
                 for _ in 0..distance_chirho {
-                    self.output_chirho.push('\n');
+                    self.output_chirho.push_chirho('\n');
                 }
             } else {
                 self.write_line_info_chirho(line_chirho, "");
@@ -177,10 +223,10 @@ impl PrinterChirho {
             }
             // A `#` in the first column would read as a directive.
             if column_chirho <= 1 && token_chirho.is_chirho(KindChirho::HashChirho) {
-                self.output_chirho.push(' ');
+                self.output_chirho.push_chirho(' ');
             }
             for _ in 1..column_chirho {
-                self.output_chirho.push(' ');
+                self.output_chirho.push_chirho(' ');
             }
         } else if token_chirho.leading_space_chirho
             || (self.emitted_tokens_chirho
@@ -191,7 +237,7 @@ impl PrinterChirho {
                     token_chirho,
                 ))
         {
-            self.output_chirho.push(' ');
+            self.output_chirho.push_chirho(' ');
         }
         self.before_previous_chirho = self.previous_chirho;
         self.previous_chirho = *token_chirho;
@@ -216,7 +262,7 @@ impl PrinterChirho {
             _ => {}
         }
         let spelling_chirho = buffers_chirho.spelling_chirho(token_chirho);
-        self.output_chirho.push_str(&spelling_chirho);
+        self.output_chirho.push_str_chirho(&spelling_chirho);
         if token_chirho.is_unknown_chirho() {
             self.current_line_chirho += count_newlines_chirho(&spelling_chirho);
         }
@@ -224,10 +270,11 @@ impl PrinterChirho {
         self.start_of_line_chirho = false;
     }
 
-    /// The text written so far with clang's final newline.
-    pub(crate) fn finish_chirho(mut self) -> String {
-        self.output_chirho.push('\n');
-        self.output_chirho
+    /// The whole output, which ends with clang's final newline. `None` when it would
+    /// have passed its bound, that newline counted.
+    pub(crate) fn finish_chirho(mut self) -> Option<String> {
+        self.output_chirho.push_chirho('\n');
+        (!self.output_chirho.is_over_chirho()).then_some(self.output_chirho.text_chirho)
     }
 }
 
