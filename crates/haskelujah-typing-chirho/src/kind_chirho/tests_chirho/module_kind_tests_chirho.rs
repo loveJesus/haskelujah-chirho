@@ -358,6 +358,7 @@ fn gadt_return_type_accepts_promoted_list_cons_chirho() {
 #[test]
 fn builtin_ghc_generics_representations_accept_partial_apps_chirho() {
     let unit_ty_chirho = TypeChirho::TupleChirho {
+        unboxed_chirho: false,
         elements_chirho: vec![],
         span_chirho: SpanChirho::DUMMY_CHIRHO,
     };

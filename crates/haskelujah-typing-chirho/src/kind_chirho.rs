@@ -825,9 +825,11 @@ impl KindInferCtxChirho {
                 span_chirho: *span_chirho,
             },
             TypeChirho::TupleChirho {
+                unboxed_chirho,
                 elements_chirho,
                 span_chirho,
             } => TypeChirho::TupleChirho {
+                unboxed_chirho: *unboxed_chirho,
                 elements_chirho: elements_chirho
                     .iter()
                     .map(|element_chirho| {

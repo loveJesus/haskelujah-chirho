@@ -119,10 +119,16 @@ pub fn ast_type_to_th_chirho(ty_chirho: &TypeChirho) -> ThTypeChirho {
             Box::new(ast_type_to_th_chirho(element_chirho)),
         ),
         TypeChirho::TupleChirho {
-            elements_chirho, ..
+            unboxed_chirho,
+            elements_chirho,
+            ..
         } => {
             let arity_chirho = elements_chirho.len() as i32;
-            let mut result_chirho = ThTypeChirho::TupleTChirho(arity_chirho);
+            let mut result_chirho = if *unboxed_chirho {
+                ThTypeChirho::UnboxedTupleTChirho(arity_chirho)
+            } else {
+                ThTypeChirho::TupleTChirho(arity_chirho)
+            };
             for elt_chirho in elements_chirho {
                 result_chirho = ThTypeChirho::AppTChirho(
                     Box::new(result_chirho),

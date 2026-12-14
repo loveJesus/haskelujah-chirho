@@ -275,6 +275,7 @@ fn type_alias_kind_chirho() {
         name_chirho: mk_name_chirho("StringPair"),
         type_vars_chirho: vec![],
         rhs_chirho: TypeChirho::TupleChirho {
+            unboxed_chirho: false,
             elements_chirho: vec![
                 TypeChirho::ConChirho(mk_name_chirho("String")),
                 TypeChirho::ConChirho(mk_name_chirho("String")),

@@ -145,6 +145,7 @@ fn record_labels_and_field_types_keep_declaration_order_chirho() {
         fun_chirho: Box::new(con_type_chirho("Maybe")),
         arg_chirho: Box::new(TypeChirho::ParenChirho {
             inner_chirho: Box::new(TypeChirho::TupleChirho {
+                unboxed_chirho: false,
                 elements_chirho: vec![
                     con_type_chirho("Int"),
                     TypeChirho::ListChirho {

@@ -27,6 +27,7 @@ fn var_chirho(text_chirho: &str, offset_chirho: u32) -> TypeChirho {
 
 fn pair_chirho(left_chirho: TypeChirho, right_chirho: TypeChirho) -> TypeChirho {
     TypeChirho::TupleChirho {
+        unboxed_chirho: false,
         elements_chirho: vec![left_chirho, right_chirho],
         span_chirho: SpanChirho::DUMMY_CHIRHO,
     }

@@ -52,6 +52,7 @@ fn paren_chirho(inner_chirho: TypeChirho) -> TypeChirho {
 
 fn tuple_chirho(elements_chirho: Vec<TypeChirho>) -> TypeChirho {
     TypeChirho::TupleChirho {
+        unboxed_chirho: false,
         elements_chirho,
         span_chirho: SpanChirho::DUMMY_CHIRHO,
     }

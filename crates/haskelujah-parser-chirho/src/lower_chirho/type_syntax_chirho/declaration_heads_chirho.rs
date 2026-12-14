@@ -113,14 +113,11 @@ impl LowerCtxChirho {
                             .1
                             .merge_chirho(head_tokens_chirho[end_idx_chirho].1)
                             .unwrap_or(span_chirho);
-                        let inner_ty_chirho = self.lower_type_from_token_slice_chirho(
+                        types_chirho.push(self.parenthesized_type_chirho(
+                            head_tokens_chirho[idx_chirho].0,
                             inner_tokens_chirho,
                             head_span_chirho,
-                        );
-                        types_chirho.push(TypeChirho::ParenChirho {
-                            inner_chirho: Box::new(inner_ty_chirho),
-                            span_chirho: head_span_chirho,
-                        });
+                        ));
                         idx_chirho = end_idx_chirho + 1;
                     } else {
                         idx_chirho += 1;
@@ -163,12 +160,38 @@ impl LowerCtxChirho {
         (class_chirho, types_chirho)
     }
 
+    fn parenthesized_type_chirho(
+        &self,
+        open_chirho: &GreenTokenChirho,
+        tokens_chirho: &[(&GreenTokenChirho, SpanChirho)],
+        span_chirho: SpanChirho,
+    ) -> TypeChirho {
+        if open_chirho.text_chirho() == "(#" {
+            return self.type_group_chirho(tokens_chirho, span_chirho, true);
+        }
+        TypeChirho::ParenChirho {
+            inner_chirho: Box::new(
+                self.lower_type_from_token_slice_chirho(tokens_chirho, span_chirho),
+            ),
+            span_chirho,
+        }
+    }
+
     pub(super) fn lower_type_from_token_slice_chirho(
         &self,
         tokens_chirho: &[(&GreenTokenChirho, SpanChirho)],
         span_chirho: SpanChirho,
     ) -> TypeChirho {
-        if tokens_chirho.is_empty() {
+        self.type_group_chirho(tokens_chirho, span_chirho, false)
+    }
+
+    fn type_group_chirho(
+        &self,
+        tokens_chirho: &[(&GreenTokenChirho, SpanChirho)],
+        span_chirho: SpanChirho,
+        unboxed_chirho: bool,
+    ) -> TypeChirho {
+        if tokens_chirho.is_empty() && !unboxed_chirho {
             return self.placeholder_type_chirho();
         }
 
@@ -195,15 +218,14 @@ impl LowerCtxChirho {
                 _ => {}
             }
         }
-        if part_start_chirho == 0 {
-            tuple_parts_chirho.clear();
-        } else {
+        if part_start_chirho != 0 || (unboxed_chirho && !tokens_chirho.is_empty()) {
             tuple_parts_chirho.push(&tokens_chirho[part_start_chirho..]);
         }
-        if !tuple_parts_chirho.is_empty() {
-            if tuple_parts_chirho
-                .iter()
-                .all(|part_chirho| part_chirho.is_empty())
+        if unboxed_chirho || !tuple_parts_chirho.is_empty() {
+            if !unboxed_chirho
+                && tuple_parts_chirho
+                    .iter()
+                    .all(|part_chirho| part_chirho.is_empty())
             {
                 let commas_chirho = tuple_parts_chirho.len().saturating_sub(1);
                 let tuple_name_chirho = format!("({})", ",".repeat(commas_chirho));
@@ -212,6 +234,7 @@ impl LowerCtxChirho {
                 ));
             }
             return TypeChirho::TupleChirho {
+                unboxed_chirho,
                 elements_chirho: tuple_parts_chirho
                     .into_iter()
                     .map(|part_chirho| {
@@ -370,12 +393,11 @@ impl LowerCtxChirho {
                         TokenKindChirho::RightParenChirho,
                     ) {
                         let inner_tokens_chirho = &tokens_chirho[idx_chirho + 1..end_idx_chirho];
-                        let inner_ty_chirho = self
-                            .lower_type_from_token_slice_chirho(inner_tokens_chirho, span_chirho);
-                        atom_tys_chirho.push(TypeChirho::ParenChirho {
-                            inner_chirho: Box::new(inner_ty_chirho),
+                        atom_tys_chirho.push(self.parenthesized_type_chirho(
+                            tokens_chirho[idx_chirho].0,
+                            inner_tokens_chirho,
                             span_chirho,
-                        });
+                        ));
                         idx_chirho = end_idx_chirho + 1;
                     } else {
                         idx_chirho += 1;

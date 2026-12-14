@@ -283,7 +283,9 @@ impl LowerChirho<'_> {
                 Box::new(self.type_chirho(element_chirho, depth_chirho + 1)?),
             ),
             TypeChirho::TupleChirho {
-                elements_chirho, ..
+                unboxed_chirho: false,
+                elements_chirho,
+                ..
             } if elements_chirho.len() != 1 => {
                 self.tuple_arity_chirho(elements_chirho.len(), ty_chirho.span_chirho())?;
                 SurfaceTypeChirho::TupleChirho(

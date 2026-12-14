@@ -241,6 +241,7 @@ fn infer_newtype_record_constructor_with_function_field_chirho() {
                                 ))),
                                 mult_chirho: None,
                                 result_chirho: Box::new(TypeChirho::TupleChirho {
+                                    unboxed_chirho: false,
                                     elements_chirho: vec![
                                         TypeChirho::VarChirho(dummy_name_chirho("aChirho")),
                                         TypeChirho::VarChirho(dummy_name_chirho("sChirho")),
@@ -347,6 +348,7 @@ fn infer_writer_newtype_composition_with_tuple_payload_chirho() {
                                 "mChirho",
                             ))),
                             arg_chirho: Box::new(TypeChirho::TupleChirho {
+                                unboxed_chirho: false,
                                 elements_chirho: vec![
                                     TypeChirho::VarChirho(dummy_name_chirho("aChirho")),
                                     TypeChirho::VarChirho(dummy_name_chirho("wChirho")),
@@ -450,6 +452,7 @@ fn infer_state_newtype_composition_with_function_tuple_payload_chirho() {
                                     "mChirho",
                                 ))),
                                 arg_chirho: Box::new(TypeChirho::TupleChirho {
+                                    unboxed_chirho: false,
                                     elements_chirho: vec![
                                         TypeChirho::VarChirho(dummy_name_chirho("aChirho")),
                                         TypeChirho::VarChirho(dummy_name_chirho("sChirho")),
@@ -569,6 +572,7 @@ fn infer_gadt_equations_refine_rigid_signature_vars_per_equation_chirho() {
                                 span_chirho: SpanChirho::DUMMY_CHIRHO,
                             }),
                             arg_chirho: Box::new(TypeChirho::TupleChirho {
+                                unboxed_chirho: false,
                                 elements_chirho: vec![],
                                 span_chirho: SpanChirho::DUMMY_CHIRHO,
                             }),
@@ -617,6 +621,7 @@ fn infer_gadt_equations_refine_rigid_signature_vars_per_equation_chirho() {
                                         span_chirho: SpanChirho::DUMMY_CHIRHO,
                                     }),
                                     arg_chirho: Box::new(TypeChirho::TupleChirho {
+                                        unboxed_chirho: false,
                                         elements_chirho: vec![
                                             TypeChirho::VarChirho(dummy_name_chirho("aChirho")),
                                             TypeChirho::VarChirho(dummy_name_chirho("uChirho")),

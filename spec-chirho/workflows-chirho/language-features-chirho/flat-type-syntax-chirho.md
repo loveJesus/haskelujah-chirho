@@ -2,6 +2,33 @@
 
 # Flat type syntax and list constructors
 
+## Tuple types
+
+The lexer preserves the text of each delimiter. Both routes use the opening
+token to distinguish an ordinary group from an unboxed tuple. A comma is
+insufficient. In `indexArray#` the result `(# a #)` carries the tuple
+representation even though it has one field. See row 783.
+
+```mermaid
+flowchart LR
+    CST[Structured signature] --> Shape{Opening token and fields}
+    Tokens[Flat field or declaration head] --> Shape
+    Shape -->|Boxed, one element| Paren[Grouping]
+    Shape -->|Boxed, zero or multiple| Tuple[Boxed tuple]
+    Shape -->|Unboxed, any arity| Unboxed[Unboxed tuple]
+    Unboxed --> Th[UnboxedTupleT for Template Haskell]
+    Unboxed --> Reps[Require checked runtime representations in Next]
+```
+
+The AST stores `unboxed_chirho` through import qualification and synonym
+substitution. The ordinary Next path declines unmodeled unboxed types
+before boxed tuple elaboration. This change establishes the type syntax.
+The legacy type engine still approximates tuple kinds. It cannot certify
+the unboxed representation, and neither parser output nor an installed
+primitive establishes executable code.
+
+## Lists
+
 Some CST contexts, notably record fields, retain a flat token sequence instead
 of structured type nodes. Both routes must preserve the same semantic type.
 This is syntax preservation, not permission to repair an invalid kind later.

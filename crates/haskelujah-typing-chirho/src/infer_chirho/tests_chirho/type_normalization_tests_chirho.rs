@@ -146,6 +146,7 @@ fn instance_method_expected_ty_reduces_associated_family_rhs_chirho() {
             family_name_chirho: dummy_name_chirho("Rep"),
             lhs_types_chirho: vec![product_head_ast_chirho],
             rhs_chirho: TypeChirho::TupleChirho {
+                unboxed_chirho: false,
                 elements_chirho: vec![
                     TypeChirho::AppChirho {
                         fun_chirho: Box::new(TypeChirho::ConChirho(dummy_name_chirho("Rep"))),
@@ -290,6 +291,7 @@ fn infer_proxy_index_instance_method_reduces_rep_to_unit_chirho() {
                     family_name_chirho: dummy_name_chirho("Rep"),
                     lhs_types_chirho: vec![TypeChirho::ConChirho(dummy_name_chirho("Proxy"))],
                     rhs_chirho: TypeChirho::TupleChirho {
+                        unboxed_chirho: false,
                         elements_chirho: vec![],
                         span_chirho: SpanChirho::DUMMY_CHIRHO,
                     },

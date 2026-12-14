@@ -238,6 +238,7 @@ fn instance_assoc_type_family_override_beats_class_default_chirho() {
             family_name_chirho: dummy_name_chirho("Rep"),
             lhs_types_chirho: vec![TypeChirho::ConChirho(dummy_name_chirho("Proxy"))],
             rhs_chirho: TypeChirho::TupleChirho {
+                unboxed_chirho: false,
                 elements_chirho: vec![],
                 span_chirho: SpanChirho::DUMMY_CHIRHO,
             },

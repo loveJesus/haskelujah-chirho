@@ -512,6 +512,7 @@ impl LowerCtxChirho {
                             continue;
                         }
                         TokenKindChirho::LeftParenChirho => {
+                            let unboxed_chirho = tok_chirho.text_chirho() == "(#";
                             // Collect everything until matching RightParen
                             let start_chirho = i_chirho;
                             let mut depth_chirho = 1i32;
@@ -561,7 +562,9 @@ impl LowerCtxChirho {
                                 }
                                 positions_chirho
                             };
-                            if !comma_positions_chirho.is_empty() {
+                            if !comma_positions_chirho.is_empty()
+                                || (unboxed_chirho && !inner_chirho.is_empty())
+                            {
                                 // Tuple type
                                 let mut elements_chirho = Vec::new();
                                 let mut start_j_chirho = 0;
@@ -582,12 +585,14 @@ impl LowerCtxChirho {
                                     fallback_span_chirho,
                                 ));
                                 atoms_chirho.push(TypeChirho::TupleChirho {
+                                    unboxed_chirho,
                                     elements_chirho,
                                     span_chirho: fallback_span_chirho,
                                 });
                             } else if inner_chirho.is_empty() {
                                 // Unit type ()
                                 atoms_chirho.push(TypeChirho::TupleChirho {
+                                    unboxed_chirho,
                                     elements_chirho: vec![],
                                     span_chirho: fallback_span_chirho,
                                 });

@@ -189,10 +189,15 @@ impl LowerCtxChirho {
                     })
                     .collect();
 
+                let unboxed_chirho = children_chirho.first().is_some_and(|child_chirho| {
+                    matches!(child_chirho.element_chirho, GreenElementChirho::TokenChirho(token_chirho)
+                        if token_chirho.text_chirho() == "(#")
+                });
                 if let Some(elements_chirho) =
-                    self.annotated_tuple_elements_chirho(&children_chirho, span_chirho)
+                    self.tuple_elements_chirho(&children_chirho, unboxed_chirho, span_chirho)
                 {
                     TypeChirho::TupleChirho {
+                        unboxed_chirho,
                         elements_chirho,
                         span_chirho,
                     }
@@ -216,6 +221,7 @@ impl LowerCtxChirho {
                         self.lower_type_from_child_chirho(prefix_type_nodes_chirho[0])
                     } else if has_top_level_comma_in_prefix_chirho {
                         TypeChirho::TupleChirho {
+                            unboxed_chirho: false,
                             elements_chirho: prefix_type_nodes_chirho
                                 .iter()
                                 .map(|tc_chirho| self.lower_type_from_child_chirho(tc_chirho))
@@ -249,6 +255,7 @@ impl LowerCtxChirho {
                             .map(|tc_chirho| self.lower_type_from_child_chirho(tc_chirho))
                             .collect();
                         TypeChirho::TupleChirho {
+                            unboxed_chirho: false,
                             elements_chirho,
                             span_chirho,
                         }
@@ -308,6 +315,7 @@ impl LowerCtxChirho {
                     } else {
                         // Unit type ()
                         TypeChirho::TupleChirho {
+                            unboxed_chirho: false,
                             elements_chirho: vec![],
                             span_chirho,
                         }

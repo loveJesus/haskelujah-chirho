@@ -46,6 +46,7 @@ fn data_head_keeps_invisible_binders_lexical_and_applies_visible_parameters_chir
 
 fn tuple_chirho(elements_chirho: Vec<TypeChirho>) -> TypeChirho {
     TypeChirho::TupleChirho {
+        unboxed_chirho: false,
         elements_chirho,
         span_chirho: SpanChirho::DUMMY_CHIRHO,
     }

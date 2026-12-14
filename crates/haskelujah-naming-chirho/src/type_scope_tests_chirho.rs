@@ -428,6 +428,7 @@ fn synonym_rhs_requires_lexically_bound_type_variables_chirho() {
         name_chirho: name_chirho("AliasChirho"),
         type_vars_chirho: vec![tyvar_chirho("aChirho")],
         rhs_chirho: TypeChirho::TupleChirho {
+            unboxed_chirho: false,
             elements_chirho: vec![
                 TypeChirho::VarChirho(name_chirho("aChirho")),
                 TypeChirho::VarChirho(name_chirho("bChirho")),
@@ -511,6 +512,7 @@ fn outermost_signature_forall_requires_every_variable_binder_chirho() {
     let ty_chirho = TypeChirho::ForallChirho {
         vars_chirho: vec![tyvar_chirho("aChirho")],
         body_chirho: Box::new(TypeChirho::TupleChirho {
+            unboxed_chirho: false,
             elements_chirho: vec![
                 TypeChirho::VarChirho(name_chirho("aChirho")),
                 TypeChirho::VarChirho(name_chirho("bChirho")),
@@ -683,6 +685,7 @@ fn parenthesized_forall_keeps_outer_free_variables_implicit_chirho() {
         inner_chirho: Box::new(TypeChirho::ForallChirho {
             vars_chirho: vec![tyvar_chirho("aChirho")],
             body_chirho: Box::new(TypeChirho::TupleChirho {
+                unboxed_chirho: false,
                 elements_chirho: vec![
                     TypeChirho::VarChirho(name_chirho("aChirho")),
                     TypeChirho::VarChirho(name_chirho("bChirho")),
@@ -707,6 +710,7 @@ fn required_forall_keeps_outer_free_variables_implicit_chirho() {
     let ty_chirho = TypeChirho::RequiredForallChirho {
         vars_chirho: vec![tyvar_chirho("aChirho")],
         body_chirho: Box::new(TypeChirho::TupleChirho {
+            unboxed_chirho: false,
             elements_chirho: vec![
                 TypeChirho::VarChirho(name_chirho("aChirho")),
                 TypeChirho::VarChirho(name_chirho("bChirho")),
@@ -737,6 +741,7 @@ fn nested_forall_shadowing_restores_the_outer_binder_chirho() {
         rhs_chirho: TypeChirho::ForallChirho {
             vars_chirho: vec![tyvar_chirho("aChirho")],
             body_chirho: Box::new(TypeChirho::TupleChirho {
+                unboxed_chirho: false,
                 elements_chirho: vec![
                     inner_forall_chirho,
                     TypeChirho::VarChirho(name_chirho("aChirho")),
@@ -1084,6 +1089,7 @@ fn gadt_outer_forall_requires_every_variable_binder_chirho() {
             ty_chirho: TypeChirho::ForallChirho {
                 vars_chirho: vec![tyvar_chirho("bChirho")],
                 body_chirho: Box::new(TypeChirho::TupleChirho {
+                    unboxed_chirho: false,
                     elements_chirho: vec![
                         TypeChirho::VarChirho(name_chirho("aChirho")),
                         TypeChirho::VarChirho(name_chirho("bChirho")),

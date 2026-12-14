@@ -46,8 +46,10 @@ pub enum TypeChirho {
         /// Span covering the whole function type.
         span_chirho: SpanChirho,
     },
-    /// Tuple type (`(a, b, c)`).
+    /// Tuple type. Ordinary `(a)` is grouping. `(# a #)` has one field.
     TupleChirho {
+        /// Distinguish unboxed tuples even when their fields are all lifted.
+        unboxed_chirho: bool,
         /// Tuple element types in source order.
         elements_chirho: Vec<TypeChirho>,
         /// Span covering the whole tuple type.

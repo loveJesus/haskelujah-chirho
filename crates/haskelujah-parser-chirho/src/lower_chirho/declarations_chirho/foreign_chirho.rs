@@ -162,6 +162,7 @@ impl LowerCtxChirho {
                         {
                             let closing_child_chirho = &children_chirho[child_idx_chirho + 1];
                             types_chirho.push(TypeChirho::TupleChirho {
+                                unboxed_chirho: tok_chirho.text_chirho() == "(#",
                                 elements_chirho: Vec::new(),
                                 span_chirho: self.span_chirho(
                                     child_chirho.start_chirho,

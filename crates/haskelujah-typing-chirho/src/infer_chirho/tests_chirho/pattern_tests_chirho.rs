@@ -785,6 +785,7 @@ fn assoc_type_family_instance_uses_lhs_free_vars_as_pattern_vars_chirho() {
             family_name_chirho: dummy_name_chirho("Rep"),
             lhs_types_chirho: vec![product_lhs_chirho],
             rhs_chirho: TypeChirho::TupleChirho {
+                unboxed_chirho: false,
                 elements_chirho: vec![
                     TypeChirho::AppChirho {
                         fun_chirho: Box::new(TypeChirho::ConChirho(dummy_name_chirho("Rep"))),

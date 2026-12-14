@@ -16,7 +16,7 @@ fn types_chirho(type_text_chirho: &str, gadt_chirho: bool) -> (TypeChirho, TypeC
         format!("data HolderChirho = HolderChirho {{ fieldChirho :: {type_text_chirho} }}")
     };
     let source_chirho = format!(
-        "{{-# LANGUAGE GADTs, TypeOperators #-}}\nmodule FlatTypeChirho where\n{declaration_chirho}\nprobeChirho :: {type_text_chirho}\nprobeChirho = probeChirho\n"
+        "{{-# LANGUAGE GADTs, TypeOperators, MagicHash, UnboxedTuples #-}}\nmodule FlatTypeChirho where\n{declaration_chirho}\nprobeChirho :: {type_text_chirho}\nprobeChirho = probeChirho\n"
     );
     let file_chirho = FileIdChirho::SYNTHETIC_CHIRHO;
     let cst_chirho = parse_to_cst_chirho(&source_chirho, file_chirho);
@@ -80,15 +80,21 @@ fn shape_chirho(ty_chirho: &TypeChirho) -> String {
             shape_chirho(result_chirho)
         ),
         TypeChirho::TupleChirho {
-            elements_chirho, ..
-        } => format!(
-            "({})",
-            elements_chirho
+            unboxed_chirho,
+            elements_chirho,
+            ..
+        } => {
+            let body_chirho = elements_chirho
                 .iter()
                 .map(shape_chirho)
                 .collect::<Vec<_>>()
-                .join(",")
-        ),
+                .join(",");
+            if *unboxed_chirho {
+                format!("(#{body_chirho}#)")
+            } else {
+                format!("({body_chirho})")
+            }
+        }
         TypeChirho::ParenChirho { inner_chirho, .. } => shape_chirho(inner_chirho),
         TypeChirho::ForallChirho {
             vars_chirho,
@@ -153,6 +159,24 @@ fn check_shapes_chirho(cases_chirho: &[(&str, &str)]) {
             );
         }
     }
+}
+
+#[test]
+fn tuple_delimiters_survive_in_fields_and_signatures_chirho() {
+    check_shapes_chirho(&[
+        ("(# #)", "(##)"),
+        ("()", "()"),
+        ("(# a #)", "(#var(a)#)"),
+        ("(a)", "var(a)"),
+        ("(# a, b #)", "(#var(a),var(b)#)"),
+        ("(a, b)", "(var(a),var(b))"),
+        ("(# (a,b) #)", "(#(var(a),var(b))#)"),
+        ("(# Int#, (# b #) #)", "(#Int#,(#var(b)#)#)"),
+        (
+            "State# s -> (# State# s, a #)",
+            "((State# var(s)) -> (#(State# var(s)),var(a)#))",
+        ),
+    ]);
 }
 
 #[test]

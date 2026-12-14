@@ -281,6 +281,7 @@ impl KindInferCtxChirho {
             TypeChirho::TupleChirho {
                 elements_chirho,
                 span_chirho,
+                ..
             } => {
                 // Tuple elements can all be * (value tuple) or all Constraint
                 // (constraint tuple, e.g. (Show a, Eq a)). Use a fresh kind

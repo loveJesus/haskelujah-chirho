@@ -1,6 +1,6 @@
 // For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. — John 3:16 (KJV)
 
-//! Parenthesized tuples whose elements carry `:: k`.
+//! Type tuples with explicit unboxed delimiters or element annotations.
 //! Part of CST-to-AST lowering (`lower_chirho.rs`).
 
 use haskelujah_ast_chirho::ty_chirho::TypeChirho;
@@ -15,11 +15,12 @@ impl LowerCtxChirho {
     /// or an implicit parameter's type, as in `(C t, ?x :: TF t)` (T5120, tc218, T12507).
     /// The group splits at its top-level commas, and each element is the type written
     /// before its own `::`. The annotation is consumed and dropped, as a single `(a :: k)`
-    /// drops it; no annotation gains a representation here. `None` unless the group has
-    /// both a top-level comma and a top-level `::`.
-    pub(super) fn annotated_tuple_elements_chirho(
+    /// drops it. The delimiters alone suffice for an unboxed tuple, including
+    /// zero fields and one field. Nested tuples are children, not separators.
+    pub(super) fn tuple_elements_chirho(
         &self,
         children_chirho: &[ChildChirho<'_>],
+        unboxed_chirho: bool,
         span_chirho: SpanChirho,
     ) -> Option<Vec<TypeChirho>> {
         let has_comma_chirho = children_chirho
@@ -28,7 +29,11 @@ impl LowerCtxChirho {
         let has_annotation_chirho = children_chirho
             .iter()
             .any(|child_chirho| is_token_chirho(child_chirho, TokenKindChirho::DoubleColonChirho));
-        if !has_comma_chirho || !has_annotation_chirho {
+        if unboxed_chirho {
+            if children_chirho.len() == 2 {
+                return Some(Vec::new());
+            }
+        } else if !has_comma_chirho || !has_annotation_chirho {
             return None;
         }
         let elements_chirho = children_chirho
