@@ -647,3 +647,41 @@ The first actual check found that io_completion_chirho used error_chirho through
 Functional5697retains raw positive143/timeout/zero compiler messages and69.729910seconds through its original caller closure. A conservative custodyHOLD5703was resolved5707for the original monitored capture/adapter/direct-leader scope only: exact tool4d98and capturee6fsource show that a handled SIGTERM unwinds through monitor finally/stop_group before main returns positive143; failed bounded reap would return74 and raw SIGTERM would be-15. This exception path skips the normal build-cache-result print. Actual return plus exact executed-source control flow supports that scoped custody; it is not an independently logged compiler PGID, full-descendant/death proof or functional PASS. Raw closure and later qualifications are retained separately.
 
 Successor functionalr2preparation uses the unchanged capture helper's existing1200sceiling plus20sdisclosed escalation and20sother admission/closure (1240s scheduling, no aggregate hard watchdog). It keeps the same18names/argv/source and now records normal completion separately from the verified handled-signal unwind. Only normal completion with no timeout, zero diagnostics, all18ok and the complete summary can PASS. A handled timeout can support scoped custody but remains functionalRED; unknown custody retains privateTMP and HOLD. This proposal requires its own fresh matching owner offer/admission, not leftover5697authority.
+
+## Repairs after the crate split, 2026-12-14
+
+The first build since the split, at `39eddfc7`, ran 223 next tests: 70 passed. One parser rule caused 153 of the failures; the other nine needed the changes below. Every test program added here has a verdict measured with GHC 9.14.1 (`ghc -fno-code` or `runghc`).
+
+**Member pragmas.** An `INLINE` in an instance body is placed as one in a class body is. Only `MINIMAL` belongs to classes alone. The lowering treated every instance `INLINE` as unattached, so every module with an instance of a library class was declined.
+
+**`let { .. } in` inside an implicit block.** Haskell 2010 section 10.3 closes an implicit block at a token only where that token would otherwise be a parse error. An `in` after the `}` of a braced `let` is not one: the let's own block is already closed. The layout pass closed every enclosing implicit block at that `in` (a class body, a `where`, a `do`, an alternative), and the module then failed to parse. The pass now remembers the `}` that closed a braced `let`, and the `in` directly after it closes nothing. Every other `in` keeps the old rule, an `in` after a record, `do` or `case` brace included.
+
+**The header's language.** GHC reads `LANGUAGE` pragmas from the file header only (`GHC.Parser.Header.getOptions`): the header ends at the first token that is neither a comment nor a header pragma, and a pragma of another kind, such as `INLINE`, ends it too. A later `LANGUAGE` pragma is ignored with warning GHC-28007. Only the last edition named counts, and every written flag applies over it wherever it stands (`lang_set`).
+
+```mermaid
+flowchart TD
+  T["LANGUAGE pragma token"] --> H{"Before the first declaration and before any other pragma?"}
+  H -->|yes| L["Header language: the last edition by its name, then the written flags in order"]
+  H -->|no| U["Unsupported: GHC ignores the pragma, the reused parser has applied it"]
+  L --> P["HIR profile check on that list"]
+```
+
+Before this, next took the legacy parser's list, in which `GHC2021` is spelled out as the 39 flags it implies. A header that named the default edition was therefore declined as an unknown profile, while the same module without the pragma was checked.
+
+**`System.IO`.** base's own `libraries/base/src/System/IO.hs` is pinned whole. It defines nothing. Its header is read to prove, for each of `print`, `putStr` and `putStrLn`, that the module exports the name, that exactly one of its usable imports admits it, that this import is `GHC.Internal.System.IO`, and that the producer's own header exports it. The relay's rendered module is then one explicit import and one export list, checked as any slice is. An open or `hiding` import of the relay stays Unsupported, as for every slice, and so does every name outside the three.
+
+**Kinds of synonyms.** In a GHC2021 module GHC generalizes a synonym's kind (`type Erase a = Bool` is `k -> Type`, `type Id a = a` is `k -> k`). Next gives it a provisional kind with every parameter at `Type`. A clash against that kind is no verdict.
+
+```mermaid
+flowchart TD
+  A["Kind pass with provisional synonym kinds"] -->|no clash| B["Checked kinds published"]
+  A -->|clash| C["Second pass: each GHC2021 synonym gets k1 -> .. -> kn -> r, all fresh"]
+  C -->|the clash remains| D["Kind error from the first pass"]
+  C -->|the clash is gone| E["Unsupported: synonym kind generalization"]
+```
+
+The second pass only decides between the two answers and publishes nothing. It runs for a declaration signature and for a class's method signatures. A Haskell2010 synonym is never opened, because GHC defaults its parameters to `Type` there. One imprecision is known: a synonym whose right side fixes its parameter's kind (`type Pair a = (a, Bool)`) is still opened, so a real clash against it is declined instead of refused.
+
+**Controls that had gone stale.** A class over a type constructor and `id True` are checked since unit 764. Both fixtures are now positive controls. The control for a Prelude export without a checked type is `interact`.
+
+**Checks.** Parser 437 tests, next 229, tc 32, stg-lower 16, all passing; Clippy with `-D warnings` is clean on hir, tc, stg-lower and next. Twenty-two single breakages of the new guards were run against the tests: twenty-one fail a test. The one that passes removes the rule that another pragma ends the header. Nothing can show it today, because next declines every module with a top-level `INLINE`; the program that will show it is already in the header test.

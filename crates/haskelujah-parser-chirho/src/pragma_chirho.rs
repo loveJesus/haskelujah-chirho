@@ -67,7 +67,7 @@ const GHC2024_ADDITIONS_CHIRHO: &[&str] = &["DerivingStrategies", "RoleAnnotatio
 
 /// The language editions consumers read by name: they imply none of the flags this compiler
 /// models as extensions.
-const NAMED_EDITIONS_CHIRHO: [&str; 2] = ["Haskell98", "Haskell2010"];
+pub const NAMED_EDITIONS_CHIRHO: [&str; 2] = ["Haskell98", "Haskell2010"];
 
 /// One extension a pragma names: written by the programmer, or implied by a language edition.
 #[derive(Debug, Clone, PartialEq, Eq)]

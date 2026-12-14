@@ -100,7 +100,7 @@ fn discarded_arguments_and_expanded_ambiguity_are_checked_chirho() {
         ("ErasedBadKindChirho", "kind"),
         ("AmbiguousErasedChirho", "ambiguous"),
         ("CycleChirho", "recursive type synonym"),
-        ("UnsaturatedChirho", "saturated"),
+        ("UnsaturatedChirho", "kind"),
         ("Phantom2010Chirho", "kind"),
         ("SourceStringShadowChirho", "type mismatch"),
     ] {
@@ -139,6 +139,52 @@ fn unsupported_kind_and_constraint_forms_never_become_verdicts_chirho() {
         check_source_chirho(&fixture_chirho("boundary-chirho", "Instance2010Chirho")).unwrap_err();
     assert_eq!(error_chirho.kind_chirho, NextErrorKindChirho::InvalidChirho);
     assert!(error_chirho.message_chirho.contains("TypeSynonymInstances"));
+}
+
+/// GHC 9.14.1 accepts each of these. Where a clash appears, it is only between a type and the
+/// provisional kind next gives a synonym or a data parameter that GHC generalizes.
+const KIND_GENERALIZED_CHIRHO: [&str; 3] = [
+    "module IdAtConstructorChirho where\ndata OptionChirho aChirho = NoneChirho | SomeChirho aChirho\ntype IdChirho aChirho = aChirho\nresultChirho :: IdChirho OptionChirho Bool\nresultChirho = SomeChirho True\n",
+    "module ClassMethodEraseChirho where\ndata BoxChirho aChirho = BoxChirho aChirho\ntype EraseChirho aChirho = Bool\nclass CChirho aChirho where\n  mChirho :: EraseChirho BoxChirho -> aChirho\n",
+    "module HigherDataChirho where\ndata OptionChirho aChirho = NoneChirho | SomeChirho aChirho\ndata ProxyChirho aChirho = ProxyChirho\ndata AppChirho fChirho aChirho = AppChirho (fChirho aChirho)\nxChirho :: AppChirho ProxyChirho OptionChirho\nxChirho = AppChirho ProxyChirho\n",
+];
+
+/// GHC 9.14.1 rejects each of these with GHC-83865: a bare `OptionChirho` where a type is
+/// expected. The same synonym is in every signature, and no kind it could take removes the clash.
+const KIND_CLASHES_CHIRHO: [&str; 3] = [
+    "module EraseThenBareChirho where\ndata OptionChirho aChirho = NoneChirho | SomeChirho aChirho\ntype EraseChirho aChirho = Bool\nfChirho :: EraseChirho Bool -> OptionChirho\nfChirho _ = NoneChirho\n",
+    "module ClassMethodBareChirho where\ndata OptionChirho aChirho = NoneChirho | SomeChirho aChirho\ntype EraseChirho aChirho = Bool\nclass CChirho aChirho where\n  mChirho :: EraseChirho Bool -> OptionChirho -> aChirho\n",
+    "module MixedClashChirho where\ndata OptionChirho aChirho = NoneChirho | SomeChirho aChirho\ndata BoxChirho aChirho = BoxChirho aChirho\ntype EraseChirho aChirho = Bool\ngChirho :: EraseChirho BoxChirho -> OptionChirho\ngChirho _ = NoneChirho\n",
+];
+
+/// GHC 9.14.1 rejects this too (GHC-83865): the synonym's right side fixes its parameter's kind.
+/// Next does not read that from the right side yet, so it declines here and gives no verdict.
+const KIND_FIXED_BY_THE_RIGHT_SIDE_CHIRHO: &str = "module KnownSynonymChirho where\ndata OptionChirho aChirho = NoneChirho | SomeChirho aChirho\ntype PairChirho aChirho = (aChirho, Bool)\nfChirho :: PairChirho OptionChirho -> Bool\nfChirho _ = True\n";
+
+#[test]
+fn a_kind_clash_is_a_verdict_only_when_no_synonym_kind_removes_it_chirho() {
+    for source_chirho in KIND_GENERALIZED_CHIRHO {
+        if let Err(error_chirho) = check_source_chirho(source_chirho) {
+            assert_eq!(
+                error_chirho.kind_chirho,
+                NextErrorKindChirho::UnsupportedChirho,
+                "{source_chirho}: {error_chirho}"
+            );
+        }
+    }
+    for source_chirho in KIND_CLASHES_CHIRHO {
+        let error_chirho = check_source_chirho(source_chirho).unwrap_err();
+        assert_eq!(
+            error_chirho.kind_chirho,
+            NextErrorKindChirho::TypeChirho,
+            "{source_chirho}: {error_chirho}"
+        );
+        assert!(
+            error_chirho.message_chirho.contains("kind"),
+            "{source_chirho}: {error_chirho}"
+        );
+    }
+    assert!(check_source_chirho(KIND_FIXED_BY_THE_RIGHT_SIDE_CHIRHO).is_err());
 }
 
 #[test]

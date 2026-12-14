@@ -1,8 +1,6 @@
 // For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. — John 3:16 (KJV)
 
-use crate::next_chirho::{
-    NextErrorKindChirho, check_source_chirho, compile_source_chirho, eval_binding_chirho,
-};
+use crate::next_chirho::{NextErrorKindChirho, check_source_chirho, eval_binding_chirho};
 use haskelujah_runtime_chirho::ValueChirho;
 
 fn fixture_chirho(group_chirho: &str, name_chirho: &str) -> String {

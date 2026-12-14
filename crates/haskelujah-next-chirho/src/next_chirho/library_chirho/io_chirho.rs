@@ -7,10 +7,18 @@ pub(super) const SYSTEM_IO_CHIRHO: &str = "GHC.Internal.System.IO";
 pub(super) const HANDLE_TEXT_CHIRHO: &str = "GHC.Internal.IO.Handle.Text";
 pub(super) const STD_HANDLES_CHIRHO: &str = "GHC.Internal.IO.StdHandles";
 pub(super) const HANDLE_TYPES_CHIRHO: &str = "GHC.Internal.IO.Handle.Types";
+/// base's own `System.IO`. It defines nothing and re-exports `GHC.Internal.System.IO`.
+pub(super) const BASE_SYSTEM_IO_CHIRHO: &str = "System.IO";
+/// The checked part of `GHC.Internal.System.IO`, which is also all its relay may pass on.
+macro_rules! system_slice_chirho {
+    () => {
+        "print, putStr, putStrLn"
+    };
+}
 const SYSTEM_CHIRHO: SourceManifestChirho = SourceManifestChirho {
     explicit_forall_chirho: false,
     ghc_version_chirho: "9.14.1",
-    exports_chirho: Some("print, putStr, putStrLn"),
+    exports_chirho: Some(system_slice_chirho!()),
     cpp_chirho: Some(cpp_chirho::SourceCppChirho {
         header_span_chirho: (530, 5486),
         include_premise_chirho: false,
@@ -24,6 +32,28 @@ const SYSTEM_CHIRHO: SourceManifestChirho = SourceManifestChirho {
     primitive_signatures_chirho: false,
     wired_imports_chirho: &[WiredNameChirho::IOChirho],
 };
+const RELAY_CHIRHO: SourceManifestChirho = SourceManifestChirho {
+    explicit_forall_chirho: false,
+    ghc_version_chirho: "9.14.1",
+    exports_chirho: Some(system_slice_chirho!()),
+    cpp_chirho: None,
+    module_chirho: BASE_SYSTEM_IO_CHIRHO,
+    upstream_path_chirho: "libraries/base/src/System/IO.hs",
+    sha256_chirho: "def57be8ac5b44dcda17a36cf4d0c665ca09f9330cab0429bc81bd9d946ad0c5",
+    bytes_chirho: include_str!("vendor-chirho/base-chirho/system-chirho/IO.hs"),
+    spans_chirho: &[],
+    imports_chirho: concat!(
+        "import GHC.Internal.System.IO (",
+        system_slice_chirho!(),
+        ")\n"
+    ),
+    primitive_signatures_chirho: false,
+    wired_imports_chirho: &[],
+};
+/// The relay's slice is taken on the word of base's own pinned header, not of this file.
+pub(super) fn validate_relay_chirho() -> Result<(), NextErrorChirho> {
+    facade_chirho::validate_relay_chirho(&RELAY_CHIRHO, &SYSTEM_CHIRHO)
+}
 const TEXT_CHIRHO: SourceManifestChirho = SourceManifestChirho {
     explicit_forall_chirho: false,
     ghc_version_chirho: "9.14.1",
@@ -129,6 +159,7 @@ pub(super) fn validate_buffer_chirho() -> Result<(), NextErrorChirho> {
 pub(super) fn manifest_chirho(module_chirho: &str) -> Option<&'static SourceManifestChirho> {
     match module_chirho {
         SYSTEM_IO_CHIRHO => Some(&SYSTEM_CHIRHO),
+        BASE_SYSTEM_IO_CHIRHO => Some(&RELAY_CHIRHO),
         HANDLE_TEXT_CHIRHO => Some(&TEXT_CHIRHO),
         STD_HANDLES_CHIRHO => Some(&STD_CHIRHO),
         HANDLE_TYPES_CHIRHO => Some(&HANDLE_CHIRHO),

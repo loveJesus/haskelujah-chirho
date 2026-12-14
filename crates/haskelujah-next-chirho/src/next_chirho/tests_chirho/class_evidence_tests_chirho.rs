@@ -203,9 +203,6 @@ fn valid_flexible_and_applied_forms_stay_unsupported_until_their_solver_exists_c
         include_str!(
             "../fixtures_chirho/class_evidence_chirho/unsupported-chirho/FlexibleInstanceChirho.hs"
         ),
-        include_str!(
-            "../fixtures_chirho/class_evidence_chirho/unsupported-chirho/HigherClassChirho.hs"
-        ),
     ] {
         assert_eq!(
             compile_source_chirho(source_chirho)
@@ -215,6 +212,15 @@ fn valid_flexible_and_applied_forms_stay_unsupported_until_their_solver_exists_c
             "{source_chirho}"
         );
     }
+}
+
+#[test]
+fn a_class_over_a_type_constructor_is_checked_chirho() {
+    // GHC 9.14.1 accepts this module. It was held as unsupported until unit 764.
+    compile_source_chirho(include_str!(
+        "../fixtures_chirho/class_evidence_chirho/positive-chirho/HigherClassChirho.hs"
+    ))
+    .unwrap();
 }
 
 #[test]

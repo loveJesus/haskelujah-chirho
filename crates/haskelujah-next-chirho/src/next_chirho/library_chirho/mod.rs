@@ -251,6 +251,9 @@ impl SourceManifestChirho {
         if self.module_chirho == io_chirho::HANDLE_TEXT_CHIRHO {
             io_chirho::validate_buffer_chirho()?;
         }
+        if self.module_chirho == io_chirho::BASE_SYSTEM_IO_CHIRHO {
+            io_chirho::validate_relay_chirho()?;
+        }
         verify_source_chirho(
             self.bytes_chirho,
             self.sha256_chirho,

@@ -7,6 +7,9 @@ use super::{NextErrorChirho, NextErrorKindChirho};
 use haskelujah_parser_chirho::{
     cst_parser_chirho::ParserChirho,
     lexer_chirho::{LexerChirho, RawTokenKindChirho},
+    pragma_chirho::{
+        NAMED_EDITIONS_CHIRHO, PragmaExtensionChirho, pragma_extension_entries_from_text_chirho,
+    },
 };
 use haskelujah_span_chirho::FileIdChirho;
 #[path = "io_chirho/literals_chirho.rs"]
@@ -35,6 +38,24 @@ pub(super) fn parse_with_dependencies_chirho(
     NextErrorChirho,
 > {
     parse_with_permitted_pragmas_chirho(source_chirho, file_chirho, &Default::default(), false)
+}
+
+/// The module's language as hir reads it: the last edition the header names, by its name, then
+/// every written flag in source order. The parser's own list spells `GHC2021` out as the flags
+/// it implies, which read as a changed profile where the header only names the default.
+fn header_language_chirho(entries_chirho: Vec<PragmaExtensionChirho>) -> Vec<String> {
+    let mut edition_chirho = None;
+    let mut written_chirho = Vec::new();
+    for entry_chirho in entries_chirho {
+        match entry_chirho.edition_chirho {
+            Some(named_chirho) => edition_chirho = Some(named_chirho.to_string()),
+            None if NAMED_EDITIONS_CHIRHO.contains(&entry_chirho.name_chirho.as_str()) => {
+                edition_chirho = Some(entry_chirho.name_chirho)
+            }
+            None => written_chirho.push(entry_chirho.name_chirho),
+        }
+    }
+    edition_chirho.into_iter().chain(written_chirho).collect()
 }
 
 /// Called only by the driver-minted manifest source path. Home input supplies no ranges.
@@ -97,11 +118,17 @@ pub(super) fn parse_with_permitted_pragmas_chirho(
     // Balance actual lexer tokens, so comments and literal contents do not affect it.
     let mut delimiters_chirho = Vec::new();
     let mut owned_pragmas_chirho = Vec::new();
+    // GHC reads LANGUAGE pragmas from the header only: up to the first token that is neither a
+    // comment nor a header pragma.
+    let mut header_chirho = true;
+    let mut language_chirho = Vec::new();
     for token_chirho in &tokens_chirho {
+        if !token_chirho.kind_chirho.is_trivia_chirho() {
+            header_chirho = false;
+        }
         if token_chirho.kind_chirho == RawTokenKindChirho::PragmaChirho {
-            let inner_chirho = token_chirho
-                .span_chirho
-                .text_chirho(source_chirho)
+            let text_chirho = token_chirho.span_chirho.text_chirho(source_chirho);
+            let inner_chirho = text_chirho
                 .and_then(|text_chirho| text_chirho.strip_prefix("{-#"))
                 .and_then(|text_chirho| text_chirho.strip_suffix("#-}"))
                 .ok_or_else(|| {
@@ -118,6 +145,7 @@ pub(super) fn parse_with_permitted_pragmas_chirho(
                     "next does not implement this pragma",
                 ));
             };
+            header_chirho &= keyword_chirho == "LANGUAGE";
             if matches!(keyword_chirho, "MINIMAL" | "INLINE") {
                 owned_pragmas_chirho.push(token_chirho.span_chirho);
                 continue;
@@ -145,6 +173,16 @@ pub(super) fn parse_with_permitted_pragmas_chirho(
                     "empty LANGUAGE flag",
                 ));
             }
+            if !header_chirho {
+                // GHC warns and ignores it. The reused parser has already applied it.
+                return Err(NextErrorChirho::new_chirho(
+                    NextErrorKindChirho::UnsupportedChirho,
+                    "next does not model a LANGUAGE pragma placed after the module header",
+                ));
+            }
+            language_chirho.extend(pragma_extension_entries_from_text_chirho(
+                text_chirho.unwrap_or(""),
+            ));
         }
         use RawTokenKindChirho::{
             LeftBraceChirho, LeftBracketChirho, LeftParenChirho, RightBraceChirho,
@@ -246,6 +284,7 @@ pub(super) fn parse_with_permitted_pragmas_chirho(
             &green_chirho,
             file_chirho,
         );
+    parsed_chirho.module_chirho.extensions_chirho = header_language_chirho(language_chirho);
     if !tokens_chirho
         .iter()
         .any(|token_chirho| token_chirho.kind_chirho == RawTokenKindChirho::ModuleChirho)

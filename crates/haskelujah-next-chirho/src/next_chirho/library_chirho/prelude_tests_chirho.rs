@@ -35,6 +35,21 @@ fn default_prelude_uses_checked_numeric_definitions_chirho() {
 }
 
 #[test]
+fn a_checked_prelude_function_applies_at_any_type_chirho() {
+    // `id True` was the control for an export without a checked type until unit 764.
+    let (value_chirho, _) = eval_binding_chirho(
+        &fixture_chirho("PreludeIdentityChirho", true),
+        "resultChirho",
+        100_000,
+    )
+    .unwrap();
+    assert_eq!(
+        value_chirho,
+        haskelujah_runtime_chirho::ValueChirho::BoolChirho(true)
+    );
+}
+
+#[test]
 fn tuple_exports_and_prelude_qualification_keep_originals_chirho() {
     for (name_chirho, expected_chirho) in [
         ("DefaultTupleChirho", 't'),

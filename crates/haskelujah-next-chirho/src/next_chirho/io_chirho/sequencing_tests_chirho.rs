@@ -172,6 +172,97 @@ fn hidden_do_dependency_does_not_expose_prelude_values_chirho() {
 }
 
 #[test]
+fn base_system_io_relays_one_original_and_stays_a_slice_chirho() {
+    // The Prelude's `putStrLn` and the relayed one are one entity, so the name is not ambiguous.
+    let outcome_chirho = run_main_chirho(
+        "import System.IO (putStrLn)\nmain = putStrLn \"same\"\n",
+        Default::default(),
+    )
+    .unwrap();
+    outcome_chirho.result_chirho.unwrap();
+    assert_eq!(outcome_chirho.machine_chirho.io_output_chirho, "same\n");
+    // GHC 9.14.1 runs these three as well. The relay's slice holds no `hPutStrLn` and no complete
+    // export set, so next may run them correctly or decline them, and may never refuse them.
+    for (source_chirho, expected_chirho) in [
+        (
+            "{-# LANGUAGE NoImplicitPrelude #-}\nimport System.IO (hPutStrLn, stdout)\nmain = hPutStrLn stdout \"a\"\n",
+            "a\n",
+        ),
+        (
+            "{-# LANGUAGE NoImplicitPrelude #-}\nimport System.IO\nmain = putStrLn \"a\"\n",
+            "a\n",
+        ),
+        (
+            "import qualified System.IO as SChirho (putStrLn)\nmain = SChirho.putStrLn \"q\"\n",
+            "q\n",
+        ),
+    ] {
+        match run_main_chirho(source_chirho, Default::default()) {
+            Ok(outcome_chirho) => {
+                outcome_chirho.result_chirho.unwrap();
+                assert_eq!(
+                    outcome_chirho.machine_chirho.io_output_chirho, expected_chirho,
+                    "{source_chirho}"
+                );
+            }
+            Err(error_chirho) => assert_eq!(
+                error_chirho.kind_chirho,
+                NextErrorKindChirho::UnsupportedChirho,
+                "{source_chirho}: {error_chirho}"
+            ),
+        }
+    }
+}
+
+#[test]
+fn the_default_edition_named_in_the_header_is_the_default_chirho() {
+    // GHC 9.14.1 runs all three and prints `ok`. Naming GHC2021 changes nothing. A LANGUAGE
+    // pragma after the header is ignored by GHC (warning GHC-28007), so next may run the module
+    // or decline it. The header ends at a declaration and also at a pragma that is not the
+    // header's own, such as INLINE.
+    let outcome_chirho = run_main_chirho(
+        "{-# LANGUAGE GHC2021 #-}\nclass CChirho f_chirho where\n  mChirho :: a_chirho -> f_chirho a_chirho -> Integer\n  mChirho x_chirho _ = 0\nmain = putStrLn \"ok\"\n",
+        Default::default(),
+    )
+    .unwrap();
+    outcome_chirho.result_chirho.unwrap();
+    assert_eq!(outcome_chirho.machine_chirho.io_output_chirho, "ok\n");
+    // The last edition named is the module's: GHC runs the first of these and refuses the
+    // second's `forall` (GHC-25955).
+    const BODY_CHIRHO: &str = "idChirho :: forall aChirho. aChirho -> aChirho\nidChirho xChirho = xChirho\nmain = idChirho (putStrLn \"ok\")\n";
+    let outcome_chirho = run_main_chirho(
+        &format!("{{-# LANGUAGE Haskell2010, GHC2021 #-}}\n{BODY_CHIRHO}"),
+        Default::default(),
+    )
+    .unwrap();
+    outcome_chirho.result_chirho.unwrap();
+    assert_eq!(outcome_chirho.machine_chirho.io_output_chirho, "ok\n");
+    assert!(
+        run_main_chirho(
+            &format!("{{-# LANGUAGE GHC2021, Haskell2010 #-}}\n{BODY_CHIRHO}"),
+            Default::default(),
+        )
+        .is_err()
+    );
+    for source_chirho in [
+        "main = putStrLn \"ok\"\n{-# LANGUAGE NoImplicitPrelude #-}\n",
+        "{-# INLINE main #-}\n{-# LANGUAGE NoImplicitPrelude #-}\nmain = putStrLn \"ok\"\n",
+    ] {
+        match run_main_chirho(source_chirho, Default::default()) {
+            Ok(outcome_chirho) => {
+                outcome_chirho.result_chirho.unwrap();
+                assert_eq!(outcome_chirho.machine_chirho.io_output_chirho, "ok\n");
+            }
+            Err(error_chirho) => assert_eq!(
+                error_chirho.kind_chirho,
+                NextErrorKindChirho::UnsupportedChirho,
+                "{source_chirho:?}: {error_chirho}"
+            ),
+        }
+    }
+}
+
+#[test]
 fn superclass_kind_groups_default_before_consumers_chirho() {
     for (group_chirho, name_chirho, expected_chirho) in [
         (

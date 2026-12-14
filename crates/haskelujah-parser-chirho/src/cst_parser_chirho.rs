@@ -36,6 +36,9 @@ mod comprehension_let_tests_chirho;
 mod cursor_chirho;
 mod data_decls_chirho;
 mod declarations_chirho;
+#[cfg(test)]
+#[path = "cst_parser_chirho/tests_chirho/explicit_let_layout_tests_chirho.rs"]
+mod explicit_let_layout_tests_chirho;
 mod expressions_chirho;
 #[cfg(test)]
 #[path = "cst_parser_chirho/tests_chirho/guard_let_tests_chirho.rs"]

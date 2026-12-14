@@ -1,6 +1,12 @@
 // For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. — John 3:16 (KJV)
 
 //! Haskell 98 monomorphic kind inference. Only checked Type/arrow kinds escape.
+//!
+//! A synonym of a GHC2021 module has a provisional kind here, with every parameter at Type, where
+//! GHC generalizes it. A clash that involves such a kind is therefore no verdict. Each inference
+//! runs with the provisional kinds first, so accepted programs keep their checked kinds. On a
+//! clash it runs once more with those synonyms left open, and only a clash that survives is
+//! reported as a kind error.
 //! workflow: next-pipeline-chirho/ghc-implementation-map-chirho
 use super::*;
 use haskelujah_hir_chirho::{ClassDeclChirho, SurfacePredicateChirho, SurfaceSignatureChirho};
@@ -18,15 +24,21 @@ struct KindInferenceChirho<'checked_chirho> {
     variables_chirho: HashMap<NameIdChirho, usize>,
     classes_chirho: HashMap<NameIdChirho, usize>,
     finished_chirho: HashMap<usize, TyChirho>,
+    /// The second run: a synonym GHC would kind-generalize takes fresh kinds at each use.
+    open_synonyms_chirho: bool,
 }
 impl<'checked_chirho> KindInferenceChirho<'checked_chirho> {
-    fn new_chirho(checked_chirho: &'checked_chirho mut CheckedModuleChirho) -> Self {
+    fn new_chirho(
+        checked_chirho: &'checked_chirho mut CheckedModuleChirho,
+        open_synonyms_chirho: bool,
+    ) -> Self {
         Self {
             checked_chirho,
             nodes_chirho: Vec::new(),
             variables_chirho: HashMap::new(),
             classes_chirho: HashMap::new(),
             finished_chirho: HashMap::new(),
+            open_synonyms_chirho,
         }
     }
     fn mismatch_chirho() -> TcErrorChirho {
@@ -355,6 +367,22 @@ impl<'checked_chirho> KindInferenceChirho<'checked_chirho> {
                     .get(name_chirho)
                     .cloned()
                 {
+                    if self.open_synonyms_chirho && synonym_chirho.higher_kinds_partial_chirho {
+                        // Every kind GHC can give an n-parameter synonym is an instance of
+                        // k1 -> .. -> kn -> r. The result stays open too: `type Id a = a`
+                        // has kind k -> k.
+                        let mut kind_chirho =
+                            self.node_chirho(KindNodeChirho::VariableChirho(None))?;
+                        for _ in &synonym_chirho.scheme_chirho.quantified_chirho {
+                            let parameter_chirho =
+                                self.node_chirho(KindNodeChirho::VariableChirho(None))?;
+                            kind_chirho = self.node_chirho(KindNodeChirho::ArrowChirho(
+                                parameter_chirho,
+                                kind_chirho,
+                            ))?;
+                        }
+                        return Ok(kind_chirho);
+                    }
                     let mut kind_chirho = self
                         .checked_chirho
                         .solver_chirho
@@ -481,6 +509,61 @@ impl<'checked_chirho> KindInferenceChirho<'checked_chirho> {
     }
 }
 impl CheckedModuleChirho {
+    /// Runs one inference with the provisional synonym kinds, then, on a kind clash, once more
+    /// with those synonyms open. A clash that needs a provisional kind is not a verdict.
+    fn kinds_or_generalization_chirho<ResultChirho>(
+        &mut self,
+        mut pass_chirho: impl FnMut(&mut Self, bool) -> Result<ResultChirho, TcErrorChirho>,
+    ) -> Result<ResultChirho, TcErrorChirho> {
+        let clash_chirho = match pass_chirho(self, false) {
+            Err(error_chirho)
+                if error_chirho.kind_chirho == TcErrorKindChirho::KindMismatchChirho =>
+            {
+                error_chirho
+            }
+            result_chirho => return result_chirho,
+        };
+        match pass_chirho(self, true) {
+            Ok(_) => Err(TcErrorChirho::new_chirho(
+                TcErrorKindChirho::UnsupportedChirho,
+                "next does not yet generalize the kind of a type synonym used here",
+            )),
+            Err(error_chirho)
+                if error_chirho.kind_chirho == TcErrorKindChirho::KindMismatchChirho =>
+            {
+                Err(clash_chirho)
+            }
+            Err(error_chirho) => Err(error_chirho),
+        }
+    }
+    /// One class's parameter kind. The open run only checks consistency and finishes nothing.
+    fn class_kind_pass_chirho(
+        &mut self,
+        declaration_chirho: &ClassDeclChirho,
+        open_synonyms_chirho: bool,
+    ) -> Result<Option<TyChirho>, TcErrorChirho> {
+        let mut inference_chirho = KindInferenceChirho::new_chirho(self, open_synonyms_chirho);
+        let id_chirho = inference_chirho.variable_chirho(declaration_chirho.parameter_chirho)?;
+        inference_chirho
+            .classes_chirho
+            .insert(declaration_chirho.name_chirho, id_chirho);
+        inference_chirho.predicates_chirho(&declaration_chirho.superclasses_chirho)?;
+        for method_chirho in &declaration_chirho.methods_chirho {
+            for &binder_chirho in &method_chirho.binders_chirho {
+                inference_chirho.variable_chirho(binder_chirho)?;
+            }
+            inference_chirho.partial_alias_profile_chirho(&method_chirho.ty_chirho)?;
+            let actual_chirho = inference_chirho.surface_chirho(&method_chirho.ty_chirho, 0)?;
+            let type_chirho = inference_chirho.node_chirho(KindNodeChirho::TypeChirho)?;
+            inference_chirho.unify_chirho(actual_chirho, type_chirho)?;
+        }
+        if open_synonyms_chirho {
+            return Ok(None);
+        }
+        inference_chirho
+            .finish_chirho(id_chirho, declaration_chirho.higher_kinds_partial_chirho, 0)
+            .map(Some)
+    }
     pub(super) fn infer_class_kinds_chirho(
         &mut self,
         declarations_chirho: &[ClassDeclChirho],
@@ -513,27 +596,11 @@ impl CheckedModuleChirho {
         let mut finished_chirho = 0;
         while let Some(index_chirho) = ready_chirho.pop_front() {
             let declaration_chirho = &declarations_chirho[index_chirho];
-            let mut inference_chirho = KindInferenceChirho::new_chirho(self);
-            let id_chirho =
-                inference_chirho.variable_chirho(declaration_chirho.parameter_chirho)?;
-            inference_chirho
-                .classes_chirho
-                .insert(declaration_chirho.name_chirho, id_chirho);
-            inference_chirho.predicates_chirho(&declaration_chirho.superclasses_chirho)?;
-            for method_chirho in &declaration_chirho.methods_chirho {
-                for &binder_chirho in &method_chirho.binders_chirho {
-                    inference_chirho.variable_chirho(binder_chirho)?;
-                }
-                inference_chirho.partial_alias_profile_chirho(&method_chirho.ty_chirho)?;
-                let actual_chirho = inference_chirho.surface_chirho(&method_chirho.ty_chirho, 0)?;
-                let type_chirho = inference_chirho.node_chirho(KindNodeChirho::TypeChirho)?;
-                inference_chirho.unify_chirho(actual_chirho, type_chirho)?;
-            }
-            let kind_chirho = inference_chirho.finish_chirho(
-                id_chirho,
-                declaration_chirho.higher_kinds_partial_chirho,
-                0,
-            )?;
+            let kind_chirho = self
+                .kinds_or_generalization_chirho(|checked_chirho, open_synonyms_chirho| {
+                    checked_chirho.class_kind_pass_chirho(declaration_chirho, open_synonyms_chirho)
+                })?
+                .expect("the provisional run finishes the class kind");
             self.solver_chirho
                 .arena_chirho
                 .set_class_kind_chirho(declaration_chirho.name_chirho, kind_chirho)?;
@@ -547,20 +614,19 @@ impl CheckedModuleChirho {
             }
         }
         if finished_chirho != declarations_chirho.len() {
-            return Err(TcErrorChirho::new_chirho(
-                TcErrorKindChirho::TypeMismatchChirho,
-                "cyclic superclass declarations",
-            ));
+            return Err(TcErrorChirho::superclass_cycle_chirho());
         }
         Ok(())
     }
-    pub(super) fn signature_kinds_chirho(
+    /// A signature's binder kinds. The open run only checks consistency and returns none.
+    fn signature_kind_pass_chirho(
         &mut self,
         signature_chirho: &SurfaceSignatureChirho,
         captured_chirho: &HashMap<NameIdChirho, TyChirho>,
+        open_synonyms_chirho: bool,
     ) -> Result<HashMap<NameIdChirho, TyChirho>, TcErrorChirho> {
         let partial_chirho = self.module_chirho.ghc2021_chirho;
-        let mut inference_chirho = KindInferenceChirho::new_chirho(self);
+        let mut inference_chirho = KindInferenceChirho::new_chirho(self, open_synonyms_chirho);
         for (&name_chirho, &ty_chirho) in captured_chirho {
             let kind_chirho = inference_chirho
                 .checked_chirho
@@ -581,11 +647,27 @@ impl CheckedModuleChirho {
         let type_chirho = inference_chirho.node_chirho(KindNodeChirho::TypeChirho)?;
         inference_chirho.unify_chirho(actual_chirho, type_chirho)?;
         let mut kinds_chirho = HashMap::new();
+        if open_synonyms_chirho {
+            return Ok(kinds_chirho);
+        }
         for &binder_chirho in &signature_chirho.binders_chirho {
             let id_chirho = inference_chirho.variables_chirho[&binder_chirho];
             let kind_chirho = inference_chirho.finish_chirho(id_chirho, partial_chirho, 0)?;
             kinds_chirho.insert(binder_chirho, kind_chirho);
         }
         Ok(kinds_chirho)
+    }
+    pub(super) fn signature_kinds_chirho(
+        &mut self,
+        signature_chirho: &SurfaceSignatureChirho,
+        captured_chirho: &HashMap<NameIdChirho, TyChirho>,
+    ) -> Result<HashMap<NameIdChirho, TyChirho>, TcErrorChirho> {
+        self.kinds_or_generalization_chirho(|checked_chirho, open_synonyms_chirho| {
+            checked_chirho.signature_kind_pass_chirho(
+                signature_chirho,
+                captured_chirho,
+                open_synonyms_chirho,
+            )
+        })
     }
 }

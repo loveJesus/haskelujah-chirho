@@ -60,10 +60,7 @@ impl SolverChirho {
                 let (parent_chirho, _) = self.predicate_view_chirho(predicate_chirho)?;
                 match colors_chirho.get(&parent_chirho) {
                     Some(1) => {
-                        return Err(TcErrorChirho::new_chirho(
-                            TcErrorKindChirho::TypeMismatchChirho,
-                            "cycle in source class superclasses",
-                        ));
+                        return Err(TcErrorChirho::superclass_cycle_chirho());
                     }
                     Some(2) => {}
                     _ => {

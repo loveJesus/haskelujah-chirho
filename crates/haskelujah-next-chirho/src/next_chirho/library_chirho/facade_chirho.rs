@@ -300,6 +300,46 @@ pub(super) fn read_with_macros_chirho(
     })
 }
 
+/// A relay defines nothing: its slice re-exports names of one checked producer. The relay's
+/// pinned header must export each name itself and admit it from that producer alone, and the
+/// producer's own header must export it. Anything else declines.
+pub(super) fn validate_relay_chirho(
+    relay_chirho: &SourceManifestChirho,
+    producer_chirho: &SourceManifestChirho,
+) -> Result<(), NextErrorChirho> {
+    let relay_facade_chirho = read_chirho(relay_chirho.bytes_chirho, relay_chirho.module_chirho)?;
+    let producer_facade_chirho = read_chirho(
+        &cpp_chirho::facade_chirho(producer_chirho)?,
+        producer_chirho.module_chirho,
+    )?;
+    for name_chirho in relay_chirho.exports_chirho.unwrap_or_default().split(',') {
+        let key_chirho = (name_chirho.trim().to_string(), NamespaceChirho::ValueChirho);
+        let exports_chirho = |facade_chirho: &FacadeChirho| {
+            facade_chirho
+                .exports_chirho
+                .iter()
+                .any(|item_chirho| item_chirho.admits_chirho(&key_chirho, None))
+        };
+        let mut suppliers_chirho =
+            relay_facade_chirho
+                .imports_chirho
+                .iter()
+                .filter(|import_chirho| {
+                    import_chirho.usable_chirho && import_chirho.admits_chirho(&key_chirho, None)
+                });
+        let single_chirho = suppliers_chirho.next().is_some_and(|import_chirho| {
+            import_chirho.module_chirho == producer_chirho.module_chirho
+        }) && suppliers_chirho.next().is_none();
+        if !(exports_chirho(&relay_facade_chirho)
+            && single_chirho
+            && exports_chirho(&producer_facade_chirho))
+        {
+            return Err(unsupported_chirho());
+        }
+    }
+    Ok(())
+}
+
 fn routes_from_chirho(
     module_chirho: &str,
     key_chirho: &KeyChirho,

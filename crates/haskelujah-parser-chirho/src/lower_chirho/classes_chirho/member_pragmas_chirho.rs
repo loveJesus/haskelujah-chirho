@@ -189,13 +189,14 @@ impl LowerCtxChirho {
                                 columns_chirho.get(&start_chirho) == Some(&body_chirho)
                             })
                         };
-                        let admissible_chirho =
-                            class_chirho && layout_chirho && start_chirho >= tail_chirho;
+                        // A member's place in the body is the same in a class and in an
+                        // instance. Only MINIMAL belongs to classes alone.
+                        let positioned_chirho = layout_chirho && start_chirho >= tail_chirho;
                         let kind_chirho = match keyword_chirho {
-                            "MINIMAL" if admissible_chirho => {
+                            "MINIMAL" if class_chirho && positioned_chirho => {
                                 UnattachedMemberKindChirho::MinimalPragmaChirho
                             }
-                            "INLINE" if admissible_chirho => {
+                            "INLINE" if positioned_chirho => {
                                 UnattachedMemberKindChirho::InlinePragmaChirho
                             }
                             _ => UnattachedMemberKindChirho::UnsupportedChirho,

@@ -126,41 +126,39 @@ impl LowerCtxChirho {
             }
             _ => None,
         };
-        if let Some(newtype_alt_chirho) = newtype_alt_chirho {
-            if let AltConChirho::DataConChirho(con_name_chirho) = &newtype_alt_chirho.con_chirho {
-                if self.newtype_cons_chirho.contains(con_name_chirho)
-                    && newtype_alt_chirho.binders_chirho.len() == 1
-                {
-                    // Map the single field binder to the scrutinee.
-                    // The scrutinee value IS the unwrapped value.
-                    let binder_id_chirho = newtype_alt_chirho.binders_chirho[0].id_chirho;
-                    // Copy the scrutinee's resolution into the binder
-                    match scrutinee_chirho {
-                        CoreExprChirho::VarChirho(id_chirho) => {
-                            if let Some(idx_chirho) = self.arg_param_indices_chirho.get(id_chirho) {
-                                self.arg_param_indices_chirho
-                                    .insert(binder_id_chirho, *idx_chirho);
-                            } else if let Some(val_chirho) = self.env_chirho.get(id_chirho) {
-                                self.env_chirho.insert(binder_id_chirho, val_chirho.clone());
-                            }
-                        }
-                        _ => {
-                            // For non-variable scrutinees, allocate a
-                            // thunk on the heap and bind the binder to it.
-                            let scrut_entry_chirho = self.lower_expr_chirho(scrutinee_chirho);
-                            let thunk_chirho = ClosureChirho::thunk_chirho(
-                                CodePtrChirho(scrut_entry_chirho),
-                                "<newtype_scrut>",
-                                vec![],
-                            );
-                            let addr_chirho = self.heap_chirho.alloc_chirho(thunk_chirho);
-                            self.env_chirho
-                                .insert(binder_id_chirho, ValueChirho::HeapPtrChirho(addr_chirho));
-                        }
+        if let Some(newtype_alt_chirho) = newtype_alt_chirho
+            && let AltConChirho::DataConChirho(con_name_chirho) = &newtype_alt_chirho.con_chirho
+            && self.newtype_cons_chirho.contains(con_name_chirho)
+            && newtype_alt_chirho.binders_chirho.len() == 1
+        {
+            // Map the single field binder to the scrutinee.
+            // The scrutinee value IS the unwrapped value.
+            let binder_id_chirho = newtype_alt_chirho.binders_chirho[0].id_chirho;
+            // Copy the scrutinee's resolution into the binder
+            match scrutinee_chirho {
+                CoreExprChirho::VarChirho(id_chirho) => {
+                    if let Some(idx_chirho) = self.arg_param_indices_chirho.get(id_chirho) {
+                        self.arg_param_indices_chirho
+                            .insert(binder_id_chirho, *idx_chirho);
+                    } else if let Some(val_chirho) = self.env_chirho.get(id_chirho) {
+                        self.env_chirho.insert(binder_id_chirho, val_chirho.clone());
                     }
-                    return self.lower_expr_chirho(&newtype_alt_chirho.rhs_chirho);
+                }
+                _ => {
+                    // For non-variable scrutinees, allocate a
+                    // thunk on the heap and bind the binder to it.
+                    let scrut_entry_chirho = self.lower_expr_chirho(scrutinee_chirho);
+                    let thunk_chirho = ClosureChirho::thunk_chirho(
+                        CodePtrChirho(scrut_entry_chirho),
+                        "<newtype_scrut>",
+                        vec![],
+                    );
+                    let addr_chirho = self.heap_chirho.alloc_chirho(thunk_chirho);
+                    self.env_chirho
+                        .insert(binder_id_chirho, ValueChirho::HeapPtrChirho(addr_chirho));
                 }
             }
+            return self.lower_expr_chirho(&newtype_alt_chirho.rhs_chirho);
         }
 
         // Classify alternatives: constructor-based or literal-based.

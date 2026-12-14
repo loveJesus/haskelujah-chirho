@@ -24,3 +24,19 @@ Run the focused suites and lint through the canonical build launcher. For a reta
 ```
 
 The first two commands use a dependency tree without the driver, LLVM, Wasm, or Cranelift. The six checks that exercise those native backends run in the driver suite. When measuring build time, distinguish an initial build, a rebuild after editing one source file, and an already up-to-date test executable.
+
+## Measured, 2026-12-14
+
+On the Mac, `-j4`, debug profile, local build cache, at `39eddfc7` with the repairs of that day.
+
+| Build | Time |
+| --- | --- |
+| Tests of hir, tc, stg-lower and next from an empty cache (29 crates) | 10.1 s |
+| The same after editing one source file | 1.3 to 2.6 s |
+| Running the 229 next tests | 8.5 s |
+| The whole command-line binary from an empty cache (255 crates) | 31.8 s |
+| The same after editing a next source file | 3.2 s |
+
+Before the split the next tests were part of the legacy driver's test target. Its last attempt, for unit 764, timed out in a 340-second build turn before a test ran.
+
+`cargo tree -p haskelujah-next -e normal,build,dev` lists 29 crates. The legacy driver, LLVM, Wasm and Cranelift are not among them. `haskelujah-typing` is, as Core's type representation only.

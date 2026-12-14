@@ -34,6 +34,14 @@ impl TcErrorChirho {
             span_chirho: SpanChirho::DUMMY_CHIRHO,
         }
     }
+
+    /// A superclass cycle, in one wording whichever pass meets it first.
+    pub(crate) fn superclass_cycle_chirho() -> Self {
+        Self::new_chirho(
+            TcErrorKindChirho::TypeMismatchChirho,
+            "cycle in source class superclasses",
+        )
+    }
 }
 
 impl fmt::Display for TcErrorChirho {

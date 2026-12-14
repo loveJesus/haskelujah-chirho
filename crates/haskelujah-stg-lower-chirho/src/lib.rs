@@ -11,6 +11,7 @@
 //!    or thunks), building a name→HeapAddr environment.
 //! 2. **Lower**: Walk each binding's RHS expression, emitting `CodeChirho`
 //!    instructions into a code table.
+//!
 //! workflow: next-pipeline-chirho/crate-extraction-chirho
 
 #![forbid(unsafe_code)]
@@ -30,6 +31,11 @@ use haskelujah_runtime_chirho::{
     ArgSourceChirho, ClosureChirho, CodeChirho, DataConTagChirho, HeapAddrChirho, HeapChirho,
     MachineChirho, RecBindingSpecChirho, ValueChirho,
 };
+
+/// A `let` allocation stored after its group's code is known: the destination argument
+/// register slot, the arity (`Some` for a function, `None` for a thunk), the body's code
+/// pointer, the binding's name and its captures.
+type DeferredStoreAllocChirho = (usize, Option<u16>, u32, String, Vec<ArgSourceChirho>);
 
 /// Result of lowering a Core module to STG.
 #[derive(Debug)]
@@ -442,13 +448,7 @@ impl LowerCtxChirho {
                 body_chirho,
             } => {
                 // Deferred allocations: either Fun (has arity) or Thunk (arity=0)
-                let mut deferred_store_allocs_chirho: Vec<(
-                    usize,                // dest arg reg slot
-                    Option<u16>,          // arity: Some = fun, None = thunk
-                    u32,                  // code ptr for body
-                    String,               // name
-                    Vec<ArgSourceChirho>, // captures
-                )> = Vec::new();
+                let mut deferred_store_allocs_chirho: Vec<DeferredStoreAllocChirho> = Vec::new();
                 let mut deferred_rec_group_chirho: Option<Vec<RecBindingSpecChirho>> = None;
 
                 if *rec_chirho {
@@ -1017,10 +1017,9 @@ impl LowerCtxChirho {
                 }
                 if let Some(io_name_chirho) =
                     self.is_io_primop_chirho(*id_chirho).map(str::to_string)
+                    && let Some(value_chirho) = self.lower_io_primop_value_chirho(&io_name_chirho)
                 {
-                    if let Some(value_chirho) = self.lower_io_primop_value_chirho(&io_name_chirho) {
-                        return ArgSourceChirho::StaticChirho(value_chirho);
-                    }
+                    return ArgSourceChirho::StaticChirho(value_chirho);
                 }
                 let value_chirho = self
                     .lookup_chirho(*id_chirho)
@@ -1045,7 +1044,7 @@ impl LowerCtxChirho {
                         .max()
                         .unwrap_or(0);
                     let captures_chirho: Vec<ArgSourceChirho> = (0..=max_idx_chirho)
-                        .map(|i_chirho| ArgSourceChirho::ArgRegChirho(i_chirho))
+                        .map(ArgSourceChirho::ArgRegChirho)
                         .collect();
                     ArgSourceChirho::ThunkCodeChirho {
                         code_ptr_chirho: entry_chirho,
@@ -1078,10 +1077,9 @@ impl LowerCtxChirho {
                 }
                 if let Some(io_name_chirho) =
                     self.is_io_primop_chirho(*id_chirho).map(str::to_string)
+                    && let Some(value_chirho) = self.lower_io_primop_value_chirho(&io_name_chirho)
                 {
-                    if let Some(value_chirho) = self.lower_io_primop_value_chirho(&io_name_chirho) {
-                        return value_chirho;
-                    }
+                    return value_chirho;
                 }
                 self.lookup_chirho(*id_chirho)
                     .unwrap_or_else(|| self.missing_global_value_chirho(*id_chirho))
