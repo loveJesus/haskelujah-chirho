@@ -302,6 +302,7 @@ impl SolverChirho {
         image_chirho: TyChirho,
         scope_chirho: ScopeIdChirho,
         trail_chirho: &mut Vec<(MetaIdChirho, MetaCellChirho)>,
+        equations_chirho: &mut Vec<(TyChirho, TyChirho)>,
     ) -> Result<bool, TcErrorChirho> {
         let cell_chirho = self.arena_chirho.meta_cell_chirho(meta_chirho)?;
         if !self.arena_chirho.flexible_meta_chirho(meta_chirho)? {
@@ -376,14 +377,24 @@ impl SolverChirho {
         if self.arena_chirho.resolve_chirho(cell_chirho.kind_chirho)?
             != self.arena_chirho.resolve_chirho(actual_kind_chirho)?
         {
-            return Err(TcErrorChirho::new_chirho(
-                if self.arena_chirho.kind_is_partial_chirho(image_chirho)? {
-                    TcErrorKindChirho::UnsupportedChirho
-                } else {
-                    TcErrorKindChirho::KindMismatchChirho
-                },
-                "metavariable and image have different checked kinds",
-            ));
+            // TYPE r ~ TYPE s follows the same worklist and rollback
+            // trail as the value equation. A failed representation match
+            // must not publish either assignment.
+            if let Some(pair_chirho) = self
+                .arena_chirho
+                .representation_equality_chirho(cell_chirho.kind_chirho, actual_kind_chirho)?
+            {
+                equations_chirho.push(pair_chirho);
+            } else {
+                return Err(TcErrorChirho::new_chirho(
+                    if self.arena_chirho.kind_is_partial_chirho(image_chirho)? {
+                        TcErrorKindChirho::UnsupportedChirho
+                    } else {
+                        TcErrorKindChirho::KindMismatchChirho
+                    },
+                    "metavariable and image have different checked kinds",
+                ));
+            }
         }
         for other_chirho in promote_chirho {
             let previous_chirho = self.arena_chirho.meta_cell_chirho(other_chirho)?;
@@ -436,6 +447,7 @@ impl SolverChirho {
                             right_chirho,
                             equality_chirho.scope_chirho,
                             &mut trail_chirho,
+                            &mut work_chirho,
                         )? {
                             return Ok(false);
                         }
@@ -446,6 +458,7 @@ impl SolverChirho {
                             left_chirho,
                             equality_chirho.scope_chirho,
                             &mut trail_chirho,
+                            &mut work_chirho,
                         )? {
                             return Ok(false);
                         }

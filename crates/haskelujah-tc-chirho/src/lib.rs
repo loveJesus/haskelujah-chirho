@@ -21,7 +21,8 @@ mod tests_chirho;
 mod types_chirho;
 
 pub use check_chirho::{
-    AbstractionChirho, CheckedModuleChirho, WrapStepChirho, check_module_chirho,
+    AbstractionChirho, CheckedBodiesChirho, CheckedModuleChirho, WrapStepChirho,
+    check_module_chirho, check_primitive_bodies_chirho,
 };
 pub use error_chirho::{TcErrorChirho, TcErrorKindChirho};
 pub use schemes_chirho::SchemeChirho;

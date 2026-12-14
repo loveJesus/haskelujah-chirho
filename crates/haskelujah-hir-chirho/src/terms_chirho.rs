@@ -226,6 +226,9 @@ pub struct DeclaredBodyChirho {
 
 #[derive(Debug)]
 pub struct ModuleChirho {
+    // A catalogue proves identities only. The provenance stays on the HIR
+    // even if a caller takes the tree out of RenamedDeclarationsChirho.
+    pub(crate) names_only_chirho: bool,
     pub ghc2021_chirho: bool,
     pub unit_chirho: UnitIdentityChirho,
     pub module_chirho: String,
@@ -243,6 +246,13 @@ pub struct ModuleChirho {
     pub bindings_chirho: Vec<BindingChirho>,
     pub primitive_bindings_chirho: Vec<PrimitiveBindingChirho>,
     pub declared_bodies_chirho: std::collections::BTreeMap<NameIdChirho, DeclaredBodyChirho>,
+}
+
+impl ModuleChirho {
+    /// A catalogue does not establish orphan coverage or import evidence.
+    pub fn dependencies_need_checking_chirho(&self) -> bool {
+        self.names_only_chirho
+    }
 }
 
 #[derive(Debug, Clone, Copy)]

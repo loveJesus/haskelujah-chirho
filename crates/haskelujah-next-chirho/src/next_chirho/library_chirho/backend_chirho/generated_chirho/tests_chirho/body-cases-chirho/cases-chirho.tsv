@@ -1,0 +1,44 @@
+# For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. — John 3:16 (KJV)
+# ghc_9_14_1_chirho	next_chirho	signature_chirho	binders_chirho	body_chirho
+ok	ok	Int# -> Int#	xChirho	GHC.Internal.Prim.negateInt# xChirho
+GHC-83865	type	Int# -> Int#	xChirho	GHC.Internal.Prim.negateFloat# xChirho
+GHC-83865	type	Int# -> Word#	xChirho	GHC.Internal.Prim.chr# xChirho
+ok	ok	Int# -> Char#	xChirho	GHC.Internal.Prim.chr# xChirho
+GHC-83865	type	(# RealWorld #) -> RealWorld	xChirho	xChirho
+ok	ok	Array# a -> Int# -> (# a #)	xsChirho iChirho	GHC.Internal.Prim.indexArray# xsChirho iChirho
+GHC-18872	type	Array# a -> Int# -> a	xsChirho iChirho	GHC.Internal.Prim.indexArray# xsChirho iChirho
+ok	ok	Array# (Array# RealWorld) -> Int# -> (# Array# RealWorld #)	xsChirho iChirho	GHC.Internal.Prim.indexArray# xsChirho iChirho
+ok	ok	MutableArray# s a -> Int# -> State# s -> (# State# s, a #)	xsChirho iChirho sChirho	GHC.Internal.Prim.readArray# xsChirho iChirho sChirho
+GHC-25897	type	MutableArray# s a -> Int# -> State# t -> (# State# s, a #)	xsChirho iChirho tChirho	GHC.Internal.Prim.readArray# xsChirho iChirho tChirho
+GHC-18872	type	MutableArray# s a -> Int# -> State# s -> (# a, State# s #)	xsChirho iChirho sChirho	GHC.Internal.Prim.readArray# xsChirho iChirho sChirho
+GHC-25897	type	a -> b	xChirho	xChirho
+ok	ok	a -> a	xChirho	xChirho
+ok	unsupported	a -> a	xChirho	GHC.Internal.Prim.coerce xChirho
+GHC-10283	unsupported	a -> b	xChirho	GHC.Internal.Prim.coerce xChirho
+ok	ok	a -> Int#	xChirho	GHC.Internal.Prim.raise# xChirho
+ok	ok	a -> (# State# RealWorld, a #)	xChirho	GHC.Internal.Prim.raise# xChirho
+GHC-18872	type	Int# -> a	xChirho	GHC.Internal.Prim.raise# xChirho
+GHC-08522	type	Int# -> a	xChirho	GHC.Internal.Prim.tagToEnum# xChirho
+GHC-83865	type	Int# -> Int#	xChirho	xChirho xChirho
+GHC-83865	type	Int# -> Int#	xChirho	(GHC.Internal.Prim.+#) xChirho
+ok	ok	Int# -> Int#	xChirho	(GHC.Internal.Prim.+#) xChirho xChirho
+ok	ok	(Int# -> Int#) -> Int# -> Int#	fChirho xChirho	fChirho (fChirho xChirho)
+GHC-83865	type	(Int# -> Int#) -> Float# -> Int#	fChirho xChirho	fChirho xChirho
+ok	ok	a -> State# RealWorld -> (State# RealWorld -> Int#) -> Int#	aChirho sChirho kChirho	GHC.Internal.Prim.keepAlive# aChirho sChirho kChirho
+ok	ok	Int# -> Float# -> Int#	nChirho xChirho	nChirho
+GHC-49356	type	Int# -> RealWorld	xChirho	GHC.Internal.Prim.tagToEnum# xChirho
+GHC-08522	type	Int# -> Int#	xChirho	GHC.Internal.Prim.tagToEnum# xChirho
+GHC-36495	type	Int# -> a		GHC.Internal.Prim.tagToEnum#
+GHC-18872	type	Int# -> Int#	xChirho	GHC.Internal.Prim.seq xChirho xChirho
+ok	ok	a -> Int# -> Int#	xChirho nChirho	GHC.Internal.Prim.seq xChirho nChirho
+GHC-48099	type	State# RealWorld		GHC.Internal.Prim.realWorld#
+ok	ok	a -> State# RealWorld	xChirho	GHC.Internal.Prim.realWorld#
+ok	ok	Int# -> (Int# -> Int#)	xChirho	(GHC.Internal.Prim.+#) xChirho
+ok	ok	Int# -> Int#		GHC.Internal.Prim.negateInt#
+GHC-18872	type	Int# -> Int#	xChirho	GHC.Internal.Prim.raise# (GHC.Internal.Prim.chr# xChirho)
+ok	ok	Array# RealWorld -> Int#	xChirho	GHC.Internal.Prim.sizeofArray# xChirho
+GHC-83865	type	Float# -> Int#	xChirho	GHC.Internal.Prim.ord# xChirho
+GHC-25897	type	a -> b -> a	xChirho yChirho	GHC.Internal.Prim.seq xChirho yChirho
+ok	ok	a -> b -> b	xChirho yChirho	GHC.Internal.Prim.seq xChirho yChirho
+GHC-48099	type	Int#		identityChirho
+ok	ok	a -> b -> a	xChirho yChirho	GHC.Internal.Prim.seq yChirho xChirho

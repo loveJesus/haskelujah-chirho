@@ -886,6 +886,7 @@ fn lower_stage_chirho(
     let mut exports_chirho = lower_chirho.exports_chirho(module_chirho)?;
     exports_chirho.extend(wired_exports_chirho);
     Ok(ModuleChirho {
+        names_only_chirho: catalogue_chirho.is_some(),
         ghc2021_chirho: lower_chirho.ghc2021_chirho,
         unit_chirho: lower_chirho.unit_chirho,
         module_chirho: lower_chirho.module_chirho,

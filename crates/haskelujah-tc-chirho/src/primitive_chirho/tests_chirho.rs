@@ -209,3 +209,90 @@ fn sharing_and_exhaustion_in_nested_representations_chirho() {
     );
     assert!(arena_chirho.kind_chirho(node_chirho).is_ok());
 }
+
+#[test]
+fn value_and_representation_commit_or_roll_back_together_chirho() {
+    use crate::{EqualityChirho, SolverChirho};
+    for bad_result_chirho in [false, true] {
+        let mut solver_chirho = SolverChirho::new_chirho(4096);
+        let scope_chirho = solver_chirho.root_chirho();
+        let arena_chirho = &mut solver_chirho.arena_chirho;
+        let runtime_chirho = arena_chirho
+            .primitive_atom_chirho(PrimitiveHeadChirho::RuntimeRepChirho)
+            .unwrap();
+        let rep_chirho = arena_chirho.fresh_meta_chirho(0, runtime_chirho).unwrap();
+        let kind_chirho = arena_chirho.type_at_chirho(rep_chirho).unwrap();
+        let alpha_chirho = arena_chirho.fresh_meta_chirho(0, kind_chirho).unwrap();
+        let int_chirho = applied_chirho(arena_chirho, "Int#", &[]);
+        let bytes_chirho = applied_chirho(arena_chirho, "ByteArray#", &[]);
+        let other_chirho = if bad_result_chirho {
+            bytes_chirho
+        } else {
+            int_chirho
+        };
+        let left_chirho = arena_chirho
+            .primitive_arrow_chirho(None, alpha_chirho, int_chirho)
+            .unwrap();
+        let right_chirho = arena_chirho
+            .primitive_arrow_chirho(None, bytes_chirho, other_chirho)
+            .unwrap();
+        let bytes_kind_chirho = arena_chirho.kind_chirho(bytes_chirho).unwrap();
+        let bytes_rep_chirho = arena_chirho
+            .representation_of_kind_chirho(bytes_kind_chirho)
+            .unwrap();
+        solver_chirho.want_chirho(EqualityChirho {
+            left_chirho,
+            right_chirho,
+            scope_chirho,
+            span_chirho: haskelujah_span_chirho::SpanChirho::DUMMY_CHIRHO,
+        });
+        let result_chirho = solver_chirho.solve_chirho();
+        assert_eq!(result_chirho.is_err(), bad_result_chirho);
+        let resolve_chirho = |ty_chirho| {
+            solver_chirho
+                .arena_chirho
+                .resolve_chirho(ty_chirho)
+                .unwrap()
+        };
+        assert_eq!(
+            resolve_chirho(alpha_chirho),
+            if bad_result_chirho {
+                alpha_chirho
+            } else {
+                bytes_chirho
+            }
+        );
+        assert_eq!(
+            resolve_chirho(rep_chirho),
+            if bad_result_chirho {
+                rep_chirho
+            } else {
+                bytes_rep_chirho
+            }
+        );
+    }
+}
+
+#[test]
+fn concrete_representation_mismatch_never_publishes_an_image_chirho() {
+    use crate::{EqualityChirho, SolverChirho};
+    let mut solver_chirho = SolverChirho::new_chirho(4096);
+    let arena_chirho = &mut solver_chirho.arena_chirho;
+    let type_chirho = arena_chirho.con_chirho(TyConChirho::TypeChirho).unwrap();
+    let lifted_chirho = arena_chirho.fresh_meta_chirho(0, type_chirho).unwrap();
+    let int_chirho = applied_chirho(arena_chirho, "Int#", &[]);
+    solver_chirho.want_chirho(EqualityChirho {
+        left_chirho: lifted_chirho,
+        right_chirho: int_chirho,
+        scope_chirho: solver_chirho.root_chirho(),
+        span_chirho: haskelujah_span_chirho::SpanChirho::DUMMY_CHIRHO,
+    });
+    assert!(solver_chirho.solve_chirho().is_err());
+    assert_eq!(
+        solver_chirho
+            .arena_chirho
+            .resolve_chirho(lifted_chirho)
+            .unwrap(),
+        lifted_chirho
+    );
+}

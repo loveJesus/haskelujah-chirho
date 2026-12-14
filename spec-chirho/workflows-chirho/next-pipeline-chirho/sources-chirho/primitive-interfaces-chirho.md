@@ -58,6 +58,35 @@ The shared syntax tree preserves the difference between parentheses, boxed tuple
 
 On 2026-12-14 the reader resolved 734 wrapper bindings, each exported once. The installed `GHC.Internal.PrimopWrappers` interface supplied the independent answer through GHC's API. All 734 schemes including quantified kinds and hidden representation arguments matched, 100,712 bytes in `wrappers-chirho.tsv`. Negative controls cover missing and ambiguous imports, wrong-unit homonyms, qualified names used without qualification, invalid argument kinds, and small budgets. Five temporary changes to the name or tuple checks each failed a test. This comparison establishes the written signatures only. The separate source, pragma, body, evidence and code gates still apply.
 
+## Checking primitive uses in Haskell bodies
+
+`haskelujah_tc_chirho::check_primitive_bodies_chirho` consumes a module renamed with the catalogue. This entry checks signed function definitions, ordinary application, variable and wildcard patterns and unqualified or qualified uses of primitive values. Its result exposes the bindings checked and the bounded arena cost. It has no interface exporter and no executable code. Passing the same HIR to the normal checker without checked dependencies is refused.
+
+```mermaid
+flowchart TD
+    named_chirho[Renamed Haskell source] --> scopes_chirho[Allocate fresh signature scopes]
+    scopes_chirho --> headers_chirho[Check all written headers in one arena]
+    headers_chirho --> ordinary_chirho[Ordinary HIR expression and pattern checker]
+    names_chirho[Resolve the original of each imported use] --> scheme_chirho[Check and instantiate the actual primitive scheme]
+    scheme_chirho --> ordinary_chirho
+    ordinary_chirho --> equality_chirho[Solve type and runtime representation equalities together]
+    equality_chirho --> uses_chirho[Verify fixed layouts and special application rules]
+    equality_chirho -->|failed equation| undo_chirho[Undo value and layout assignments]
+    uses_chirho --> checked_chirho[Checked source bodies only]
+```
+
+Each fresh value type in this stage has kind `TYPE r` for a fresh `RuntimeRep` variable. Its assignment and the representation equality use the same solver transaction. `Type` denotes `TYPE (BoxedRep Lifted)`. Equality of representations alone cannot make different Haskell types interchangeable. The ordinary lifted-only path keeps its existing kinds.
+
+GHC checks a use of `tagToEnum#` against an enumeration in addition to checking its scheme (GHC.Tc.Gen.App). A polymorphic result, a primitive non-enumeration and an unapplied primitive are all rejected. A declared type whose constructors are still unknown blocks the check. Top-level unlifted bindings are rejected in this subset. Functions may take and return unlifted values. A constrained invocation such as `coerce` needs evidence and remains unsupported.
+
+On December 14 all 734 actual wrapper bodies passed this stage, including higher-order operations and nested representation arguments. The next test uses the same module with one less unit than the measured allocation cost and requires a resource error. In the 42 additional signed cases GHC 9.14.1 accepted 20 and rejected 22. Next agreed on 19 successes and 21 errors. It declined the two uses of `coerce`, one positive and one negative. To reproduce the GHC side in a worktree, run the following command under the shared build lock.
+
+```sh
+python3 -I -B crates/haskelujah-next-chirho/src/next_chirho/library_chirho/backend_chirho/generated_chirho/tests_chirho/body-cases-chirho/compare_chirho.py
+```
+
+Both compilers read the same test header, parameters, signatures and expressions. The first diagnostic code records GHC's answer. Changing the representation equation, error rollback, top-level check, enumeration check or blocked interface path each broke a control.
+
 ## Reproducing the comparison
 
 The input and licence are exact copies from the [GHC 9.14.1 source archive](https://downloads.haskell.org/ghc/9.14.1/ghc-9.14.1-src.tar.xz), SHA-256 `2a83779c9af86554a3289f2787a38d6aa83d00d136aa9f920361dd693c101e77`. Preserve the licence in source and binary distribution materials. The comparison extracts only the six generator source modules into a private temporary directory. The release's generated Lexer.hs uses `tail` and GHC reports GHC-63394 there. The two local Haskell readers compile with warnings as errors.

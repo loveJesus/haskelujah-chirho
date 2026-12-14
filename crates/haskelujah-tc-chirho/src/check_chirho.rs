@@ -16,6 +16,9 @@ use crate::{
     TcErrorKindChirho, TyChirho, TyConChirho, TyNodeChirho,
 };
 
+#[path = "primitive_chirho/bodies_chirho.rs"]
+mod bodies_chirho;
+pub use bodies_chirho::{CheckedBodiesChirho, check_primitive_bodies_chirho};
 #[path = "class_chirho/classes_chirho.rs"]
 mod classes_chirho;
 #[path = "data_chirho.rs"]
@@ -245,6 +248,9 @@ impl CheckedModuleChirho {
     }
 
     fn infer_chirho(&mut self, expression_chirho: &ExprChirho) -> Result<TyChirho, TcErrorChirho> {
+        if self.module_chirho.dependencies_need_checking_chirho() {
+            self.check_dependency_chirho(expression_chirho)?;
+        }
         let ty_chirho = match &expression_chirho.kind_chirho {
             ExprKindChirho::DeclaredBodyChirho(_) => {
                 return Err(TcErrorChirho::new_chirho(
@@ -306,11 +312,8 @@ impl CheckedModuleChirho {
             ExprKindChirho::AppChirho(function_chirho, argument_chirho) => {
                 let function_chirho = self.infer_chirho(function_chirho)?;
                 let argument_chirho = self.infer_chirho(argument_chirho)?;
-                let result_chirho = self.fresh_chirho()?;
-                let expected_chirho = self
-                    .solver_chirho
-                    .arena_chirho
-                    .function_chirho(argument_chirho, result_chirho)?;
+                let result_chirho = self.fresh_value_chirho()?;
+                let expected_chirho = self.value_arrow_chirho(argument_chirho, result_chirho)?;
                 self.want_chirho(
                     function_chirho,
                     expected_chirho,
@@ -321,16 +324,13 @@ impl CheckedModuleChirho {
             ExprKindChirho::LamChirho(parameters_chirho, body_chirho) => {
                 let mut arguments_chirho = Vec::new();
                 for name_chirho in parameters_chirho {
-                    let ty_chirho = self.fresh_chirho()?;
+                    let ty_chirho = self.fresh_value_chirho()?;
                     self.names_chirho.insert(*name_chirho, ty_chirho);
                     arguments_chirho.push(ty_chirho);
                 }
                 let mut result_chirho = self.infer_chirho(body_chirho)?;
                 for argument_chirho in arguments_chirho.into_iter().rev() {
-                    result_chirho = self
-                        .solver_chirho
-                        .arena_chirho
-                        .function_chirho(argument_chirho, result_chirho)?;
+                    result_chirho = self.value_arrow_chirho(argument_chirho, result_chirho)?;
                 }
                 result_chirho
             }
@@ -389,13 +389,12 @@ impl CheckedModuleChirho {
     }
 }
 
-pub fn check_module_chirho(
+fn checking_context_chirho(
     module_chirho: ModuleChirho,
-    ceiling_chirho: usize,
-) -> Result<CheckedModuleChirho, TcErrorChirho> {
-    let solver_chirho = SolverChirho::new_chirho(ceiling_chirho);
+    solver_chirho: SolverChirho,
+) -> CheckedModuleChirho {
     let scope_chirho = solver_chirho.root_chirho();
-    let mut checked_chirho = CheckedModuleChirho {
+    CheckedModuleChirho {
         module_chirho,
         solver_chirho,
         expressions_chirho: HashMap::new(),
@@ -409,7 +408,21 @@ pub fn check_module_chirho(
         references_chirho: HashMap::new(),
         declared_body_uses_chirho: Default::default(),
         scope_chirho,
-    };
+    }
+}
+
+pub fn check_module_chirho(
+    module_chirho: ModuleChirho,
+    ceiling_chirho: usize,
+) -> Result<CheckedModuleChirho, TcErrorChirho> {
+    if module_chirho.dependencies_need_checking_chirho() {
+        return Err(TcErrorChirho::new_chirho(
+            TcErrorKindChirho::UnsupportedChirho,
+            "a name-only catalogue is not a checked import interface",
+        ));
+    }
+    let mut checked_chirho =
+        checking_context_chirho(module_chirho, SolverChirho::new_chirho(ceiling_chirho));
     checked_chirho.wired_constructors_chirho()?;
     checked_chirho.import_interfaces_chirho()?;
     let data_chirho = std::mem::take(&mut checked_chirho.module_chirho.data_chirho);

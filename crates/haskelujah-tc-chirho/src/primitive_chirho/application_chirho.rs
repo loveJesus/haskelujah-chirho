@@ -83,7 +83,7 @@ impl TypeArenaChirho {
 
     /// A primitive domain/result may be TYPE r. This is separate from
     /// admitting source bindings or executable code over unlifted values.
-    pub(super) fn primitive_arrow_chirho(
+    pub(crate) fn primitive_arrow_chirho(
         &mut self,
         mult_chirho: Option<TyChirho>,
         domain_chirho: TyChirho,

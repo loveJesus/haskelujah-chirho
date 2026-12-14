@@ -416,7 +416,7 @@ impl CheckedModuleChirho {
             .iter()
             .map(|input_chirho| self.infer_chirho(input_chirho))
             .collect::<Result<Vec<_>, _>>()?;
-        let result_chirho = self.fresh_chirho()?;
+        let result_chirho = self.fresh_value_chirho()?;
         for arm_chirho in arms_chirho {
             if arm_chirho.patterns_chirho.len() != inputs_chirho.len() {
                 return Err(TcErrorChirho::new_chirho(

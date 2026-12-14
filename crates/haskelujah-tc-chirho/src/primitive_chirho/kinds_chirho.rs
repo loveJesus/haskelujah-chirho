@@ -34,7 +34,7 @@ impl TypeArenaChirho {
         Ok(ty_chirho)
     }
 
-    pub(super) fn primitive_atom_chirho(
+    pub(crate) fn primitive_atom_chirho(
         &mut self,
         head_chirho: PrimitiveHeadChirho,
     ) -> Result<TyChirho, TcErrorChirho> {
@@ -47,10 +47,19 @@ impl TypeArenaChirho {
         expected_chirho: TyChirho,
     ) -> Result<(), TcErrorChirho> {
         let actual_chirho = self.kind_chirho(ty_chirho)?;
-        if self.resolve_chirho(actual_chirho)? != self.resolve_chirho(expected_chirho)? {
-            return Err(invalid_kind_chirho());
+        if self.resolve_chirho(actual_chirho)? == self.resolve_chirho(expected_chirho)? {
+            return Ok(());
         }
-        Ok(())
+        // During inference a representation or levity variable inside
+        // TYPE can already have been assigned, without rewriting its parent.
+        if let Some((left_chirho, right_chirho)) =
+            self.representation_equality_chirho(actual_chirho, expected_chirho)?
+            && self.replace_chirho(left_chirho, Default::default())?
+                == self.replace_chirho(right_chirho, Default::default())?
+        {
+            return Ok(());
+        }
+        Err(invalid_kind_chirho())
     }
 
     fn unary_chirho(
@@ -72,7 +81,7 @@ impl TypeArenaChirho {
 
     /// Type is precisely TYPE (BoxedRep Lifted). Ordinary types and
     /// generated types must agree on this one interned representation.
-    pub(super) fn type_at_chirho(
+    pub(crate) fn type_at_chirho(
         &mut self,
         rep_chirho: TyChirho,
     ) -> Result<TyChirho, TcErrorChirho> {
@@ -94,7 +103,7 @@ impl TypeArenaChirho {
 
     /// Extract the representation only if the type can actually be a
     /// function domain, result or tuple field. Kinds and constraints differ.
-    pub(super) fn representation_of_kind_chirho(
+    pub(crate) fn representation_of_kind_chirho(
         &mut self,
         kind_chirho: TyChirho,
     ) -> Result<TyChirho, TcErrorChirho> {
@@ -108,6 +117,32 @@ impl TypeArenaChirho {
         }
         self.unary_chirho(kind_chirho, NamedChirho(key_chirho("TYPE")?))?
             .ok_or_else(invalid_kind_chirho)
+    }
+
+    /// Decompose an equality between two value kinds. No other kind
+    /// (notably Constraint, RuntimeRep or a class parameter kind) can
+    /// acquire the representation of an ordinary value by default.
+    pub(crate) fn representation_equality_chirho(
+        &mut self,
+        left_chirho: TyChirho,
+        right_chirho: TyChirho,
+    ) -> Result<Option<(TyChirho, TyChirho)>, TcErrorChirho> {
+        for kind_chirho in [left_chirho, right_chirho] {
+            let kind_chirho = self.resolve_chirho(kind_chirho)?;
+            if !matches!(
+                self.node_chirho(kind_chirho)?,
+                TyNodeChirho::ConChirho(TyConChirho::TypeChirho)
+            ) && self
+                .unary_chirho(kind_chirho, NamedChirho(key_chirho("TYPE")?))?
+                .is_none()
+            {
+                return Ok(None);
+            }
+        }
+        Ok(Some((
+            self.representation_of_kind_chirho(left_chirho)?,
+            self.representation_of_kind_chirho(right_chirho)?,
+        )))
     }
 
     pub(super) fn levity_chirho(&self, rep_chirho: TyChirho) -> Result<TyChirho, TcErrorChirho> {

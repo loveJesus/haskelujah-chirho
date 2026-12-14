@@ -47,16 +47,20 @@ impl NameCatalogueChirho {
     }
 }
 
-/// Deliberately does not expose a ModuleChirho or any importable interface.
-/// A successful rename establishes identities even for still-untyped names.
+/// A successful rename establishes identity even for still-untyped names.
+/// Its whole tree retains the name-only provenance. It cannot go through
+/// the full checker or be published as an importable interface.
 #[derive(Debug)]
 pub struct RenamedDeclarationsChirho {
-    pub unit_chirho: UnitIdentityChirho,
-    pub module_chirho: String,
-    pub names_chirho: Vec<NameInfoChirho>,
-    pub bindings_chirho: Vec<BindingChirho>,
-    pub exports_chirho: Vec<NameIdChirho>,
-    pub ghc2021_chirho: bool,
+    pub hir_chirho: ModuleChirho,
+}
+
+impl std::ops::Deref for RenamedDeclarationsChirho {
+    type Target = ModuleChirho;
+
+    fn deref(&self) -> &Self::Target {
+        &self.hir_chirho
+    }
 }
 
 pub fn rename_declarations_chirho(
@@ -78,12 +82,7 @@ pub fn rename_declarations_chirho(
         Some(catalogue_chirho),
     )?;
     Ok(RenamedDeclarationsChirho {
-        unit_chirho: renamed_chirho.unit_chirho,
-        module_chirho: renamed_chirho.module_chirho,
-        names_chirho: renamed_chirho.names_chirho,
-        bindings_chirho: renamed_chirho.bindings_chirho,
-        exports_chirho: renamed_chirho.exports_chirho,
-        ghc2021_chirho: renamed_chirho.ghc2021_chirho,
+        hir_chirho: renamed_chirho,
     })
 }
 

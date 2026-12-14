@@ -132,6 +132,30 @@ fn actual_plan_owns_the_generated_modules_and_dependencies_chirho() {
 }
 
 #[test]
+fn actual_wrapper_bodies_chirho() {
+    let renamed_chirho = planned_wrappers_chirho();
+    let checked_chirho =
+        haskelujah_tc_chirho::check_primitive_bodies_chirho(renamed_chirho, 1 << 20).unwrap();
+    assert_eq!(checked_chirho.bindings_chirho().len(), 734);
+    let needed_chirho = checked_chirho.allocation_count_chirho();
+    assert!(needed_chirho < 1 << 20);
+    let short_chirho = haskelujah_tc_chirho::check_primitive_bodies_chirho(
+        planned_wrappers_chirho(),
+        needed_chirho - 1,
+    )
+    .unwrap_err();
+    assert_eq!(short_chirho.kind_chirho, TcErrorKindChirho::ResourceChirho);
+    let bypass_chirho =
+        haskelujah_tc_chirho::check_module_chirho(planned_wrappers_chirho().hir_chirho, 1 << 20)
+            .unwrap_err();
+    assert_eq!(
+        bypass_chirho.kind_chirho,
+        TcErrorKindChirho::UnsupportedChirho
+    );
+    assert!(bypass_chirho.message_chirho.contains("catalogue"));
+}
+
+#[test]
 fn real_wrapper_signatures_chirho() {
     let renamed_chirho = planned_wrappers_chirho();
     assert_eq!(renamed_chirho.module_chirho, WRAPPERS_MODULE_CHIRHO);
@@ -336,6 +360,7 @@ fn declared_signature_kinds_come_from_the_owner_chirho() {
     );
     // Spelling alone is never authority, even with the right module name.
     let array_chirho = signed_chirho
+        .hir_chirho
         .names_chirho
         .iter_mut()
         .find(|name_chirho| name_chirho.occurrence_chirho == "Array#")
@@ -358,4 +383,67 @@ fn declared_signature_kinds_come_from_the_owner_chirho() {
             "{bad_chirho}"
         );
     }
+}
+
+#[test]
+fn signed_bodies_follow_actual_uses_chirho() {
+    // GHC 9.14.1, -fno-code -package ghc-internal. The first column
+    // records the compiler's first diagnostic. Unsupported cases cannot
+    // serve as type verdicts in either direction.
+    let inputs_chirho = catalogue_chirho();
+    let mut mismatches_chirho = Vec::new();
+    let mut count_chirho = 0;
+    for row_chirho in include_str!("body-cases-chirho/cases-chirho.tsv").lines() {
+        if row_chirho.starts_with('#') || row_chirho.is_empty() {
+            continue;
+        }
+        let parts_chirho: Vec<_> = row_chirho.split('\t').collect();
+        let [
+            ghc_chirho,
+            expected_chirho,
+            signature_chirho,
+            parameters_chirho,
+            body_chirho,
+        ] = parts_chirho.as_slice()
+        else {
+            panic!("{row_chirho}")
+        };
+        let header_chirho = include_str!("body-cases-chirho/HeaderChirho.hs");
+        let source_chirho = format!(
+            "{header_chirho}\nidentityChirho :: {signature_chirho}\nidentityChirho {parameters_chirho} = {body_chirho}\n"
+        );
+        let renamed_chirho = rename_chirho(&source_chirho, &inputs_chirho, LimitsChirho::default())
+            .unwrap_or_else(|error_chirho| panic!("{row_chirho} {error_chirho:?}"));
+        let result_chirho =
+            haskelujah_tc_chirho::check_primitive_bodies_chirho(renamed_chirho, 1 << 18);
+        let actual_chirho = match result_chirho
+            .as_ref()
+            .err()
+            .map(|err_chirho| err_chirho.kind_chirho)
+        {
+            None => "ok",
+            Some(TcErrorKindChirho::UnsupportedChirho) => "unsupported",
+            Some(
+                TcErrorKindChirho::TypeMismatchChirho
+                | TcErrorKindChirho::KindMismatchChirho
+                | TcErrorKindChirho::InfiniteTypeChirho,
+            ) => "type",
+            other_chirho => panic!("{row_chirho} {other_chirho:?}"),
+        };
+        if actual_chirho != *expected_chirho
+            || (actual_chirho != "unsupported" && (actual_chirho == "ok") != (*ghc_chirho == "ok"))
+        {
+            mismatches_chirho.push(format!(
+                "{row_chirho} => {actual_chirho} {:?}",
+                result_chirho.err()
+            ));
+        }
+        count_chirho += 1;
+    }
+    assert_eq!(count_chirho, 42);
+    assert!(
+        mismatches_chirho.is_empty(),
+        "{}",
+        mismatches_chirho.join("\n")
+    );
 }

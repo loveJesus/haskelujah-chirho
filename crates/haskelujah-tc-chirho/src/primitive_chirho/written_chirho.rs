@@ -33,6 +33,14 @@ impl<'module_chirho> HeaderCheckerChirho<'module_chirho> {
     /// A header is a type for comparison. Body checking, instance search
     /// and evidence for execution are separate steps.
     pub fn binding_chirho(&mut self, index_chirho: usize) -> Result<SchemeChirho, TcErrorChirho> {
+        self.binding_at_level_chirho(index_chirho, 0)
+    }
+
+    pub(crate) fn binding_at_level_chirho(
+        &mut self,
+        index_chirho: usize,
+        level_chirho: u32,
+    ) -> Result<SchemeChirho, TcErrorChirho> {
         let binding_chirho = self
             .module_chirho
             .bindings_chirho
@@ -41,12 +49,13 @@ impl<'module_chirho> HeaderCheckerChirho<'module_chirho> {
         let signature_chirho = binding_chirho.signature_chirho.as_ref().ok_or_else(|| {
             unsupported_chirho("a binding without a written type needs inference")
         })?;
-        self.signature_chirho(signature_chirho)
+        self.signature_chirho(signature_chirho, level_chirho)
     }
 
     fn signature_chirho(
         &mut self,
         signature_chirho: &SurfaceSignatureChirho,
+        level_chirho: u32,
     ) -> Result<SchemeChirho, TcErrorChirho> {
         if !signature_chirho.context_chirho.is_empty() {
             return Err(unsupported_chirho(
@@ -79,7 +88,9 @@ impl<'module_chirho> HeaderCheckerChirho<'module_chirho> {
                 ));
             }
             self.arena_chirho.reserve_auxiliary_chirho()?;
-            let (_, variable_chirho) = self.arena_chirho.fresh_rigid_chirho(0, type_chirho)?;
+            let (_, variable_chirho) = self
+                .arena_chirho
+                .fresh_rigid_chirho(level_chirho, type_chirho)?;
             if parameters_chirho
                 .insert(binder_chirho, variable_chirho)
                 .is_some()
