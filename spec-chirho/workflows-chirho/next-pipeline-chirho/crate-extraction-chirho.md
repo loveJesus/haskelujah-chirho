@@ -37,6 +37,6 @@ On the Mac, `-j4`, debug profile, local build cache, at `39eddfc7` with the repa
 | The whole command-line binary from an empty cache (255 crates) | 31.8 s |
 | The same after editing a next source file | 3.2 s |
 
-Before the split the next tests were part of the legacy driver's test target. Its last attempt, for unit 764, timed out in a 340-second build turn before a test ran.
+Before the split, Next tests shared the legacy driver's test target. Unit 764's first functional attempt reached its 60-second child timeout during compilation (adapter exit 143), with zero test outcomes. The later 340-second proposal never started. No comparable warm timing for that tree was collected, so these measurements establish the current cost only.
 
 `cargo tree -p haskelujah-next -e normal,build,dev` lists 29 crates. The legacy driver, LLVM, Wasm and Cranelift are not among them. `haskelujah-typing` is, as Core's type representation only.
