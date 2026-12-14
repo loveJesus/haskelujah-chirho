@@ -1957,6 +1957,7 @@ dependencies = [
  "haskelujah-core",
  "haskelujah-hir",
  "haskelujah-parser",
+ "haskelujah-prim",
  "haskelujah-runtime",
  "haskelujah-span",
  "haskelujah-stg-lower",

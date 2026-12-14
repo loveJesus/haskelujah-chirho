@@ -14,6 +14,7 @@ haskelujah-ast-chirho = { package = "haskelujah-ast", path = "../haskelujah-ast-
 haskelujah-core-chirho = { package = "haskelujah-core", path = "../haskelujah-core-chirho", version = "0.1.2" }
 haskelujah-hir-chirho = { package = "haskelujah-hir", path = "../haskelujah-hir-chirho", version = "0.1.2" }
 haskelujah-parser-chirho = { package = "haskelujah-parser", path = "../haskelujah-parser-chirho", version = "0.1.2" }
+haskelujah-prim-chirho = { package = "haskelujah-prim", path = "../haskelujah-prim-chirho", version = "0.1.35" }
 haskelujah-runtime-chirho = { package = "haskelujah-runtime", path = "../haskelujah-runtime-chirho", version = "0.1.2" }
 haskelujah-span-chirho = { package = "haskelujah-span", path = "../haskelujah-span-chirho", version = "0.1.2" }
 haskelujah-stg-lower-chirho = { package = "haskelujah-stg-lower", path = "../haskelujah-stg-lower-chirho", version = "0.1.35" }

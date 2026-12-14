@@ -19,6 +19,7 @@ mod generalization_tests_chirho;
 mod io_chirho;
 mod library_chirho;
 pub use io_chirho::{MainOutcomeChirho, RunLimitsChirho, run_main_chirho, run_main_file_chirho};
+pub use library_chirho::backend_chirho::generated_chirho;
 #[cfg(test)]
 #[path = "tests_chirho/list_operators_tests_chirho.rs"]
 mod list_operators_tests_chirho;

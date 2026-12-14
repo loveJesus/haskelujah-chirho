@@ -13,6 +13,9 @@ flowchart TD
     wired_chirho[Primitive kinds, roles and wired identifiers] --> types_chirho
     types_chirho --> prim_chirho[GHC.Internal.Prim]
     expand_chirho --> wrappers_chirho[GHC.Internal.PrimopWrappers source]
+    prim_chirho --> original_chirho[Next checks unit, defining module and namespace]
+    original_chirho --> decl_chirho[Resolve declaration by exact occurrence]
+    wrappers_chirho --> ordinary_chirho[Ordinary source reader for the compiler unit]
     api_chirho[GHC compiler API] --> compare_chirho[Compare signatures, roles, effects and attributes]
     gen_chirho[Original genprimopcode] --> compare_chirho
     prim_chirho --> compare_chirho

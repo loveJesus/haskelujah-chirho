@@ -10,6 +10,7 @@ use haskelujah_runtime_chirho::{
     show_number_chirho::ShowNumberOperationChirho,
 };
 use haskelujah_span_chirho::FileIdChirho;
+pub mod generated_chirho;
 mod integer_chirho;
 pub(in crate::next_chirho) mod io_chirho;
 mod show_chirho;
