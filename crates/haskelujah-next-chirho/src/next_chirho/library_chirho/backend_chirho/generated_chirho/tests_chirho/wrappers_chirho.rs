@@ -4,21 +4,14 @@
 //! workflow: next-pipeline-chirho/sources-chirho/primitive-interfaces-chirho
 
 use super::*;
-use haskelujah_hir_chirho::{
-    HirErrorChirho, HirErrorKindChirho, LimitsChirho, NameCatalogueChirho,
-    RenamedDeclarationsChirho, rename_declarations_chirho,
-};
+use haskelujah_bootlib_chirho::BootProfileChirho;
 use haskelujah_parser_chirho::{
     cst_parser_chirho::ParserChirho, lower_chirho::lower_module_with_integer_literals_chirho,
 };
 use haskelujah_span_chirho::FileIdChirho;
 use haskelujah_syntax_chirho::{cst_chirho::SyntaxKindChirho, green_chirho::GreenElementChirho};
 
-fn rename_chirho(
-    source_chirho: &str,
-    catalogue_chirho: &NameCatalogueChirho,
-    limits_chirho: LimitsChirho,
-) -> Result<RenamedDeclarationsChirho, HirErrorChirho> {
+fn lower_chirho(source_chirho: &str) -> LoweredModuleChirho {
     let file_chirho = FileIdChirho::SYNTHETIC_CHIRHO;
     let green_chirho = ParserChirho::new_chirho(source_chirho, file_chirho).parse_chirho();
     assert_eq!(green_chirho.text_len_chirho(), source_chirho.len());
@@ -31,7 +24,15 @@ fn rename_chirho(
             }
         }
     }
-    let mut lowered_chirho = lower_module_with_integer_literals_chirho(&green_chirho, file_chirho);
+    lower_module_with_integer_literals_chirho(&green_chirho, file_chirho)
+}
+
+fn rename_chirho(
+    source_chirho: &str,
+    catalogue_chirho: &NameCatalogueChirho,
+    limits_chirho: LimitsChirho,
+) -> Result<RenamedDeclarationsChirho, HirErrorChirho> {
+    let mut lowered_chirho = lower_chirho(source_chirho);
     lowered_chirho
         .module_chirho
         .extensions_chirho
@@ -51,12 +52,88 @@ fn catalogue_chirho() -> NameCatalogueChirho {
     catalogue_chirho
 }
 
+fn planned_chirho() -> (BootLibraryChirho, String, Vec<String>) {
+    let target_chirho = BootProfileChirho::AARCH64_APPLE_DARWIN_CHIRHO;
+    let plan_chirho = BootLibraryChirho::plan_chirho(
+        BootPackageChirho::GhcInternalChirho,
+        &target_chirho,
+        target_chirho.platform_chirho,
+    )
+    .unwrap();
+    let session_chirho = plan_chirho.session_chirho(&[]).unwrap();
+    let text_chirho =
+        wrapper_source_chirho(&UnitIdentityChirho::CompilerChirho, WRAPPERS_MODULE_CHIRHO).unwrap();
+    let ready_chirho = plan_chirho
+        .ready_chirho(
+            "GHC/Internal/PrimopWrappers.hs",
+            text_chirho,
+            &session_chirho,
+        )
+        .unwrap();
+    assert!(ready_chirho.hsc_chirho.is_none());
+    (
+        plan_chirho,
+        ready_chirho.text_chirho.into_owned(),
+        ready_chirho.session_chirho.extension_words_chirho,
+    )
+}
+
+fn planned_wrappers_chirho() -> RenamedDeclarationsChirho {
+    let (plan_chirho, source_chirho, flags_chirho) = planned_chirho();
+    rename_wrappers_chirho(
+        &plan_chirho,
+        &source_chirho,
+        &flags_chirho,
+        lower_chirho(&source_chirho),
+        LimitsChirho::default(),
+    )
+    .unwrap()
+}
+
+#[test]
+fn actual_plan_owns_the_generated_modules_and_dependencies_chirho() {
+    let (plan_chirho, source_chirho, flags_chirho) = planned_chirho();
+    let reject_chirho = |library_chirho: &BootLibraryChirho, text_chirho: &str| {
+        let error_chirho = rename_wrappers_chirho(
+            library_chirho,
+            text_chirho,
+            &flags_chirho,
+            lower_chirho(text_chirho),
+            LimitsChirho::default(),
+        )
+        .unwrap_err();
+        assert_eq!(
+            error_chirho.kind_chirho,
+            HirErrorKindChirho::UnsupportedChirho
+        );
+    };
+    for missing_chirho in [
+        WRAPPERS_MODULE_CHIRHO,
+        PRIM_MODULE_CHIRHO,
+        "GHC.Internal.Tuple",
+    ] {
+        let mut changed_chirho = plan_chirho.clone();
+        let library_chirho = &mut changed_chirho.library_chirho;
+        library_chirho
+            .exposed_modules_chirho
+            .retain(|name_chirho| name_chirho != missing_chirho);
+        library_chirho
+            .other_modules_chirho
+            .retain(|name_chirho| name_chirho != missing_chirho);
+        reject_chirho(&changed_chirho, &source_chirho);
+    }
+    reject_chirho(
+        &plan_chirho,
+        &source_chirho.replace("GHC.Internal.Prim.gtChar#", "GHC.Internal.Prim.ltChar#"),
+    );
+    let mut wrong_unit_chirho = plan_chirho;
+    wrong_unit_chirho.package_chirho = BootPackageChirho::BaseChirho;
+    reject_chirho(&wrong_unit_chirho, &source_chirho);
+}
+
 #[test]
 fn real_wrapper_signatures_chirho() {
-    let source_chirho =
-        wrapper_source_chirho(&UnitIdentityChirho::CompilerChirho, WRAPPERS_MODULE_CHIRHO).unwrap();
-    let renamed_chirho =
-        rename_chirho(source_chirho, &catalogue_chirho(), LimitsChirho::default()).unwrap();
+    let renamed_chirho = planned_wrappers_chirho();
     assert_eq!(renamed_chirho.module_chirho, WRAPPERS_MODULE_CHIRHO);
     assert_eq!(renamed_chirho.bindings_chirho.len(), 734);
     assert_eq!(renamed_chirho.exports_chirho.len(), 734);
