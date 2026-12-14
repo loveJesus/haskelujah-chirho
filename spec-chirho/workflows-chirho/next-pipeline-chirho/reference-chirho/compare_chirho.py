@@ -310,6 +310,14 @@ def changed_checks_chirho(report_chirho, rows_chirho):
     return selected_chirho
 
 
+def original_check_chirho(binary_chirho, source_chirho, work_chirho):
+    return run_chirho([
+        binary_chirho, "-v0", "-fforce-recomp", "-fno-code", "-fdiagnostics-color=never",
+        "-i" + str(source_chirho.parent), "-outputdir", work_chirho,
+        "-stubdir", work_chirho, "-tmpdir", work_chirho, source_chirho,
+    ], Path(work_chirho), cap_chirho=30)
+
+
 def adjudicate_chirho(binary_chirho, report_chirho):
     before_chirho = digest_chirho(binary_chirho), digest_chirho(report_chirho)
     rows_chirho = originals_chirho("checks")
@@ -319,11 +327,7 @@ def adjudicate_chirho(binary_chirho, report_chirho):
         version_chirho(binary_chirho, Path(scratch_chirho))
         for source_chirho, verdict_chirho in changed_chirho:
             with tempfile.TemporaryDirectory(dir=scratch_chirho) as work_chirho:
-                result_chirho = run_chirho([
-                    binary_chirho, "-v0", "-fforce-recomp", "-fno-code", "-fdiagnostics-color=never",
-                    "-i" + str(source_chirho.parent), "-outputdir", work_chirho,
-                    "-stubdir", work_chirho, "-tmpdir", work_chirho, source_chirho,
-                ], Path(work_chirho), cap_chirho=30)
+                result_chirho = original_check_chirho(binary_chirho, source_chirho, work_chirho)
             code_chirho, out_chirho, err_chirho = result_chirho
             diagnostics_chirho = re.findall(rb"error:\s*\[GHC-(\d+)\]", err_chirho)
             if result_chirho == (0, b"", b""):
