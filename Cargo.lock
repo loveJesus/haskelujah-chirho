@@ -1989,6 +1989,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "haskelujah-prim"
+version = "0.1.35"
+dependencies = [
+ "haskelujah-cpp",
+ "sha2",
+]
+
+[[package]]
 name = "haskelujah-rts"
 version = "0.1.35"
 dependencies = [

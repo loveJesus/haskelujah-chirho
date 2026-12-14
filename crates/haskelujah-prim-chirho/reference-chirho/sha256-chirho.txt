@@ -1,0 +1,7 @@
+# For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. — John 3:16 (KJV)
+
+8ef00edb593dbc98139489c69d3f8f7d05286a3a7d2efcccaceb925911ace79a  primops.txt.pp
+e06c13b8a117652621781c15d622bd4c62c568307954f7136955b4b656d14ec1  LICENSE
+a0e9a8d5a1ec89870fe00d7e2c1c6a8e148a4d9a2cea3df5edc50f23adf8b326  api-chirho.tsv
+c0f4a0e34f5c591804c10ff3709aa567229e9d314428968435305d023a42d5be  attributes-chirho.tsv
+053128b63344284a4be7bf32f332fa2723a9bb17fbb16d7150b179ab58b1acd7  make-haskell-wrappers.txt

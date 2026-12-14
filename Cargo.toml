@@ -35,6 +35,7 @@ members = [
   "crates/haskelujah-cpp-chirho",
   "crates/haskelujah-bootlib-chirho",
   "crates/haskelujah-flags-chirho",
+  "crates/haskelujah-prim-chirho",
 ]
 
 [workspace.package]

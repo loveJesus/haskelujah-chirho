@@ -1,0 +1,17 @@
+# For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. — John 3:16 (KJV)
+
+[package]
+name = "haskelujah-prim"
+description = "GHC 9.14.1 primitive type, operation and wrapper interfaces for Haskelujah"
+repository = "https://github.com/loveJesus/haskelujah-chirho"
+edition.workspace = true
+license = "(MIT OR Apache-2.0) AND BSD-3-Clause"
+rust-version.workspace = true
+version.workspace = true
+build = "build-chirho/main_chirho.rs"
+
+[build-dependencies]
+haskelujah-cpp-chirho = { package = "haskelujah-cpp", path = "../haskelujah-cpp-chirho", version = "0.1.35" }
+
+[dev-dependencies]
+sha2 = "=0.11.1"

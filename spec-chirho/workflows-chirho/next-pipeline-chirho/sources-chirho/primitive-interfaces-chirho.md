@@ -1,0 +1,44 @@
+<!-- For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. — John 3:16 (KJV) -->
+
+# Primitive interfaces for Next
+
+The leaf crate `haskelujah-prim` supplies the declaration data for two modules of GHC 9.14.1's `ghc-internal`. The Rust compiler and the existing Rust preprocessor suffice for a normal build. GHC, Clang, the release archive and Python are used only to refresh the independent comparison.
+
+```mermaid
+flowchart TD
+    source_chirho[Vendored primops.txt.pp] --> cpp_chirho[Haskelujah CPP]
+    cpp_chirho --> grammar_chirho[Declarations and attribute defaults]
+    grammar_chirho --> expand_chirho[AccessOps and vector families in generator order]
+    expand_chirho --> types_chirho[Intern type trees and attribute records]
+    wired_chirho[Primitive kinds, roles and wired identifiers] --> types_chirho
+    types_chirho --> prim_chirho[GHC.Internal.Prim]
+    expand_chirho --> wrappers_chirho[GHC.Internal.PrimopWrappers source]
+    api_chirho[GHC compiler API] --> compare_chirho[Compare signatures, roles, effects and attributes]
+    gen_chirho[Original genprimopcode] --> compare_chirho
+    prim_chirho --> compare_chirho
+    gen_chirho --> bytes_chirho[Compare the whole wrapper module]
+    wrappers_chirho --> bytes_chirho
+```
+
+## What the reader receives
+
+`OPERATIONS_CHIRHO` follows zero-based PrimOp tag order. Each entry carries the constructor, occurrence, signature, comparison flag, attributes, wrapper membership and optional vector layout. `WIRED_VALUES_CHIRHO` covers the six pseudo-operations and both section operators. `PRIMITIVE_TYPES_CHIRHO` includes `TYPE` and `CONSTRAINT` alongside the type declarations in the input. A type name and a value name have separate lookup paths. Lookup is by exact occurrence after the caller checks the unit and module. No occurrence creates authority in a home module.
+
+The type tree contains source-visible arguments, including function arguments, unboxed tuples, multiplicities on sections and the constraint on `coerce`. Parameter records keep invisible binders, order, dependent kinds and roles. Unseen kinds or representations must block translation. The primitive type declaration and the generator's type variable names carry different information. The kind and role assignments come from `GHC.Builtin.Types.Prim`, the additional wired schemes from `GHC.Types.Id.Make`, and the operation binders from `genprimopcode`. The generator's strictness and optimization expressions stay as text. Nothing evaluates them as Rust.
+
+`WRAPPER_SOURCE_CHIRHO` contains GHC's actual wrapper bodies. Vector operations and `tagToEnum#` have no generated wrapper. The mock bodies in GHC's Haddock output are never read. The caller still has to compile the wrapper source, resolve external dependencies such as `Coercible`, enforce concrete representation constraints at use sites and supply runtime implementations. No primitive receives coded credit from this table.
+
+## Reproducing the comparison
+
+The input and licence are exact copies from the [GHC 9.14.1 source archive](https://downloads.haskell.org/ghc/9.14.1/ghc-9.14.1-src.tar.xz), SHA-256 `2a83779c9af86554a3289f2787a38d6aa83d00d136aa9f920361dd693c101e77`. Preserve the licence in source and binary distribution materials. The comparison extracts only the six generator source modules into a private temporary directory. The release's generated Lexer.hs uses `tail` and GHC reports GHC-63394 there. The two local Haskell readers compile with warnings as errors.
+
+From the Next worktree, set `GHC_TARBALL_CHIRHO` to the downloaded archive, `ANSWERS_CHIRHO` to a new private directory name and `MAIN_CHIRHO` to the canonical checkout. Use GHC 9.14.1 and the target Clang on PATH.
+
+```sh
+python3 -I -B crates/haskelujah-prim-chirho/reference-chirho/compare_chirho.py "$GHC_TARBALL_CHIRHO" --output-chirho "$ANSWERS_CHIRHO"
+HASKELUJAH_PRIM_REFERENCE_CHIRHO="$ANSWERS_CHIRHO" "$MAIN_CHIRHO/cargo-chirho" --worktree-chirho "$PWD" --private-temp-chirho -- test --locked --offline -j4 -p haskelujah-prim
+```
+
+Without the environment variable the Rust tests compare the same projections with the five pinned hashes. For a compiler upgrade, inspect the full differences before changing any hashes. Library and value rows are sorted by occurrence and operation rows follow GHC tag order. Both sides replace variables with binder indices and omit inferred type arguments in applications. Constructor occurrences are compared in their primitive context. The complete bytes of the generated wrapper source are compared separately.
+
+On 2026-12-14 all 1,491 operation rows, 67 type rows and eight wired values matched the compiler API. All 1,491 rows of additional generator properties matched. The 734 wrappers matched in all 113,861 bytes. A second comparison with temporary changes to the reference detected the change to a levity-dependent kind at API row 343, a warning policy at attribute row 344 and a function call at wrapper line 11. The release files and committed answers were unchanged.
