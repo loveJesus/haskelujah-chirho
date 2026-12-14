@@ -5,10 +5,17 @@
 L.J. resumed the fleet on December 14. The November 25 library ladder and its gates govern. Start at `39eddfc7` on `next-pipeline-chirho`. Claude owns the Next build, work list and scoreboard. Claude2 owns the Rust treatment of hsc2hs inputs. GPT owns review, comparison against GHC and the canonical ledger. One local compiler runs at a time.
 
 - [x] Reconcile the shutdown checkpoint and the active worktrees. Keep the old s0 checkout intact.
-- [ ] Build both extracted crates. Execute the focused IO cases, the complete Next and shared lowerer suites and the moved native driver tests. Record actual failures.
-- [ ] Review dictionary wakeups and evidence under generalization. Measure the 2,000 binding case.
-- [ ] Run GHC 9.14.1 on the original 34 sequencing inputs and compare the real Next CLI with those results. Keep unsupported cases separate from rejections and successful runs.
-- [ ] Recheck the frozen check and run workloads on the new executable. Investigate wrong verdicts first.
+- [x] Build both extracted crates. Execute the focused IO cases, the complete Next and shared lowerer suites and the moved native driver tests. Record actual failures.
+  - 2026-12-14: At `1c83b9cc`, all 229 Next tests passed after fixes. See rows 766 and 768.
+- [x] Review dictionary wakeups and evidence under generalization. Measure the 2,000 binding case.
+  - 2026-12-14: The work list examined 4,201 constraints for 2,100 bindings. The existing HIR limit stops the generated 8,400-binding case.
+- [x] Run GHC 9.14.1 on the original 34 sequencing inputs and compare the real Next CLI with those results. Keep unsupported cases separate from rejections and successful runs.
+  - 2026-12-14: See `f4d3d3d0` and row 773 for the six declined cases.
+- [x] Recheck the frozen check and run workloads on the new executable. Investigate wrong verdicts first.
+  - 2026-12-14: The two check scripts agreed on all 353 classifications. GHC confirmed each of the five changes. Only the to-do example matched on the initial CLI.
 - [ ] Record what the embedded libraries can parse and rename and the blockers for the next work. Check hsc2hs inputs with the same front end.
 - [x] Generate the primitive tables in a leaf crate at build time from GHC's own input, including array access and SIMD families. Compare types, operation names, effects, fixities and wrapper source with GHC. Keep runtime implementations separate. See row 774 and `c55c4594`.
+- [ ] Close the numeric pattern gap in the original programs. Use the checked comparison and conversion methods even under a hidden Prelude. Preserve rebindable names, demand, negative patterns and exact integers. GPT works on an isolated branch and Claude integrates into Next.
+- [x] Load the generated primitive interface and real wrapper source in Next. Keep the original compiler-unit identity and the type and term namespaces distinct. Make these inputs available to the library scoreboard.
+  - 2026-12-14: At `fe2a638b` the compiler identifies original primitive exports and exposes wrapper text. These names still need representation checks.
 - [ ] Advance the highest-impact blocker, test it against real sources and update the November 25 ladder with results and remaining limits.
