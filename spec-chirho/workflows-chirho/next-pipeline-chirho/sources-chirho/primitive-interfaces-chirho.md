@@ -21,6 +21,12 @@ flowchart TD
     checked_chirho --> explicit_chirho[Compare the interned representation with GHC]
     api_chirho --> explicit_chirho
     wrappers_chirho --> ordinary_chirho[Ordinary source reader for the compiler unit]
+    ordinary_chirho --> names_chirho[Rename imports, bindings and signature variables]
+    prim_chirho --> names_chirho
+    names_chirho --> written_chirho[Check each written signature in one bounded arena]
+    checked_chirho --> written_chirho
+    written_chirho --> match_chirho[Compare all exported schemes against the installed interface]
+    api_chirho --> match_chirho
     api_chirho[GHC compiler API] --> compare_chirho[Compare signatures, roles, effects and attributes]
     gen_chirho[Original genprimopcode] --> compare_chirho
     prim_chirho --> compare_chirho
@@ -44,6 +50,14 @@ The type checker opens binders in order. It recovers a boxed argument's levity, 
 
 Dependent binder kinds and bodies share the same substitution when a scheme is instantiated. Kind checking shares work on repeated application nodes for one query only. The next query can see new solver assignments. A depth or allocation failure remains a resource error. Missing support in an ordinary source interface or Core blocks that transition.
 
+## Written wrapper signatures
+
+The typed primitive interface and the Haskell that calls it have distinct checks. The HIR name catalogue holds the complete primitive export set and the existence of `GHC.Internal.Tuple` for an empty import. A qualified import contributes only qualified names. Explicit imports resolve by namespace and occurrence, then intern by the full original name. A module entry without exports cannot supply an open import. A parent list needs the producer's own evidence. The result of this stage cannot serve as a checked interface or as evidence about orphan instances.
+
+The shared syntax tree preserves the difference between parentheses, boxed tuples and unboxed tuples, even at zero or one field. The name-only reader currently requires positive `MagicHash` evidence because the lexer consumes identifier suffixes eagerly. An unboxed tuple type also needs `UnboxedTuples`. `HeaderCheckerChirho` uses Haskell2010's default kind for variables in this subset. An inconsistent provisional binder, a class context or a missing library type blocks the check. A definite mismatch of two fixed kinds remains a type error. The same allocation budget covers all the wrapper signatures and their imported constructor cache.
+
+On 2026-12-14 the reader resolved 734 wrapper bindings, each exported once. The installed `GHC.Internal.PrimopWrappers` interface supplied the independent answer through GHC's API. All 734 schemes including quantified kinds and hidden representation arguments matched, 100,712 bytes in `wrappers-chirho.tsv`. Negative controls cover missing and ambiguous imports, wrong-unit homonyms, qualified names used without qualification, invalid argument kinds, and small budgets. Five temporary changes to the name or tuple checks each failed a test. This comparison establishes the written signatures only. The separate source, pragma, body, evidence and code gates still apply.
+
 ## Reproducing the comparison
 
 The input and licence are exact copies from the [GHC 9.14.1 source archive](https://downloads.haskell.org/ghc/9.14.1/ghc-9.14.1-src.tar.xz), SHA-256 `2a83779c9af86554a3289f2787a38d6aa83d00d136aa9f920361dd693c101e77`. Preserve the licence in source and binary distribution materials. The comparison extracts only the six generator source modules into a private temporary directory. The release's generated Lexer.hs uses `tail` and GHC reports GHC-63394 there. The two local Haskell readers compile with warnings as errors.
@@ -55,7 +69,7 @@ python3 -I -B crates/haskelujah-prim-chirho/reference-chirho/compare_chirho.py "
 HASKELUJAH_PRIM_REFERENCE_CHIRHO="$ANSWERS_CHIRHO" "$MAIN_CHIRHO/cargo-chirho" --worktree-chirho "$PWD" --private-temp-chirho -- test --locked --offline -j4 -p haskelujah-prim -p haskelujah-tc -p haskelujah-next --lib
 ```
 
-Without the environment variable the Rust tests compare the same projections with the seven pinned hashes. For a compiler upgrade, inspect the full differences before changing any hashes. Library and value rows are sorted by occurrence and operation rows follow GHC tag order. Both sides replace variables with binder indices. The surface comparison omits inferred type arguments in applications. The additional `arena-chirho.tsv` comparison reads the actual checked nodes and keeps the hidden arguments, including multiplicities, tuple representations and the kind of the `Coercible` constraint. Its rows are sorted by category and occurrence. Constructor occurrences are compared in their primitive context. The complete bytes of the generated wrapper source are compared separately.
+Without the environment variable the Rust tests compare the same projections with the eight pinned hashes. For a compiler upgrade, inspect the full differences before changing any hashes. Library and value rows are sorted by occurrence and operation rows follow GHC tag order. Both sides replace variables with binder indices. The surface comparison omits inferred type arguments in applications. The additional `arena-chirho.tsv` comparison reads the actual checked nodes and keeps the hidden arguments, including multiplicities, tuple representations and the kind of the `Coercible` constraint. Its rows are sorted by category and occurrence. Constructor occurrences are compared in their primitive context. The complete bytes of the generated wrapper source are compared separately.
 
 The `exports_chirho` iterator also reproduces all 1,566 names in `GHC.Builtin.Utils.ghcPrimExports`. The comparison asks GHC for the defining unit, module, namespace and occurrence of every export, then sorts both outputs without deduplication. There are 67 type names and 1,499 value names. For an exact term lookup, `term_chirho` retains a primitive's tag and distinguishes wired values. A different owner or namespace cannot borrow this lookup by spelling alone.
 

@@ -50,6 +50,11 @@ mod syntax_chirho;
 
 #[path = "interface_chirho/lower_chirho.rs"]
 mod imports_lower_chirho;
+#[path = "interface_chirho/rename_chirho.rs"]
+mod rename_chirho;
+pub use rename_chirho::{
+    NameCatalogueChirho, RenamedDeclarationsChirho, rename_declarations_chirho,
+};
 
 type ResultChirho<TChirho> = Result<TChirho, HirErrorChirho>;
 
@@ -63,6 +68,7 @@ struct LowerChirho<'literals_chirho> {
     explicit_forall_chirho: bool,
     ghc2021_chirho: bool,
     rebindable_chirho: bool,
+    unboxed_types_chirho: bool,
     implicit_prelude_chirho: bool,
     prelude_exports_chirho: Option<std::sync::Arc<PreludeExportsChirho>>,
     prelude_scope_chirho: std::collections::BTreeMap<(String, NamespaceChirho), NameIdChirho>,
@@ -282,6 +288,24 @@ impl LowerChirho<'_> {
             TypeChirho::ListChirho { element_chirho, .. } => SurfaceTypeChirho::ListChirho(
                 Box::new(self.type_chirho(element_chirho, depth_chirho + 1)?),
             ),
+            TypeChirho::TupleChirho {
+                unboxed_chirho: true,
+                elements_chirho,
+                ..
+            } if self.unboxed_types_chirho => {
+                if elements_chirho.len() > 64 {
+                    return Err(self.invalid_class_chirho(
+                        "unboxed tuple type exceeds 64 fields",
+                        ty_chirho.span_chirho(),
+                    ));
+                }
+                SurfaceTypeChirho::UnboxedTupleChirho(
+                    elements_chirho
+                        .iter()
+                        .map(|item_chirho| self.type_chirho(item_chirho, depth_chirho + 1))
+                        .collect::<ResultChirho<_>>()?,
+                )
+            }
             TypeChirho::TupleChirho {
                 unboxed_chirho: false,
                 elements_chirho,
@@ -537,12 +561,40 @@ pub fn lower_module_with_policy_chirho(
     interfaces_chirho: &std::collections::BTreeMap<String, std::sync::Arc<InterfaceChirho>>,
     policy_chirho: &LoweringPolicyChirho,
 ) -> ResultChirho<ModuleChirho> {
+    lower_stage_chirho(
+        module_chirho,
+        unit_chirho,
+        limits_chirho,
+        integer_literals_chirho,
+        interfaces_chirho,
+        policy_chirho,
+        None,
+    )
+}
+
+fn lower_stage_chirho(
+    module_chirho: &AstModuleChirho,
+    unit_chirho: UnitIdentityChirho,
+    limits_chirho: LimitsChirho,
+    integer_literals_chirho: &HashMap<
+        haskelujah_ast_chirho::provenance_chirho::OriginIdChirho,
+        String,
+    >,
+    interfaces_chirho: &std::collections::BTreeMap<String, std::sync::Arc<InterfaceChirho>>,
+    policy_chirho: &LoweringPolicyChirho,
+    catalogue_chirho: Option<&NameCatalogueChirho>,
+) -> ResultChirho<ModuleChirho> {
     let rebindable_chirho = module_chirho
         .extensions_chirho
         .iter()
         .any(|extension_chirho| extension_chirho == "RebindableSyntax");
     let mut lower_chirho = LowerChirho {
         rebindable_chirho,
+        unboxed_types_chirho: catalogue_chirho.is_some()
+            && module_chirho
+                .extensions_chirho
+                .iter()
+                .any(|flag_chirho| flag_chirho == "UnboxedTuples"),
         implicit_prelude_chirho: !rebindable_chirho
             && !module_chirho
                 .extensions_chirho
@@ -610,6 +662,11 @@ pub fn lower_module_with_policy_chirho(
         .extensions_chirho
         .iter()
         .any(|extension_chirho| {
+            if catalogue_chirho.is_some()
+                && matches!(extension_chirho.as_str(), "MagicHash" | "UnboxedTuples")
+            {
+                return false;
+            }
             !matches!(
                 extension_chirho.as_str(),
                 // Retain/validate the declaration; an actual default signature still declines.
@@ -675,12 +732,18 @@ pub fn lower_module_with_policy_chirho(
     }
     // Seed defining declarations before imports can intern another ID for the same original.
     let wired_exports_chirho = lower_chirho.install_wired_declarations_chirho(policy_chirho)?;
-    let imports_chirho = lower_chirho.import_interfaces_chirho(
-        module_chirho,
-        interfaces_chirho,
-        &policy_chirho.implicit_interfaces_chirho,
-    )?;
-    lower_chirho.install_prelude_chirho(module_chirho, policy_chirho, &imports_chirho)?;
+    let imports_chirho = if let Some(catalogue_chirho) = catalogue_chirho {
+        lower_chirho.import_catalogue_chirho(module_chirho, catalogue_chirho)?;
+        Vec::new()
+    } else {
+        let checked_chirho = lower_chirho.import_interfaces_chirho(
+            module_chirho,
+            interfaces_chirho,
+            &policy_chirho.implicit_interfaces_chirho,
+        )?;
+        lower_chirho.install_prelude_chirho(module_chirho, policy_chirho, &checked_chirho)?;
+        checked_chirho
+    };
     lower_chirho.install_primitive_declarations_chirho(policy_chirho)?;
     lower_chirho.validate_body_policy_chirho()?;
     lower_chirho.predeclare_type_headers_chirho(&module_chirho.decls_chirho)?;

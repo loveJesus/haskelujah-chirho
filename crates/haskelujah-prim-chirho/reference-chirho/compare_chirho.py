@@ -75,6 +75,7 @@ def run_chirho(work_chirho, argv_chirho, stdin_chirho=b""):
 def answers_chirho(work_chirho):
     if run_chirho(work_chirho, ["ghc", "--numeric-version"]) != b"9.14.1\n":
         raise ValueError("the reference compiler must be GHC 9.14.1")
+    libdir_chirho = run_chirho(work_chirho, ["ghc", "--print-libdir"]).decode().strip()
     input_chirho = run_chirho(work_chirho, [
         "clang", "-E", "-undef", "-traditional", "-P", "-x", "assembler-with-cpp",
         VENDOR_CHIRHO / "primops.txt.pp",
@@ -93,6 +94,9 @@ def answers_chirho(work_chirho):
     return {
         "api-chirho.tsv": run_chirho(work_chirho, ["./api-chirho"]),
         "arena-chirho.tsv": run_chirho(work_chirho, ["./api-chirho", "--arena-chirho"]),
+        "wrappers-chirho.tsv": run_chirho(work_chirho, [
+            "./api-chirho", "--wrappers-chirho", libdir_chirho,
+        ]),
         "exports-chirho.tsv": run_chirho(work_chirho, ["./api-chirho", "--exports-chirho"]),
         "attributes-chirho.tsv": run_chirho(work_chirho, ["./attributes-chirho"], input_chirho),
         "make-haskell-wrappers.txt": run_chirho(work_chirho, [

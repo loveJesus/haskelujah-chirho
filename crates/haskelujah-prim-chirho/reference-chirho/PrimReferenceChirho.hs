@@ -4,7 +4,16 @@
 -- variable names by binder index. See the primitive interfaces workflow.
 module Main (main) where
 
+import Control.Monad (forM, unless)
+import Control.Monad.IO.Class (liftIO)
 import Data.List (elemIndex, intercalate, sort)
+import GHC (TyThing(AnId), getSession, getSessionDynFlags, lookupName, runGhc, setSessionDynFlags)
+import GHC.Driver.DynFlags (DynFlags(packageDBFlags), PackageDBFlag(NoUserPackageDB))
+import GHC.Driver.Env (hsc_units)
+import GHC.Driver.Main (hscGetModuleInterface)
+import GHC.Unit.Info (mkUnit, unitPackageNameString)
+import GHC.Unit.Module.ModIface (mi_exports, mi_module)
+import GHC.Unit.State (listUnitInfo)
 import GHC.Builtin.PrimOps
 import GHC.Builtin.Types.Prim (exposedPrimTyCons)
 import GHC.Builtin.Utils (ghcPrimExports, ghcPrimFixities)
@@ -16,7 +25,7 @@ import GHC.Types.Id.Make (ghcPrimIds)
 import GHC.Types.Avail (availNames)
 import GHC.Types.Name (Name, NamedThing(getOccName), OccName, isTyConName, isVarName, nameModule, occNameString)
 import GHC.Types.Var
-import GHC.Unit.Module (moduleName, moduleNameString, moduleUnit, unitString)
+import GHC.Unit.Module (mkModule, mkModuleName, moduleName, moduleNameString, moduleUnit, unitString)
 import System.Environment (getArgs)
 
 visibilityChirho :: ForAllTyFlag -> String
@@ -130,6 +139,29 @@ exportChirho nameChirho =
                        moduleNameString (moduleName ownerChirho),
                        namespaceChirho, occNameString (getOccName nameChirho)]
 
+-- The Haskell wrappers have their own checked types. In particular, a
+-- variable written a_levpoly is not a promise of a levity-polymorphic binder.
+wrapperRowsChirho :: FilePath -> IO [String]
+wrapperRowsChirho libdirChirho = runGhc (Just libdirChirho) $ do
+  flagsChirho <- getSessionDynFlags
+  setSessionDynFlags flagsChirho { packageDBFlags = [NoUserPackageDB] }
+  envChirho <- getSession
+  infoChirho <- case filter ((== "ghc-internal") . unitPackageNameString)
+                          (listUnitInfo (hsc_units envChirho)) of
+    [pkgChirho] -> pure pkgChirho
+    _ -> fail "expected one ghc-internal"
+  let ownerChirho = mkModule (mkUnit infoChirho) (mkModuleName "GHC.Internal.PrimopWrappers")
+  interfaceChirho <- liftIO (hscGetModuleInterface envChirho ownerChirho)
+  unless (mi_module interfaceChirho == ownerChirho) $ fail "wrong wrapper module"
+  rowsChirho <- forM (concatMap availNames (mi_exports interfaceChirho)) $ \nameChirho -> do
+    unless (nameModule nameChirho == ownerChirho) $ fail "foreign wrapper export"
+    thingChirho <- lookupName nameChirho
+    case thingChirho of
+      Just (AnId valueChirho) | varName valueChirho == nameChirho ->
+        pure $ exportChirho nameChirho ++ "\t" ++ renderChirho ArenaChirho [] (varType valueChirho)
+      _ -> fail "wrapper without a defining value"
+  pure (sort rowsChirho)
+
 main :: IO ()
 main = do
   argsChirho <- getArgs
@@ -141,4 +173,5 @@ main = do
     ["--exports-chirho"] ->
       mapM_ putStrLn (sort (map exportChirho (concatMap availNames ghcPrimExports)))
     ["--arena-chirho"] -> mapM_ putStrLn arenaRowsChirho
-    _ -> fail "expected --arena-chirho, --exports-chirho or no arguments"
+    ["--wrappers-chirho", libdirChirho] -> wrapperRowsChirho libdirChirho >>= mapM_ putStrLn
+    _ -> fail "expected --wrappers-chirho LIBDIR, --arena-chirho, --exports-chirho or no arguments"

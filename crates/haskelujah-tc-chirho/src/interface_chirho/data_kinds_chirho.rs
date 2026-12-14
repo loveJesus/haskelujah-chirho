@@ -144,6 +144,9 @@ impl CheckedModuleChirho {
                     )?,
                 )
             }
+            SurfaceTypeChirho::UnboxedTupleChirho(_) => {
+                return Err(crate::TcErrorChirho::unboxed_header_chirho());
+            }
             SurfaceTypeChirho::TupleChirho(items_chirho) => TyNodeChirho::TupleChirho(
                 items_chirho
                     .iter()

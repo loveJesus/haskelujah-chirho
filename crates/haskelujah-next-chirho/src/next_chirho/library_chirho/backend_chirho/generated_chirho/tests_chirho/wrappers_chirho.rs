@@ -1,0 +1,284 @@
+// For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. — John 3:16 (KJV)
+
+//! The same generated Haskell that the ordinary package plan supplies.
+//! workflow: next-pipeline-chirho/sources-chirho/primitive-interfaces-chirho
+
+use super::*;
+use haskelujah_hir_chirho::{
+    HirErrorChirho, HirErrorKindChirho, LimitsChirho, NameCatalogueChirho,
+    RenamedDeclarationsChirho, rename_declarations_chirho,
+};
+use haskelujah_parser_chirho::{
+    cst_parser_chirho::ParserChirho, lower_chirho::lower_module_with_integer_literals_chirho,
+};
+use haskelujah_span_chirho::FileIdChirho;
+use haskelujah_syntax_chirho::{cst_chirho::SyntaxKindChirho, green_chirho::GreenElementChirho};
+
+fn rename_chirho(
+    source_chirho: &str,
+    catalogue_chirho: &NameCatalogueChirho,
+    limits_chirho: LimitsChirho,
+) -> Result<RenamedDeclarationsChirho, HirErrorChirho> {
+    let file_chirho = FileIdChirho::SYNTHETIC_CHIRHO;
+    let green_chirho = ParserChirho::new_chirho(source_chirho, file_chirho).parse_chirho();
+    assert_eq!(green_chirho.text_len_chirho(), source_chirho.len());
+    let mut work_chirho = vec![green_chirho.as_ref()];
+    while let Some(node_chirho) = work_chirho.pop() {
+        assert_ne!(node_chirho.kind_chirho(), SyntaxKindChirho::ErrorNodeChirho);
+        for child_chirho in node_chirho.children_chirho() {
+            if let GreenElementChirho::NodeChirho(child_chirho) = child_chirho {
+                work_chirho.push(child_chirho.as_ref());
+            }
+        }
+    }
+    let mut lowered_chirho = lower_module_with_integer_literals_chirho(&green_chirho, file_chirho);
+    lowered_chirho
+        .module_chirho
+        .extensions_chirho
+        .splice(0..0, ["Haskell2010".into(), "NoImplicitPrelude".into()]);
+    rename_declarations_chirho(
+        &lowered_chirho.module_chirho,
+        limits_chirho,
+        &lowered_chirho.integer_literals_chirho,
+        catalogue_chirho,
+    )
+}
+
+fn catalogue_chirho() -> NameCatalogueChirho {
+    let mut catalogue_chirho = NameCatalogueChirho::default();
+    note_primitive_exports_chirho(&mut catalogue_chirho);
+    catalogue_chirho.note_module_chirho("GHC.Internal.Tuple");
+    catalogue_chirho
+}
+
+#[test]
+fn real_wrapper_signatures_chirho() {
+    let source_chirho =
+        wrapper_source_chirho(&UnitIdentityChirho::CompilerChirho, WRAPPERS_MODULE_CHIRHO).unwrap();
+    let renamed_chirho =
+        rename_chirho(source_chirho, &catalogue_chirho(), LimitsChirho::default()).unwrap();
+    assert_eq!(renamed_chirho.module_chirho, WRAPPERS_MODULE_CHIRHO);
+    assert_eq!(renamed_chirho.bindings_chirho.len(), 734);
+    assert_eq!(renamed_chirho.exports_chirho.len(), 734);
+    let mut arena_chirho = TypeArenaChirho::new_chirho(1 << 20);
+    let mut checker_chirho = HeaderCheckerChirho::new_chirho(&renamed_chirho, &mut arena_chirho);
+    let mut rows_chirho = Vec::new();
+    let mut exports_chirho: std::collections::BTreeSet<_> =
+        renamed_chirho.exports_chirho.iter().copied().collect();
+    for (index_chirho, binding_chirho) in renamed_chirho.bindings_chirho.iter().enumerate() {
+        assert!(exports_chirho.remove(&binding_chirho.name_chirho));
+        let name_chirho = &renamed_chirho.names_chirho[binding_chirho.name_chirho.0 as usize];
+        assert_eq!(name_chirho.module_chirho, WRAPPERS_MODULE_CHIRHO);
+        assert_eq!(name_chirho.namespace_chirho, NamespaceChirho::ValueChirho);
+        assert_eq!(name_chirho.unit_chirho, UnitIdentityChirho::CompilerChirho);
+        let checked_chirho =
+            checker_chirho
+                .binding_chirho(index_chirho)
+                .unwrap_or_else(|error_chirho| {
+                    panic!("{} {error_chirho:?}", name_chirho.occurrence_chirho)
+                });
+        rows_chirho.push((name_chirho.occurrence_chirho.as_str(), checked_chirho));
+    }
+    assert!(exports_chirho.is_empty());
+    super::arena_chirho::check_wrapper_rows_chirho(&mut arena_chirho, rows_chirho);
+}
+
+#[test]
+fn imported_names_need_evidence_and_room_chirho() {
+    let source_chirho =
+        wrapper_source_chirho(&UnitIdentityChirho::CompilerChirho, WRAPPERS_MODULE_CHIRHO).unwrap();
+    let mut partial_chirho = NameCatalogueChirho::default();
+    note_primitive_exports_chirho(&mut partial_chirho);
+    let error_chirho =
+        rename_chirho(source_chirho, &partial_chirho, LimitsChirho::default()).unwrap_err();
+    assert_eq!(
+        error_chirho.kind_chirho,
+        HirErrorKindChirho::UnsupportedChirho
+    );
+    assert!(error_chirho.message_chirho.contains("GHC.Internal.Tuple"));
+    let small_chirho = LimitsChirho {
+        nodes_chirho: 800,
+        ..LimitsChirho::default()
+    };
+    assert_eq!(
+        rename_chirho(source_chirho, &catalogue_chirho(), small_chirho)
+            .unwrap_err()
+            .kind_chirho,
+        HirErrorKindChirho::ResourceChirho
+    );
+}
+
+// The qualified import supplies primitive operations without shadowing the
+// wrapper's own name. GHC 9.14.1 reports 88464 for the unqualified use and
+// 76037 when the selected module does not define the qualified operation.
+fn body_chirho(ty_chirho: &str, rhs_chirho: &str) -> String {
+    format!(
+        "{{-# LANGUAGE MagicHash, NoImplicitPrelude, UnboxedTuples #-}}\n\
+        module HeaderChirho where\n\
+        import qualified GHC.Internal.Prim\n\
+        import GHC.Internal.Prim (Int#, Array#, State#, RealWorld)\n\
+        identityChirho :: {ty_chirho}\n\
+        identityChirho xChirho = {rhs_chirho}\n"
+    )
+}
+
+#[test]
+fn qualified_imports_keep_a_single_original_without_exposing_values_chirho() {
+    let inputs_chirho = catalogue_chirho();
+    let source_chirho = body_chirho("Int# -> Int#", "GHC.Internal.Prim.negateInt# xChirho");
+    let renamed_chirho =
+        rename_chirho(&source_chirho, &inputs_chirho, LimitsChirho::default()).unwrap();
+    let names_chirho = &renamed_chirho.names_chirho;
+    for text_chirho in ["Int#", "negateInt#"] {
+        assert_eq!(
+            names_chirho
+                .iter()
+                .filter(
+                    |name_chirho| name_chirho.module_chirho == PRIM_MODULE_CHIRHO
+                        && name_chirho.occurrence_chirho == text_chirho
+                )
+                .count(),
+            1
+        );
+    }
+    for expression_chirho in ["negateInt# xChirho", "GHC.Internal.Prim.lessInt# xChirho"] {
+        let source_chirho = body_chirho("Int# -> Int#", expression_chirho);
+        let err_chirho =
+            rename_chirho(&source_chirho, &inputs_chirho, LimitsChirho::default()).unwrap_err();
+        assert!(err_chirho.message_chirho.contains("Int#"), "{err_chirho:?}");
+    }
+    // As in GHC an ordinary open import also brings names into qualified
+    // scope. A preceding qualified-only import must not consume this one.
+    let source_chirho = body_chirho("Int# -> Int#", "negateInt# xChirho").replace(
+        "import GHC.Internal.Prim (Int#, Array#, State#, RealWorld)",
+        "import GHC.Internal.Prim",
+    );
+    rename_chirho(&source_chirho, &inputs_chirho, LimitsChirho::default()).unwrap();
+}
+
+#[test]
+fn library_rename_checks_language_and_scope_chirho() {
+    let source_chirho = body_chirho("Int# -> (# Int# #)", "identityChirho xChirho");
+    let catalogue_chirho = catalogue_chirho();
+    rename_chirho(&source_chirho, &catalogue_chirho, LimitsChirho::default()).unwrap();
+    for missing_chirho in ["MagicHash, ", ", UnboxedTuples"] {
+        let plain_chirho = source_chirho.replace(missing_chirho, "");
+        let error_chirho =
+            rename_chirho(&plain_chirho, &catalogue_chirho, LimitsChirho::default()).unwrap_err();
+        assert_eq!(
+            error_chirho.kind_chirho,
+            HirErrorKindChirho::UnsupportedChirho,
+            "{error_chirho:?}"
+        );
+    }
+    let with_module_chirho = |import_chirho: &str| {
+        source_chirho.replace(
+            "module HeaderChirho where",
+            &format!("module HeaderChirho where\nimport {import_chirho}"),
+        )
+    };
+    rename_chirho(
+        &with_module_chirho("GHC.Internal.Tuple ()"),
+        &catalogue_chirho,
+        LimitsChirho::default(),
+    )
+    .unwrap();
+    for import_chirho in [
+        "GHC.Internal.Tuple",
+        "GHC.Internal.Tuple (Unit)",
+        "GHC.Internal.Prim (Int#(..))",
+    ] {
+        let error_chirho = rename_chirho(
+            &with_module_chirho(import_chirho),
+            &catalogue_chirho,
+            LimitsChirho::default(),
+        )
+        .unwrap_err();
+        assert_eq!(
+            error_chirho.kind_chirho,
+            HirErrorKindChirho::UnsupportedChirho,
+            "{error_chirho:?}"
+        );
+    }
+    let mut ambiguous_chirho = catalogue_chirho;
+    let candidate_chirho = |unit_chirho| haskelujah_hir_chirho::OriginalNameChirho {
+        unit_chirho,
+        module_chirho: PRIM_MODULE_CHIRHO.into(),
+        namespace_chirho: NamespaceChirho::TypeChirho,
+        occurrence_chirho: "Int#".into(),
+    };
+    let original_chirho = candidate_chirho(UnitIdentityChirho::CompilerChirho);
+    let relay_chirho = with_module_chirho("RelayChirho (Int#)");
+    ambiguous_chirho.complete_chirho(
+        "RelayChirho",
+        vec![original_chirho.clone(), original_chirho.clone()],
+    );
+    rename_chirho(&relay_chirho, &ambiguous_chirho, LimitsChirho::default()).unwrap();
+    ambiguous_chirho.complete_chirho(
+        "RelayChirho",
+        vec![
+            original_chirho,
+            candidate_chirho(UnitIdentityChirho::StandaloneHomeChirho),
+        ],
+    );
+    let error_chirho =
+        rename_chirho(&relay_chirho, &ambiguous_chirho, LimitsChirho::default()).unwrap_err();
+    assert_eq!(
+        error_chirho.kind_chirho,
+        HirErrorKindChirho::UnsupportedChirho
+    );
+    assert!(
+        error_chirho.message_chirho.contains("disambiguated"),
+        "{error_chirho:?}"
+    );
+}
+
+#[test]
+fn declared_signature_kinds_come_from_the_owner_chirho() {
+    let catalogue_chirho = catalogue_chirho();
+    let read_chirho = |sig_chirho: &str| {
+        rename_chirho(
+            &body_chirho(sig_chirho, "identityChirho xChirho"),
+            &catalogue_chirho,
+            LimitsChirho::default(),
+        )
+        .unwrap()
+    };
+    let check_chirho = |renamed_chirho: &RenamedDeclarationsChirho, ceiling_chirho| {
+        let mut arena_chirho = TypeArenaChirho::new_chirho(ceiling_chirho);
+        HeaderCheckerChirho::new_chirho(renamed_chirho, &mut arena_chirho)
+            .binding_chirho(0)
+            .map(|_| ())
+            .map_err(|error_chirho| error_chirho.kind_chirho)
+    };
+    let mut signed_chirho = read_chirho("Array# (Array# RealWorld) -> Array# (Array# RealWorld)");
+    assert_eq!(check_chirho(&signed_chirho, 1 << 18), Ok(()));
+    assert_eq!(
+        check_chirho(&signed_chirho, 4),
+        Err(TcErrorKindChirho::ResourceChirho)
+    );
+    // Spelling alone is never authority, even with the right module name.
+    let array_chirho = signed_chirho
+        .names_chirho
+        .iter_mut()
+        .find(|name_chirho| name_chirho.occurrence_chirho == "Array#")
+        .unwrap();
+    array_chirho.unit_chirho = UnitIdentityChirho::StandaloneHomeChirho;
+    assert_eq!(
+        check_chirho(&signed_chirho, 1 << 18),
+        Err(TcErrorKindChirho::UnsupportedChirho)
+    );
+    // GHC-83865 on each type, including the inner Array# parameter.
+    for bad_chirho in [
+        "State# Int# -> State# Int#",
+        "Array# Int# -> Array# Int#",
+        "Array# (Array# Int#) -> Int#",
+        "Array# -> Int#",
+    ] {
+        assert_eq!(
+            check_chirho(&read_chirho(bad_chirho), 1 << 18),
+            Err(TcErrorKindChirho::KindMismatchChirho),
+            "{bad_chirho}"
+        );
+    }
+}

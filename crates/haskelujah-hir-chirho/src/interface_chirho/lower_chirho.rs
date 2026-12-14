@@ -7,6 +7,12 @@ use std::sync::Arc;
 mod prelude_chirho;
 mod scope_chirho;
 
+/// Distinguish a complete account of names from evidence about declarations.
+pub(super) enum ImportNamesChirho<'scope_chirho> {
+    CheckedChirho(&'scope_chirho InterfaceChirho),
+    CatalogueChirho(Option<&'scope_chirho [OriginalNameChirho]>),
+}
+
 impl LowerChirho<'_> {
     pub(super) fn charge_names_chirho(
         &mut self,
@@ -288,6 +294,34 @@ impl LowerChirho<'_> {
         })
     }
 
+    pub(super) fn install_import_chirho(
+        &mut self,
+        module_name_chirho: &str,
+        original_chirho: &OriginalNameChirho,
+        id_chirho: NameIdChirho,
+        qualified_chirho: bool,
+        span_chirho: SpanChirho,
+    ) -> ResultChirho<()> {
+        let mut bind_chirho = |text_chirho: String| -> ResultChirho<()> {
+            self.charge_names_chirho(text_chirho.len() + 1, span_chirho)?;
+            let ids_chirho = self
+                .import_scope_chirho
+                .entry((text_chirho, original_chirho.namespace_chirho))
+                .or_default();
+            if !ids_chirho.contains(&id_chirho) {
+                ids_chirho.push(id_chirho);
+            }
+            Ok(())
+        };
+        if !qualified_chirho {
+            bind_chirho(original_chirho.occurrence_chirho.clone())?;
+        }
+        bind_chirho(format!(
+            "{module_name_chirho}.{}",
+            original_chirho.occurrence_chirho
+        ))
+    }
+
     pub(super) fn import_interfaces_chirho(
         &mut self,
         module_chirho: &AstModuleChirho,
@@ -326,7 +360,10 @@ impl LowerChirho<'_> {
                     import_chirho.span_chirho,
                 ));
             }
-            let exports_chirho = self.selected_exports_chirho(interface_chirho, import_chirho)?;
+            let exports_chirho = self.selected_exports_chirho(
+                ImportNamesChirho::CheckedChirho(interface_chirho),
+                import_chirho,
+            )?;
             selected_chirho.push((
                 Arc::clone(interface_chirho),
                 exports_chirho,
@@ -391,19 +428,13 @@ impl LowerChirho<'_> {
                 let id_chirho = *names_chirho.get(original_chirho).ok_or_else(|| {
                     self.invalid_class_chirho("interface export has no declaration", span_chirho)
                 })?;
-                for text_chirho in [
-                    original_chirho.occurrence_chirho.clone(),
-                    format!("{module_name_chirho}.{}", original_chirho.occurrence_chirho),
-                ] {
-                    self.charge_names_chirho(text_chirho.len() + 1, span_chirho)?;
-                    let ids_chirho = self
-                        .import_scope_chirho
-                        .entry((text_chirho, original_chirho.namespace_chirho))
-                        .or_default();
-                    if !ids_chirho.contains(&id_chirho) {
-                        ids_chirho.push(id_chirho);
-                    }
-                }
+                self.install_import_chirho(
+                    module_name_chirho,
+                    original_chirho,
+                    id_chirho,
+                    false,
+                    span_chirho,
+                )?;
             }
             for class_chirho in interface_chirho.classes_chirho.values() {
                 if !classes_seen_chirho.insert(class_chirho.name_chirho.clone()) {

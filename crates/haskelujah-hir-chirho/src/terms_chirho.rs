@@ -25,6 +25,7 @@ pub enum SurfaceTypeChirho {
     FunChirho(Box<Self>, Box<Self>),
     ListChirho(Box<Self>),
     TupleChirho(Vec<Self>),
+    UnboxedTupleChirho(Vec<Self>),
 }
 
 #[derive(Debug, Clone)]

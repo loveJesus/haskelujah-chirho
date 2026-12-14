@@ -98,7 +98,10 @@ impl LowerChirho<'_> {
                     work_chirho.extend([left_chirho.as_ref(), right_chirho.as_ref()])
                 }
                 SurfaceTypeChirho::ListChirho(item_chirho) => work_chirho.push(item_chirho),
-                SurfaceTypeChirho::TupleChirho(items_chirho) => work_chirho.extend(items_chirho),
+                SurfaceTypeChirho::TupleChirho(items_chirho)
+                | SurfaceTypeChirho::UnboxedTupleChirho(items_chirho) => {
+                    work_chirho.extend(items_chirho)
+                }
                 _ => {}
             }
         }

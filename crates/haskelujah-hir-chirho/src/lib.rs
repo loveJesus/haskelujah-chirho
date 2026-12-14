@@ -13,8 +13,9 @@ mod terms_chirho;
 pub use groups_chirho::binding_groups_chirho;
 pub use interface_chirho::*;
 pub use lower_chirho::{
-    lower_module_chirho, lower_module_with_integer_literals_chirho,
-    lower_module_with_interfaces_chirho, lower_module_with_policy_chirho,
+    NameCatalogueChirho, RenamedDeclarationsChirho, lower_module_chirho,
+    lower_module_with_integer_literals_chirho, lower_module_with_interfaces_chirho,
+    lower_module_with_policy_chirho, rename_declarations_chirho,
 };
 pub use names_chirho::{
     NameIdChirho, NameInfoChirho, NamespaceChirho, OriginalNameChirho, UnitIdentityChirho,

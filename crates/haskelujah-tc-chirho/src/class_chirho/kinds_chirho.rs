@@ -247,7 +247,10 @@ impl<'checked_chirho> KindInferenceChirho<'checked_chirho> {
                     work_chirho.extend([a_chirho.as_ref(), b_chirho.as_ref()])
                 }
                 SurfaceTypeChirho::ListChirho(item_chirho) => work_chirho.push(item_chirho),
-                SurfaceTypeChirho::TupleChirho(items_chirho) => work_chirho.extend(items_chirho),
+                SurfaceTypeChirho::TupleChirho(items_chirho)
+                | SurfaceTypeChirho::UnboxedTupleChirho(items_chirho) => {
+                    work_chirho.extend(items_chirho)
+                }
                 SurfaceTypeChirho::SynonymChirho(name_chirho) => {
                     if let Some(alias_chirho) = self
                         .checked_chirho
@@ -446,6 +449,9 @@ impl<'checked_chirho> KindInferenceChirho<'checked_chirho> {
                 let type_chirho = self.node_chirho(TYPE_NODE_CHIRHO)?;
                 self.unify_chirho(item_chirho, type_chirho)?;
                 Ok(type_chirho)
+            }
+            SurfaceTypeChirho::UnboxedTupleChirho(_) => {
+                Err(crate::TcErrorChirho::unboxed_header_chirho())
             }
             SurfaceTypeChirho::TupleChirho(items_chirho) => {
                 let type_chirho = self.node_chirho(TYPE_NODE_CHIRHO)?;

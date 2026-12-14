@@ -217,3 +217,37 @@ pub(super) fn row_chirho(
     result_chirho.push('\n');
     result_chirho
 }
+
+pub(super) fn check_wrapper_rows_chirho(
+    arena_chirho: &mut TypeArenaChirho,
+    rows_chirho: Vec<(&str, haskelujah_tc_chirho::SchemeChirho)>,
+) {
+    let mut actual_chirho = Vec::new();
+    for (name_chirho, scheme_chirho) in rows_chirho {
+        assert!(scheme_chirho.context_chirho.is_empty());
+        let mut row_chirho = format!(
+            "{}\t{}\tvalue\t{name_chirho}\t",
+            haskelujah_prim_chirho::PRIM_UNIT_CHIRHO,
+            haskelujah_prim_chirho::WRAPPERS_MODULE_CHIRHO
+        );
+        let scope_chirho = &scheme_chirho.quantified_chirho;
+        for index_chirho in 0..scope_chirho.len() {
+            row_chirho.push_str(&binder_chirho(
+                arena_chirho,
+                scope_chirho,
+                index_chirho,
+                VisibilityChirho::SpecifiedChirho,
+                None,
+            ));
+        }
+        row_chirho.push_str(&ty_chirho(
+            arena_chirho,
+            scope_chirho,
+            scheme_chirho.body_chirho,
+        ));
+        row_chirho.push('\n');
+        actual_chirho.push(row_chirho);
+    }
+    actual_chirho.sort();
+    assert_chirho::check_chirho("wrappers-chirho.tsv", &actual_chirho.concat());
+}

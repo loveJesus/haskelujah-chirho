@@ -28,7 +28,7 @@ pub fn exports_chirho() -> impl Iterator<Item = (NamespaceChirho, ExportChirho)>
 }
 
 pub use haskelujah_tc_chirho::primitive_chirho::{
-    CheckedPrimitiveChirho, check_chirho, resolve_chirho,
+    CheckedPrimitiveChirho, HeaderCheckerChirho, check_chirho, resolve_chirho,
 };
 
 /// Feed the pinned wrapper text through the ordinary module pipeline.
@@ -38,4 +38,24 @@ pub fn wrapper_source_chirho(
 ) -> Option<&'static str> {
     (*unit_chirho == UnitIdentityChirho::CompilerChirho && module_chirho == WRAPPERS_MODULE_CHIRHO)
         .then_some(haskelujah_prim_chirho::WRAPPER_SOURCE_CHIRHO)
+}
+
+/// Supply only GHC.Internal.Prim's own complete name set. The package
+/// planner must still account for each other imported module.
+pub fn note_primitive_exports_chirho(
+    catalogue_chirho: &mut haskelujah_hir_chirho::NameCatalogueChirho,
+) {
+    catalogue_chirho.complete_chirho(
+        PRIM_MODULE_CHIRHO,
+        exports_chirho()
+            .map(
+                |(namespace_chirho, export_chirho)| haskelujah_hir_chirho::OriginalNameChirho {
+                    unit_chirho: UnitIdentityChirho::CompilerChirho,
+                    module_chirho: PRIM_MODULE_CHIRHO.into(),
+                    namespace_chirho,
+                    occurrence_chirho: export_chirho.name_chirho().into(),
+                },
+            )
+            .collect(),
+    );
 }

@@ -35,6 +35,14 @@ impl TcErrorChirho {
         }
     }
 
+    /// The ordinary monomorphic path cannot forget unboxed field representations.
+    pub(crate) fn unboxed_header_chirho() -> Self {
+        Self::new_chirho(
+            TcErrorKindChirho::UnsupportedChirho,
+            "unboxed tuple types require a representation-aware signature environment",
+        )
+    }
+
     /// A superclass cycle, in one wording whichever pass meets it first.
     pub(crate) fn superclass_cycle_chirho() -> Self {
         Self::new_chirho(

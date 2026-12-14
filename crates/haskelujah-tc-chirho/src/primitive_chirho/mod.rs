@@ -17,6 +17,8 @@ use haskelujah_prim_chirho::{
 mod application_chirho;
 mod kinds_chirho;
 mod signatures_chirho;
+mod written_chirho;
+pub use written_chirho::HeaderCheckerChirho;
 #[cfg(test)]
 mod tests_chirho;
 

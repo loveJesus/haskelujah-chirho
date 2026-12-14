@@ -181,6 +181,9 @@ impl CheckedModuleChirho {
                 let item_chirho = self.surface_with_chirho(item_chirho, parameters_chirho)?;
                 self.solver_chirho.arena_chirho.list_chirho(item_chirho)?
             }
+            SurfaceTypeChirho::UnboxedTupleChirho(_) => {
+                return Err(crate::TcErrorChirho::unboxed_header_chirho());
+            }
             SurfaceTypeChirho::TupleChirho(items_chirho) => {
                 let type_chirho = self
                     .solver_chirho

@@ -23,15 +23,25 @@ impl LowerChirho<'_> {
 
     pub(in crate::lower_chirho) fn selected_exports_chirho(
         &mut self,
-        interface_chirho: &InterfaceChirho,
+        source_chirho: ImportNamesChirho<'_>,
         import_chirho: &ImportDeclChirho,
     ) -> ResultChirho<Vec<OriginalNameChirho>> {
+        let (exports_chirho, completeness_chirho) = match source_chirho {
+            ImportNamesChirho::CheckedChirho(interface_chirho) => (
+                interface_chirho.exports_chirho.as_slice(),
+                interface_chirho.completeness_chirho,
+            ),
+            ImportNamesChirho::CatalogueChirho(Some(names_chirho)) => {
+                (names_chirho, CompletenessChirho::CompleteChirho)
+            }
+            ImportNamesChirho::CatalogueChirho(None) => (&[][..], CompletenessChirho::SliceChirho),
+        };
         let Some(spec_chirho) = &import_chirho.spec_chirho else {
-            if interface_chirho.completeness_chirho == CompletenessChirho::SliceChirho {
+            if completeness_chirho == CompletenessChirho::SliceChirho {
                 return Err(self.error_chirho("open import needs the sliced module's complete export set; use an explicit checked import list", import_chirho.span_chirho));
             }
             let mut selected_chirho = Vec::new();
-            for original_chirho in &interface_chirho.exports_chirho {
+            for original_chirho in exports_chirho {
                 self.push_scope_name_chirho(
                     &mut selected_chirho,
                     original_chirho,
@@ -67,47 +77,70 @@ impl LowerChirho<'_> {
                     ));
                 }
             };
-            let original_chirho = interface_chirho
-                .exports_chirho
-                .iter()
-                .find(|original_chirho| {
-                    original_chirho.namespace_chirho == namespace_chirho
-                        && original_chirho.occurrence_chirho == name_chirho.text_chirho()
-                })
-                .ok_or_else(|| {
-                    if interface_chirho.completeness_chirho == CompletenessChirho::SliceChirho {
-                        self.error_chirho(
-                            "explicit import item is absent from the checked slice",
+            let key_chirho = (namespace_chirho, name_chirho.text_chirho());
+            let original_chirho = match source_chirho {
+                ImportNamesChirho::CheckedChirho(_) => exports_chirho.iter().find(|name_chirho| {
+                    rename_chirho::import_key_chirho(name_chirho) == key_chirho
+                }),
+                ImportNamesChirho::CatalogueChirho(_) => {
+                    let first_chirho = exports_chirho.partition_point(|name_chirho| {
+                        rename_chirho::import_key_chirho(name_chirho) < key_chirho
+                    });
+                    let mut matches_chirho =
+                        exports_chirho[first_chirho..]
+                            .iter()
+                            .take_while(|name_chirho| {
+                                rename_chirho::import_key_chirho(name_chirho) == key_chirho
+                            });
+                    let found_chirho = matches_chirho.next();
+                    if matches_chirho.next().is_some() {
+                        return Err(self.error_chirho(
+                            "explicit import needs a disambiguated original name",
                             import_chirho.span_chirho,
-                        )
-                    } else {
-                        self.invalid_class_chirho(
-                            "explicit import item is not exported",
-                            import_chirho.span_chirho,
-                        )
+                        ));
                     }
-                })?;
+                    found_chirho
+                }
+            }
+            .ok_or_else(|| {
+                if completeness_chirho == CompletenessChirho::SliceChirho {
+                    self.error_chirho(
+                        "explicit import item is absent from the checked slice",
+                        import_chirho.span_chirho,
+                    )
+                } else {
+                    self.invalid_class_chirho(
+                        "explicit import item is not exported",
+                        import_chirho.span_chirho,
+                    )
+                }
+            })?;
             self.push_scope_name_chirho(
                 &mut selected_chirho,
                 original_chirho,
                 import_chirho.span_chirho,
             )?;
             if let Some(members_chirho) = members_chirho {
+                let requested_chirho = match members_chirho {
+                    ExportMembersChirho::NoneChirho => continue,
+                    ExportMembersChirho::AllChirho => None,
+                    ExportMembersChirho::SomeChirho(names_chirho) => Some(names_chirho),
+                };
+                let ImportNamesChirho::CheckedChirho(interface_chirho) = source_chirho else {
+                    return Err(self.error_chirho(
+                        "explicit members need checked ownership",
+                        import_chirho.span_chirho,
+                    ));
+                };
                 if interface_chirho
                     .opaque_data_chirho
                     .contains_key(original_chirho)
-                    && !matches!(members_chirho, ExportMembersChirho::NoneChirho)
                 {
                     return Err(self.error_chirho(
                         "opaque source constructors are present but withheld",
                         import_chirho.span_chirho,
                     ));
                 }
-                let requested_chirho = match members_chirho {
-                    ExportMembersChirho::NoneChirho => continue,
-                    ExportMembersChirho::AllChirho => None,
-                    ExportMembersChirho::SomeChirho(names_chirho) => Some(names_chirho),
-                };
                 let class_chirho = interface_chirho
                     .classes_chirho
                     .get(original_chirho)

@@ -2,6 +2,7 @@
 
 use super::*;
 mod arena_chirho;
+mod wrappers_chirho;
 use haskelujah_hir_chirho::OriginalNameChirho;
 use haskelujah_tc_chirho::{TcErrorKindChirho, TypeArenaChirho};
 
