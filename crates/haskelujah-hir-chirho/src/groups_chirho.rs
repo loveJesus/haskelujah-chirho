@@ -4,7 +4,7 @@
 //! Retains legacy dependency ordering, with an iterative Tarjan walk instead of recursive DFS.
 //! workflow: next-pipeline-chirho/ghc-implementation-map-chirho
 
-use crate::{BindingChirho, ExprKindChirho};
+use crate::{BindingChirho, ExprKindChirho, PatternChirho, PatternKindChirho};
 use std::collections::{BTreeSet, HashMap};
 
 pub fn binding_groups_chirho(bindings_chirho: &[BindingChirho]) -> Vec<Vec<usize>> {
@@ -51,8 +51,22 @@ pub fn binding_groups_chirho(bindings_chirho: &[BindingChirho]) -> Vec<Vec<usize
                 | ExprKindChirho::TupleChirho(items_chirho) => work_chirho.extend(items_chirho),
                 ExprKindChirho::MatchChirho(inputs_chirho, arms_chirho) => {
                     work_chirho.extend(inputs_chirho);
-                    work_chirho
-                        .extend(arms_chirho.iter().map(|arm_chirho| &arm_chirho.body_chirho));
+                    for arm_chirho in arms_chirho {
+                        // RebindableSyntax can refer to home definitions even
+                        // when their only mentions are nested literal patterns.
+                        for pattern_chirho in arm_chirho
+                            .patterns_chirho
+                            .iter()
+                            .flat_map(PatternChirho::walk_chirho)
+                        {
+                            if let PatternKindChirho::NumericChirho(_, test_chirho) =
+                                &pattern_chirho.kind_chirho
+                            {
+                                work_chirho.push(test_chirho);
+                            }
+                        }
+                        work_chirho.push(&arm_chirho.body_chirho);
+                    }
                 }
                 ExprKindChirho::CharChirho(_)
                 | ExprKindChirho::DeclaredBodyChirho(_)

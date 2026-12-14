@@ -122,3 +122,96 @@ fn large_core_expansions_stop_with_resource_errors_and_leave_the_checker_reusabl
     ))
     .unwrap();
 }
+
+fn numeric_output_chirho(source_chirho: &str, expected_chirho: &str) {
+    let outcome_chirho = super::run_main_chirho(source_chirho, Default::default())
+        .unwrap_or_else(|error_chirho| panic!("{error_chirho} for {source_chirho}"));
+    outcome_chirho.result_chirho.unwrap();
+    assert_eq!(
+        outcome_chirho.machine_chirho.io_output_chirho,
+        expected_chirho
+    );
+}
+
+#[test]
+fn integer_patterns_use_known_methods_without_lexical_capture_or_leakage_chirho() {
+    numeric_output_chirho(
+        include_str!("fixtures_chirho/data_patterns_chirho/integer-chirho/HiddenNamesChirho.hs"),
+        "zox\n",
+    );
+    numeric_output_chirho(
+        include_str!("fixtures_chirho/data_patterns_chirho/integer-chirho/KnownNamesChirho.hs"),
+        "abx\n",
+    );
+    let source_chirho =
+        include_str!("fixtures_chirho/data_patterns_chirho/integer-chirho/NoLeakChirho.hs");
+    assert_eq!(
+        compile_source_chirho(source_chirho)
+            .unwrap_err()
+            .kind_chirho,
+        NextErrorKindChirho::InvalidChirho
+    );
+}
+
+#[test]
+fn integer_patterns_keep_left_to_right_matching_and_lazy_eq_dispatch_chirho() {
+    numeric_output_chirho(
+        include_str!("fixtures_chirho/data_patterns_chirho/integer-chirho/NestedIntChirho.hs"),
+        "nyx\n",
+    );
+    // The Flag instance ignores a divergent left operand and inspects the right.
+    // It also distinguishes fromInteger alone from negate after fromInteger.
+    numeric_output_chirho(
+        include_str!("fixtures_chirho/data_patterns_chirho/integer-chirho/LazyNumericChirho.hs"),
+        "np\n",
+    );
+}
+
+#[test]
+fn integer_patterns_rebind_the_comparison_and_keep_the_full_integer_chirho() {
+    numeric_output_chirho(
+        include_str!("fixtures_chirho/data_patterns_chirho/integer-chirho/ReboundNumericChirho.hs"),
+        "znx\n",
+    );
+    numeric_output_chirho(
+        include_str!("fixtures_chirho/data_patterns_chirho/integer-chirho/HugePatternChirho.hs"),
+        "y\n",
+    );
+}
+
+#[test]
+fn integer_patterns_require_equality_evidence_and_a_boolean_result_chirho() {
+    let missing_chirho = compile_source_chirho(include_str!(
+        "fixtures_chirho/data_patterns_chirho/integer-chirho/MissingEqualityChirho.hs"
+    ))
+    .unwrap_err();
+    // GHC rejects the missing Eq instance. Until the defining library is
+    // complete Next cannot infer absence from its visible instances alone.
+    assert_eq!(
+        missing_chirho.kind_chirho,
+        NextErrorKindChirho::UnsupportedChirho,
+        "{missing_chirho}"
+    );
+    assert!(
+        missing_chirho
+            .message_chirho
+            .contains("incomplete source unit")
+    );
+    let wrong_chirho = compile_source_chirho(include_str!(
+        "fixtures_chirho/data_patterns_chirho/integer-chirho/BadEqualityTypeChirho.hs"
+    ))
+    .unwrap_err();
+    assert_eq!(
+        wrong_chirho.kind_chirho,
+        NextErrorKindChirho::TypeChirho,
+        "{wrong_chirho}"
+    );
+}
+
+#[test]
+fn original_tree_and_mutual_recursion_example_runs_chirho() {
+    numeric_output_chirho(
+        include_str!("../../../../examples-chirho/bst-chirho/Main.hs"),
+        "=== Binary Search Tree ===\n25\n5\n=== Mutual Recursion ===\n1\n0\nDone! Glory to God.\n",
+    );
+}

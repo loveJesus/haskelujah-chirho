@@ -465,6 +465,17 @@ pub(in crate::next_chirho) fn routes_chirho() -> Result<Arc<RoutesChirho>, NextE
                     );
                 }
                 let base_chirho = include_str!("vendor-chirho/ghc-internal-chirho/Base.hs");
+                let types_chirho = &io_chirho::TYPES_CHIRHO;
+                verify_source_chirho(
+                    types_chirho.bytes_chirho,
+                    types_chirho.sha256_chirho,
+                    types_chirho.upstream_path_chirho,
+                    types_chirho.ghc_version_chirho,
+                )?;
+                facades_chirho.insert(
+                    types_chirho.module_chirho.into(),
+                    read_chirho(types_chirho.bytes_chirho, types_chirho.module_chirho)?,
+                );
                 verify_source_chirho(
                     base_chirho,
                     "bc38ea9356f90aeb38298ef1269fbdc2dee433528374948375da112b273a89e2",

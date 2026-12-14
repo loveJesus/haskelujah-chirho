@@ -314,6 +314,17 @@ impl CheckedModuleChirho {
                 self.names_chirho.insert(*name_chirho, expected_chirho);
                 self.pattern_chirho(inner_chirho, expected_chirho)?;
             }
+            PatternKindChirho::NumericChirho(input_chirho, test_chirho) => {
+                // GHC.Tc.Gen.Pat NPat. Rebinding can make the right operand a
+                // different type. The ordinary application checker determines it.
+                self.names_chirho.insert(*input_chirho, expected_chirho);
+                let actual_chirho = self.infer_chirho(test_chirho)?;
+                let bool_chirho = self
+                    .solver_chirho
+                    .arena_chirho
+                    .con_chirho(TyConChirho::BoolChirho)?;
+                self.want_chirho(actual_chirho, bool_chirho, pattern_chirho.span_chirho);
+            }
             PatternKindChirho::CharChirho(_) => {
                 let char_chirho = self
                     .solver_chirho

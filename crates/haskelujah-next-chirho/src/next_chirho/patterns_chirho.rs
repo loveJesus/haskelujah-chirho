@@ -28,31 +28,19 @@ impl ElaboratorChirho<'_> {
             }
             ExprKindChirho::MatchChirho(inputs_chirho, arms_chirho) => {
                 cost_chirho += 2 * (inputs_chirho.len() + arms_chirho.len()) + 2;
-                let mut work_chirho: Vec<_> = arms_chirho
+                for _pattern_chirho in arms_chirho
                     .iter()
                     .flat_map(|arm_chirho| &arm_chirho.patterns_chirho)
-                    .collect();
-                while let Some(pattern_chirho) = work_chirho.pop() {
+                    .flat_map(PatternChirho::walk_chirho)
+                {
+                    // One alias and one branch for a numeric test. Its test expression
+                    // goes through expression_chirho with the remaining depth.
                     cost_chirho += 2;
                     if cost_chirho > self.depth_left_chirho {
                         return Err(NextErrorChirho::new_chirho(
                             NextErrorKindChirho::ResourceChirho,
                             "next Core pattern expansion depth ceiling exhausted",
                         ));
-                    }
-                    match &pattern_chirho.kind_chirho {
-                        PatternKindChirho::ConstructorChirho(_, items_chirho)
-                        | PatternKindChirho::TupleChirho(items_chirho)
-                        | PatternKindChirho::ListChirho(items_chirho) => {
-                            work_chirho.extend(items_chirho)
-                        }
-                        PatternKindChirho::ConsChirho(left_chirho, right_chirho) => {
-                            work_chirho.extend([left_chirho.as_ref(), right_chirho.as_ref()])
-                        }
-                        PatternKindChirho::AsChirho(_, inner_chirho) => {
-                            work_chirho.push(inner_chirho)
-                        }
-                        _ => {}
                     }
                 }
             }
@@ -256,6 +244,16 @@ impl ElaboratorChirho<'_> {
                     result_chirho,
                 )?;
                 self.alias_chirho(*name_chirho, input_chirho, body_chirho)
+            }
+            PatternKindChirho::NumericChirho(name_chirho, test_chirho) => {
+                let result_type_chirho = self.types_chirho.copy_chirho(result_chirho)?;
+                let branch_chirho = self.bool_branch_chirho(
+                    test_chirho,
+                    success_chirho,
+                    CoreExprChirho::VarChirho(failure_chirho),
+                    result_type_chirho,
+                )?;
+                self.alias_chirho(*name_chirho, input_chirho, branch_chirho)
             }
             PatternKindChirho::CharChirho(value_chirho) => self.case_node_chirho(
                 input_chirho,

@@ -5,7 +5,107 @@
 use super::*;
 use haskelujah_ast_chirho::module_chirho::{ExportMembersChirho, ImportItemChirho};
 
+type SelectionChirho = Vec<((String, NamespaceChirho), NameIdChirho)>;
+
 impl LowerChirho<'_> {
+    /// The pinned Prelude and relay exports authorize visibility only. The
+    /// wired declaration, identified by unit, module and namespace, supplies
+    /// the meaning. Intern without seeding the rest of the lexical Prelude.
+    fn select_wired_chirho(
+        &mut self,
+        selected_chirho: &mut SelectionChirho,
+        policy_chirho: &LoweringPolicyChirho,
+        wired_chirho: WiredNameChirho,
+        parent_chirho: Option<WiredNameChirho>,
+        span_chirho: SpanChirho,
+    ) -> ResultChirho<()> {
+        let key_chirho = (
+            wired_chirho.occurrence_chirho().into(),
+            wired_chirho.namespace_chirho(),
+        );
+        let original_chirho = wired_chirho.original_chirho();
+        let parent_chirho = parent_chirho.map(WiredNameChirho::original_chirho);
+        let routes_chirho = policy_chirho
+            .prelude_routes_chirho
+            .as_ref()
+            .and_then(|routes_chirho| routes_chirho.get(&key_chirho));
+        if !routes_chirho.is_some_and(|routes_chirho| {
+            routes_chirho.iter().any(|route_chirho| {
+                route_chirho.original_chirho == original_chirho
+                    && route_chirho.parent_chirho == parent_chirho
+            })
+        }) {
+            return Err(self.error_chirho(
+                "Prelude does not establish the wired export route",
+                span_chirho,
+            ));
+        }
+        self.charge_names_chirho(1, span_chirho)?;
+        let id_chirho = self.imported_name_chirho(&original_chirho)?;
+        let info_chirho = &mut self.names_chirho[id_chirho.0 as usize];
+        if info_chirho.original_chirho() != original_chirho
+            || info_chirho
+                .wired_chirho
+                .is_some_and(|other_chirho| other_chirho != wired_chirho)
+        {
+            return Err(self.error_chirho("inconsistent wired import identity", span_chirho));
+        }
+        info_chirho.wired_chirho = Some(wired_chirho);
+        selected_chirho.push((key_chirho, id_chirho));
+        Ok(())
+    }
+
+    fn select_wired_group_chirho(
+        &mut self,
+        selected_chirho: &mut SelectionChirho,
+        policy_chirho: &LoweringPolicyChirho,
+        head_chirho: WiredNameChirho,
+        members_chirho: &ExportMembersChirho,
+        span_chirho: SpanChirho,
+    ) -> ResultChirho<()> {
+        self.select_wired_chirho(
+            selected_chirho,
+            policy_chirho,
+            head_chirho,
+            None,
+            span_chirho,
+        )?;
+        let constructors_chirho = head_chirho.prelude_members_chirho();
+        let mut select_chirho = |this_chirho: &mut Self, member_chirho| {
+            this_chirho.select_wired_chirho(
+                selected_chirho,
+                policy_chirho,
+                member_chirho,
+                Some(head_chirho),
+                span_chirho,
+            )
+        };
+        match members_chirho {
+            ExportMembersChirho::NoneChirho => {}
+            ExportMembersChirho::AllChirho => {
+                for &constructor_chirho in constructors_chirho {
+                    select_chirho(self, constructor_chirho)?;
+                }
+            }
+            ExportMembersChirho::SomeChirho(items_chirho) => {
+                for member_chirho in items_chirho {
+                    let Some(&constructor_chirho) =
+                        constructors_chirho.iter().find(|constructor_chirho| {
+                            constructor_chirho.occurrence_chirho() == member_chirho.text_chirho()
+                        })
+                    else {
+                        return Err(self.invalid_class_chirho(
+                            "constructor is not exported by Prelude for this parent",
+                            span_chirho,
+                        ));
+                    };
+                    select_chirho(self, constructor_chirho)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
     pub(in crate::lower_chirho) fn install_prelude_chirho(
         &mut self,
         module_chirho: &AstModuleChirho,
@@ -78,6 +178,29 @@ impl LowerChirho<'_> {
             }
         }
         if self.implicit_prelude_chirho {
+            if policy_chirho.prelude_routes_chirho.is_some() {
+                let mut selected_chirho = Vec::new();
+                let span_chirho = module_chirho.span_chirho;
+                for &head_chirho in WiredNameChirho::PRELUDE_TYPES_CHIRHO {
+                    self.select_wired_group_chirho(
+                        &mut selected_chirho,
+                        policy_chirho,
+                        head_chirho,
+                        &ExportMembersChirho::AllChirho,
+                        span_chirho,
+                    )?;
+                }
+                for (key_chirho, id_chirho) in selected_chirho {
+                    if proven_chirho
+                        .insert(key_chirho, id_chirho)
+                        .is_some_and(|prior_chirho| prior_chirho != id_chirho)
+                    {
+                        return Err(
+                            self.error_chirho("conflicting wired Prelude identity", span_chirho)
+                        );
+                    }
+                }
+            }
             self.prelude_scope_chirho = proven_chirho.clone();
         }
         for import_chirho in &module_chirho.imports_chirho {
@@ -133,6 +256,20 @@ impl LowerChirho<'_> {
                         "explicit import item is not exported by Prelude",
                         import_chirho.span_chirho,
                     ));
+                }
+                if let Some(members_chirho) = members_chirho
+                    && let Some(&head_chirho) = WiredNameChirho::PRELUDE_TYPES_CHIRHO
+                        .iter()
+                        .find(|wired_chirho| wired_chirho.occurrence_chirho() == key_chirho.0)
+                {
+                    self.select_wired_group_chirho(
+                        &mut selected_chirho,
+                        policy_chirho,
+                        head_chirho,
+                        members_chirho,
+                        import_chirho.span_chirho,
+                    )?;
+                    continue;
                 }
                 let id_chirho = *proven_chirho.get(&key_chirho).ok_or_else(|| {
                     self.error_chirho(

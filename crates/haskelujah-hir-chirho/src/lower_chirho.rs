@@ -656,18 +656,10 @@ pub fn lower_module_with_policy_chirho(
     // List syntax is in scope even under NoImplicitPrelude/RebindableSyntax.
     wired_scope_chirho.push(WiredNameChirho::ConsChirho);
     if lower_chirho.implicit_prelude_chirho {
-        wired_scope_chirho.extend([
-            WiredNameChirho::BoolChirho,
-            WiredNameChirho::CharChirho,
-            WiredNameChirho::IntChirho,
-            WiredNameChirho::IOChirho,
-            WiredNameChirho::TrueChirho,
-            WiredNameChirho::FalseChirho,
-            WiredNameChirho::OrderingChirho,
-            WiredNameChirho::LessChirho,
-            WiredNameChirho::EqualChirho,
-            WiredNameChirho::GreaterChirho,
-        ]);
+        for &head_chirho in WiredNameChirho::PRELUDE_TYPES_CHIRHO {
+            wired_scope_chirho.push(head_chirho);
+            wired_scope_chirho.extend_from_slice(head_chirho.prelude_members_chirho());
+        }
     }
     for wired_chirho in wired_scope_chirho {
         let text_chirho = wired_chirho.occurrence_chirho();

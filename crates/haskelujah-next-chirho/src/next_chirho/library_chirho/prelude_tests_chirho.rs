@@ -95,7 +95,6 @@ fn absent_or_unchecked_prelude_exports_never_get_a_fabricated_type_chirho() {
     assert_eq!(error_chirho.kind_chirho, NextErrorKindChirho::InvalidChirho);
     for name_chirho in [
         "UnimplementedPreludeChirho",
-        "PreludeUnsupportedSelectionChirho",
         "PreludeOpenChirho",
         "ImplicitAnnotationChirho",
         "DeclaredNewtypeChirho",
@@ -125,6 +124,56 @@ fn absent_or_unchecked_prelude_exports_never_get_a_fabricated_type_chirho() {
             kind_chirho
         );
     }
+}
+
+#[test]
+fn explicit_wired_prelude_names_keep_their_parent_and_visibility_chirho() {
+    // Previously declined at Bool(..). Keep that exact input as an execution control.
+    let (value_chirho, _) = eval_binding_chirho(
+        &fixture_chirho("PreludeUnsupportedSelectionChirho", false),
+        "resultChirho",
+        100_000,
+    )
+    .unwrap();
+    assert_eq!(
+        value_chirho,
+        haskelujah_runtime_chirho::ValueChirho::BoolChirho(false)
+    );
+    let root_chirho = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("src/next_chirho/fixtures_chirho/prelude_exposure_chirho/wired-chirho");
+    let read_chirho = |name_chirho: &str| {
+        std::fs::read_to_string(root_chirho.join(format!("{name_chirho}.hs"))).unwrap()
+    };
+    for (name_chirho, expected_chirho) in [
+        ("SelectedChirho", "eg\n"),
+        ("ImplicitQualifiedChirho", "y\n"),
+    ] {
+        let run_chirho =
+            super::super::run_main_chirho(&read_chirho(name_chirho), Default::default()).unwrap();
+        run_chirho.result_chirho.unwrap();
+        assert_eq!(run_chirho.machine_chirho.io_output_chirho, expected_chirho);
+    }
+    for name_chirho in ["AbstractCharChirho", "AbstractIntChirho"] {
+        check_source_chirho(&read_chirho(name_chirho)).unwrap();
+    }
+    for name_chirho in [
+        "CrossedMemberChirho",
+        "HiddenConstructorsChirho",
+        "HiddenMemberChirho",
+        "UnselectedHeadChirho",
+    ] {
+        let error_chirho = check_source_chirho(&read_chirho(name_chirho)).unwrap_err();
+        assert_eq!(
+            error_chirho.kind_chirho,
+            NextErrorKindChirho::InvalidChirho,
+            "{name_chirho} {error_chirho}"
+        );
+    }
+    let error_chirho = check_source_chirho(&read_chirho("UncheckedSelectionChirho")).unwrap_err();
+    assert_eq!(
+        error_chirho.kind_chirho,
+        NextErrorKindChirho::UnsupportedChirho
+    );
 }
 
 #[test]

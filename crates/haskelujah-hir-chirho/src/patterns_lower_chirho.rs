@@ -28,6 +28,40 @@ impl LowerChirho<'_> {
         )
     }
 
+    // GHC.Rename.Pat.rnPatAndThen (NPat) and GHC.HsToCore.Match.Literal.matchNPats.
+    // Keep the input on the left. A user instance may ignore either operand.
+    fn numeric_pattern_chirho(
+        &mut self,
+        literal_chirho: &LitChirho,
+        negative_chirho: bool,
+        span_chirho: SpanChirho,
+    ) -> ResultChirho<PatternKindChirho> {
+        let mut value_chirho = self.integer_expression_chirho(literal_chirho)?;
+        if negative_chirho {
+            value_chirho =
+                self.syntax_application_chirho("negate", vec![value_chirho], span_chirho)?;
+        }
+        let equal_chirho = if self.rebindable_chirho {
+            self.lookup_text_chirho("==", NamespaceChirho::ValueChirho, span_chirho)?
+        } else {
+            self.known_syntax_name_chirho("GHC.Internal.Classes", "==", span_chirho)?
+        };
+        let input_chirho = self.bind_chirho(
+            &format!("%next:pattern:{}Chirho", self.names_chirho.len()),
+            NamespaceChirho::ValueChirho,
+            span_chirho,
+            true,
+            None,
+        )?;
+        let left_chirho = self.node_chirho(ExprKindChirho::VarChirho(input_chirho), span_chirho)?;
+        let test_chirho =
+            self.apply_name_chirho(equal_chirho, vec![left_chirho, value_chirho], span_chirho)?;
+        Ok(PatternKindChirho::NumericChirho(
+            input_chirho,
+            Box::new(test_chirho),
+        ))
+    }
+
     fn pattern_chirho(
         &mut self,
         pattern_chirho: &PatChirho,
@@ -83,6 +117,13 @@ impl LowerChirho<'_> {
             PatChirho::LitChirho(LitChirho::CharChirho(value_chirho, ..)) => {
                 PatternKindChirho::CharChirho(*value_chirho)
             }
+            PatChirho::LitChirho(literal_chirho @ LitChirho::IntChirho(..)) => {
+                self.numeric_pattern_chirho(literal_chirho, false, span_chirho)?
+            }
+            PatChirho::NegChirho {
+                lit_chirho: literal_chirho @ LitChirho::IntChirho(..),
+                ..
+            } => self.numeric_pattern_chirho(literal_chirho, true, span_chirho)?,
             PatChirho::AsChirho {
                 name_chirho,
                 pattern_chirho,

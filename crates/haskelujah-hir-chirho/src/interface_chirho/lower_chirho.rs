@@ -159,20 +159,28 @@ impl LowerChirho<'_> {
                 }
                 if prelude_claim_chirho != Some(false) {
                     return Err(self.error_chirho(
-                        "Prelude exports this name without a checked type or instance interface",
+                        format!("Prelude exports `{prelude_text_chirho}` without a checked type or instance interface"),
                         span_chirho,
                     ));
                 }
                 let message_chirho = format!(
                     "next has no checked declaration for `{text_chirho}`; no placeholder type is supplied"
                 );
+                // The only qualified facade with a complete export name account.
+                // Explicit lists install both spellings and aliases are declined.
+                let occurrence_chirho =
+                    if self.module_chirho != "Prelude" && self.prelude_exports_chirho.is_some() {
+                        prelude_text_chirho
+                    } else {
+                        text_chirho
+                    };
                 let implicit_binder_chirho = namespace_chirho == NamespaceChirho::TypeChirho
-                    && text_chirho.starts_with(char::is_lowercase);
+                    && occurrence_chirho.starts_with(char::is_lowercase);
                 Err(
                     // Scope absence comes from the selected names, not scope-hidden type/instance
                     // dependencies. Other occurrence forms retain their conservative decline.
-                    if !text_chirho.contains(['.', ':', '(', ')', '[', ']'])
-                        && !text_chirho.starts_with('_') // Typed holes are an unmodeled occurrence form.
+                    if !occurrence_chirho.contains(['.', ':', '(', ')', '[', ']'])
+                        && !occurrence_chirho.starts_with('_') // Typed holes are an unmodeled occurrence form.
                         // A free lowercase type name can introduce an implicit annotation binder.
                         && !implicit_binder_chirho
                         && (self.rebindable_chirho || !self.import_scope_chirho.is_empty())

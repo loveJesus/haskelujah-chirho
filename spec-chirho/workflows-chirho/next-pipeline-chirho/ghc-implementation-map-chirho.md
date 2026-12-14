@@ -685,3 +685,27 @@ The second pass only decides between the two answers and publishes nothing. It r
 **Controls that had gone stale.** A class over a type constructor and `id True` are checked since unit 764. Both fixtures are now positive controls. The control for a Prelude export without a checked type is `interact`.
 
 **Checks.** Parser 437 tests, next 229, tc 32, stg-lower 16, all passing; Clippy with `-D warnings` is clean on hir, tc, stg-lower and next. Twenty-two single breakages of the new guards were run against the tests: twenty-one fail a test. The one that passes removes the rule that another pragma ends the header. Nothing can show it today, because next declines every module with a top-level `INLINE`; the program that will show it is already in the header test.
+
+## Integer patterns and Prelude identities, row 776
+
+An integer pattern tests a lazy argument in the position where the source row reaches it. As in GHC 9.14.1 `GHC.Rename.Pat`, `GHC.Tc.Gen.Pat` and `GHC.HsToCore.Match.Literal`, the ordinary case uses the known names for equality, conversion and negation. Under `RebindableSyntax` the three operations come from lexical scope. The two sides of the comparison can then have different types. An equality function that ignores its first argument must leave a divergent input unevaluated.
+
+```mermaid
+flowchart TD
+    literal_chirho[Integer pattern] --> integer_chirho[Original exact Integer payload]
+    integer_chirho --> conversion_chirho[Apply fromInteger and optional negate]
+    row_chirho[Source-ordered pattern row] --> lazy_chirho[Fresh alias for lazy input]
+    lazy_chirho --> compare_chirho[Equality with input on left]
+    conversion_chirho --> compare_chirho
+    compare_chirho --> infer_chirho[Infer application and solve for Bool]
+    infer_chirho --> reject_chirho[Type failure or incomplete instance search]
+    infer_chirho --> match_chirho[Core case on checked result]
+    match_chirho -->|True| next_chirho[Next column or arm body]
+    match_chirho -->|False| fallback_chirho[Shared lazy fallthrough]
+```
+
+The HIR walk includes these tests in dependency discovery and charges their expansion against Core depth. The checked term uses normal dictionary selection. An incomplete library can leave a missing `Eq` instance undecided. No dictionary is invented. A rebinding whose result is a character fails the Boolean constraint.
+
+The explicit Prelude path traces the original type or constructor through the pinned Prelude, Base and Types headers. Each selected wired name must match its defining unit, module, namespace and constructor parent. The lexical import list selects the permitted names, including qualified spellings. It never exposes hidden syntax operators, missing constructors or the rest of the Prelude. The source facade authorizes a path while the compiler's wired declaration supplies the meaning.
+
+The original `LiteralPatternChirho` and `PreludeUnsupportedSelectionChirho` controls now execute. The latter checks `import Prelude (not, Bool(..))`. An import of `interact` still declines. Nine integer and nine import cases were compared with GHC 9.14.1. The two conservative differences were a missing instance in an incomplete class and an unchecked export. Five temporary changes to negation, operand order, selector identity, wired route validation and abstract import scope all failed the relevant tests. The original binary search tree example now prints the same result as GHC.

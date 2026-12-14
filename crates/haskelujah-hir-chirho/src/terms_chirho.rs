@@ -82,7 +82,38 @@ pub enum PatternKindChirho {
     ListChirho(Vec<PatternChirho>),
     ConsChirho(Box<PatternChirho>, Box<PatternChirho>),
     CharChirho(char),
+    /// A fresh name for the lazy input and its checked Boolean test.
+    NumericChirho(NameIdChirho, Box<ExprChirho>),
     AsChirho(NameIdChirho, Box<PatternChirho>),
+}
+
+impl PatternChirho {
+    /// Visit every pattern node without using the host stack. Used for dependency
+    /// discovery and Core expansion accounting, both independent of row priority.
+    pub fn walk_chirho(&self) -> impl Iterator<Item = &Self> {
+        let mut rest_chirho = Vec::new();
+        let mut next_chirho = Some(self);
+        std::iter::from_fn(move || {
+            let item_chirho = next_chirho.take().or_else(|| rest_chirho.pop())?;
+            match &item_chirho.kind_chirho {
+                PatternKindChirho::ConstructorChirho(_, children_chirho)
+                | PatternKindChirho::TupleChirho(children_chirho)
+                | PatternKindChirho::ListChirho(children_chirho) => {
+                    rest_chirho.extend(children_chirho.iter().rev());
+                }
+                PatternKindChirho::ConsChirho(head_chirho, tail_chirho) => {
+                    next_chirho = Some(head_chirho);
+                    rest_chirho.push(tail_chirho.as_ref());
+                }
+                PatternKindChirho::AsChirho(_, inner_chirho) => next_chirho = Some(inner_chirho),
+                PatternKindChirho::VariableChirho(_)
+                | PatternKindChirho::CharChirho(_)
+                | PatternKindChirho::NumericChirho(..)
+                | PatternKindChirho::WildcardChirho => {}
+            }
+            Some(item_chirho)
+        })
+    }
 }
 
 #[derive(Debug, Clone)]

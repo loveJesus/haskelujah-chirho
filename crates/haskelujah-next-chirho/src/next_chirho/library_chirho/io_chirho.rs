@@ -112,7 +112,7 @@ const HANDLE_CHIRHO: SourceManifestChirho = SourceManifestChirho {
     primitive_signatures_chirho: false,
     wired_imports_chirho: &[],
 };
-const TYPES_CHIRHO: SourceManifestChirho = SourceManifestChirho {
+pub(super) const TYPES_CHIRHO: SourceManifestChirho = SourceManifestChirho {
     explicit_forall_chirho: false,
     ghc_version_chirho: "9.14.1",
     exports_chirho: Some("IO"),

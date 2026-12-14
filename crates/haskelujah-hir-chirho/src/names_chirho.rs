@@ -34,6 +34,24 @@ pub enum WiredNameChirho {
 }
 
 impl WiredNameChirho {
+    /// Types in the language scope of the implicit Prelude. Explicit imports
+    /// also require the matching name and parent path in the source facade.
+    pub(crate) const PRELUDE_TYPES_CHIRHO: &[Self] = &[
+        Self::BoolChirho,
+        Self::CharChirho,
+        Self::IntChirho,
+        Self::IOChirho,
+        Self::OrderingChirho,
+    ];
+
+    pub(crate) fn prelude_members_chirho(self) -> &'static [Self] {
+        match self {
+            Self::BoolChirho => &[Self::TrueChirho, Self::FalseChirho],
+            Self::OrderingChirho => &[Self::LessChirho, Self::EqualChirho, Self::GreaterChirho],
+            _ => &[],
+        }
+    }
+
     pub fn original_chirho(self) -> OriginalNameChirho {
         OriginalNameChirho {
             unit_chirho: UnitIdentityChirho::CompilerChirho,

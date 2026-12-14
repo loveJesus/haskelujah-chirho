@@ -92,6 +92,39 @@ impl ElaboratorChirho<'_> {
         result_chirho
     }
 
+    // Ordinary conditionals and source-pattern equality consume the checked
+    // Bool result identically. The two branches remain lazy.
+    fn bool_branch_chirho(
+        &mut self,
+        condition_chirho: &ExprChirho,
+        yes_chirho: CoreExprChirho,
+        no_chirho: CoreExprChirho,
+        result_chirho: haskelujah_typing_chirho::ty_chirho::TyChirho,
+    ) -> Result<CoreExprChirho, NextErrorChirho> {
+        let checked_chirho = self.types_chirho.checked_chirho;
+        let condition_type_chirho = self
+            .types_chirho
+            .convert_chirho(checked_chirho.expressions_chirho[&condition_chirho.id_chirho])?;
+        Ok(CoreExprChirho::CaseChirho {
+            scrutinee_chirho: Box::new(self.expression_chirho(condition_chirho)?),
+            bind_chirho: self
+                .fresh_binder_chirho(condition_type_chirho, condition_chirho.span_chirho)?,
+            result_ty_chirho: result_chirho,
+            alts_chirho: vec![
+                CoreAltChirho {
+                    con_chirho: AltConChirho::DataConChirho("True".into()),
+                    binders_chirho: Vec::new(),
+                    rhs_chirho: yes_chirho,
+                },
+                CoreAltChirho {
+                    con_chirho: AltConChirho::DataConChirho("False".into()),
+                    binders_chirho: Vec::new(),
+                    rhs_chirho: no_chirho,
+                },
+            ],
+        })
+    }
+
     fn expression_body_chirho(
         &mut self,
         expression_chirho: &ExprChirho,
@@ -199,40 +232,12 @@ impl ElaboratorChirho<'_> {
                 body_chirho: Box::new(self.expression_chirho(body_chirho)?),
             },
             ExprKindChirho::IfChirho(condition_chirho, then_chirho, else_chirho) => {
-                let id_chirho = CoreIdChirho(self.next_id_chirho);
-                self.next_id_chirho = self.next_id_chirho.checked_add(1).ok_or_else(|| {
-                    NextErrorChirho::new_chirho(
-                        NextErrorKindChirho::ResourceChirho,
-                        "Core ID overflow",
-                    )
-                })?;
-                let checked_chirho = self.types_chirho.checked_chirho;
-                let condition_ty_chirho =
-                    checked_chirho.expressions_chirho[&condition_chirho.id_chirho];
-                let result_ty_chirho =
-                    checked_chirho.expressions_chirho[&expression_chirho.id_chirho];
-                CoreExprChirho::CaseChirho {
-                    scrutinee_chirho: Box::new(self.expression_chirho(condition_chirho)?),
-                    bind_chirho: BinderChirho {
-                        id_chirho,
-                        name_chirho: format!("next_case_{}_chirho", id_chirho.0),
-                        ty_chirho: self.types_chirho.convert_chirho(condition_ty_chirho)?,
-                        span_chirho: condition_chirho.span_chirho,
-                    },
-                    result_ty_chirho: self.types_chirho.convert_chirho(result_ty_chirho)?,
-                    alts_chirho: vec![
-                        CoreAltChirho {
-                            con_chirho: AltConChirho::DataConChirho("True".into()),
-                            binders_chirho: vec![],
-                            rhs_chirho: self.expression_chirho(then_chirho)?,
-                        },
-                        CoreAltChirho {
-                            con_chirho: AltConChirho::DataConChirho("False".into()),
-                            binders_chirho: vec![],
-                            rhs_chirho: self.expression_chirho(else_chirho)?,
-                        },
-                    ],
-                }
+                let result_chirho = self.types_chirho.checked_chirho.expressions_chirho
+                    [&expression_chirho.id_chirho];
+                let result_chirho = self.types_chirho.convert_chirho(result_chirho)?;
+                let yes_chirho = self.expression_chirho(then_chirho)?;
+                let no_chirho = self.expression_chirho(else_chirho)?;
+                self.bool_branch_chirho(condition_chirho, yes_chirho, no_chirho, result_chirho)?
             }
             ExprKindChirho::AnnChirho(body_chirho, _) => self.expression_chirho(body_chirho)?,
             ExprKindChirho::MatchChirho(inputs_chirho, arms_chirho) => {
