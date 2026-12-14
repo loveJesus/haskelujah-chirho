@@ -11,6 +11,7 @@ version.workspace = true
 
 [dependencies]
 haskelujah-ast-chirho = { package = "haskelujah-ast", path = "../haskelujah-ast-chirho", version = "0.1.2" }
+haskelujah-bootlib-chirho = { package = "haskelujah-bootlib", path = "../haskelujah-bootlib-chirho", version = "0.1.35" }
 haskelujah-core-chirho = { package = "haskelujah-core", path = "../haskelujah-core-chirho", version = "0.1.2" }
 haskelujah-hir-chirho = { package = "haskelujah-hir", path = "../haskelujah-hir-chirho", version = "0.1.2" }
 haskelujah-parser-chirho = { package = "haskelujah-parser", path = "../haskelujah-parser-chirho", version = "0.1.2" }

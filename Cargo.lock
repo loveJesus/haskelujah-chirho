@@ -1954,6 +1954,7 @@ name = "haskelujah-next"
 version = "0.1.35"
 dependencies = [
  "haskelujah-ast",
+ "haskelujah-bootlib",
  "haskelujah-core",
  "haskelujah-hir",
  "haskelujah-parser",

@@ -127,6 +127,9 @@ fn main_chirho() -> ExitCode {
         );
         return ExitCode::SUCCESS;
     }
+    if command_chirho == next_chirho::LADDER_COMMAND_CHIRHO {
+        return next_chirho::ladder_chirho(&positional_chirho[1..]);
+    }
 
     if flags_chirho.emit_llvm_chirho && flags_chirho.emit_cranelift_chirho {
         eprintln!("cannot combine --llvm and --cranelift");
@@ -1189,6 +1192,8 @@ fn print_usage_chirho(program_name_chirho: &str) {
     eprintln!("  repl                            interactive REPL");
     eprintln!("  lsp                             start the Language Server Protocol server");
     eprintln!("  bundled-source-licenses-chirho  print embedded GHC source licence notices");
+    eprintln!("  library-ladder-chirho [<directory> [<rows.tsv>]]");
+    eprintln!("                                  how far each declaration of GHC's libraries gets");
     eprintln!();
     eprintln!("flags:");
     eprintln!("  --pipeline <name>    legacy (default) or next (independent checker)");

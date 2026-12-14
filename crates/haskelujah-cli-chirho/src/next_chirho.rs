@@ -67,6 +67,51 @@ pub(super) fn command_chirho(positional_chirho: &[&str], flags_chirho: &FlagsChi
     }
 }
 
+/// The command that reports how far the compiler gets with GHC's own libraries.
+pub(super) const LADDER_COMMAND_CHIRHO: &str = "library-ladder-chirho";
+
+/// Prints the totals of the library ladder. Given a directory, it also writes there the
+/// totals and the counts of every module, which is how the measurement kept beside the
+/// workflow is refreshed. A second path is written the table of every row.
+// workflow: next-pipeline-chirho/library-ladder-chirho (the command)
+pub(super) fn ladder_chirho(paths_chirho: &[&str]) -> ExitCode {
+    use haskelujah_next_chirho::ladder_chirho::{
+        BootProfileChirho, MODULES_FILE_CHIRHO, SUMMARY_FILE_CHIRHO, climb_chirho,
+    };
+    if paths_chirho.len() > 2 {
+        eprintln!("{LADDER_COMMAND_CHIRHO} [<directory> [<rows.tsv>]]");
+        return ExitCode::from(2);
+    }
+    let ladder_chirho = match climb_chirho(&BootProfileChirho::AARCH64_APPLE_DARWIN_CHIRHO) {
+        Ok(ladder_chirho) => ladder_chirho,
+        Err(error_chirho) => {
+            eprintln!("{error_chirho}");
+            return ExitCode::from(1);
+        }
+    };
+    let summary_chirho = ladder_chirho.summary_chirho();
+    print!("{summary_chirho}");
+    let mut files_chirho = Vec::new();
+    if let Some(directory_chirho) = paths_chirho.first() {
+        let directory_chirho = Path::new(directory_chirho);
+        files_chirho.push((directory_chirho.join(SUMMARY_FILE_CHIRHO), summary_chirho));
+        files_chirho.push((
+            directory_chirho.join(MODULES_FILE_CHIRHO),
+            ladder_chirho.modules_chirho(),
+        ));
+    }
+    if let Some(rows_chirho) = paths_chirho.get(1) {
+        files_chirho.push((Path::new(rows_chirho).to_path_buf(), ladder_chirho.table_chirho()));
+    }
+    for (path_chirho, text_chirho) in files_chirho {
+        if let Err(error_chirho) = std::fs::write(&path_chirho, text_chirho) {
+            eprintln!("{}: {error_chirho}", path_chirho.display());
+            return ExitCode::from(1);
+        }
+    }
+    ExitCode::SUCCESS
+}
+
 fn run_chirho(path_chirho: &Path) -> ExitCode {
     use std::io::Write;
     match haskelujah_next_chirho::run_main_file_chirho(path_chirho, Default::default()) {

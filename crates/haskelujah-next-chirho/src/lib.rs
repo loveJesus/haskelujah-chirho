@@ -5,5 +5,6 @@
 
 #![forbid(unsafe_code)]
 
+pub mod ladder_chirho;
 pub mod next_chirho;
 pub use next_chirho::*;
