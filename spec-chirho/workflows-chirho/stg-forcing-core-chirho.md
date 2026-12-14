@@ -41,9 +41,11 @@ flowchart TD
 ## Failed Nested Forcing Fails Closed
 
 A primitive that needs a heap value in WHNF forces it on a fresh stack. Since unit 524, both
-outcomes of that nested run come back to the caller.
+outcomes of that nested run come back to the caller. Since ledger 782, every primitive's
+nested run goes through one helper that does this (`interpreter-space-chirho.md`, nested runs).
 
-- `force_addr_to_whnf_chirho` restores the caller's stack and argument registers before it
+- `force_addr_to_whnf_chirho` runs through `run_nested_chirho`, which keeps the caller's
+  stack, argument registers and waiting resume as collector roots and restores them before it
   returns the value or the failure.
 - `show_value_as_string_chirho` returns a failed element or tail as its own error, instead of
   rendering `?` or cutting the list.
@@ -52,7 +54,7 @@ outcomes of that nested run come back to the caller.
 
 ```mermaid
 flowchart TD
-    A[Primitive needs a heap value in WHNF] --> B[force_addr_to_whnf_chirho saves stack and argument registers]
+    A[Primitive needs a heap value in WHNF] --> B[run_nested_chirho suspends the caller's stack, registers and resume as roots]
     B --> C[Nested run on a fresh stack]
     C --> D[Restore the caller's stack and registers]
     D --> E{Nested outcome}
@@ -80,8 +82,6 @@ Boundaries, each a unit of its own:
   - `collect_set_from_list_chirho`;
   - `force_to_prim_chirho`;
   - `collect_map_from_list_chirho` (two sites).
-- **Three nested runs still return a failure before restoring the caller's state:** `interact`,
-  `modifyIORef` and `modifySTRef`.
 - **`showList#` never forces an element.** It renders an unresolved one as `?`.
 - **`show` of a caught `ErrorCall` quotes the message.** We print `caught "boomChirho"` where GHC
   prints `caught boomChirho`, on every build.

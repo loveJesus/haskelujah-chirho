@@ -8,7 +8,9 @@ use haskelujah_core_chirho::{
     InlineAnnotationChirho,
 };
 use haskelujah_runtime_chirho::io_chirho::{IoErrorChirho, RESULT_KEY_CHIRHO, WORLD_KEY_CHIRHO};
-use haskelujah_runtime_chirho::{CodeChirho, EvalErrorChirho, MachineChirho, PrimErrorChirho};
+use haskelujah_runtime_chirho::{
+    CodeChirho, EvalErrorChirho, GcConfigChirho, MachineChirho, PrimErrorChirho,
+};
 use haskelujah_typing_chirho::ty_chirho::TyChirho as CoreTypeChirho;
 #[derive(Clone, Copy)]
 pub struct RunLimitsChirho {
@@ -137,8 +139,19 @@ pub fn run_main_file_chirho(
     run_core_chirho(compile_source_file_chirho(path_chirho)?, limits_chirho)
 }
 pub(super) fn run_core_chirho(
+    core_chirho: CoreModuleChirho,
+    limits_chirho: RunLimitsChirho,
+) -> Result<MainOutcomeChirho, NextErrorChirho> {
+    run_core_collecting_chirho(core_chirho, limits_chirho, GcConfigChirho::default())
+}
+
+/// `run_core_chirho` with the collector paced by `collection`. Pacing changes
+/// when memory is reclaimed, never a program's outcome, output or steps.
+/// workflow: next-pipeline-chirho/interpreter-space-chirho (collection pacing)
+fn run_core_collecting_chirho(
     mut core_chirho: CoreModuleChirho,
     limits_chirho: RunLimitsChirho,
+    collection_chirho: GcConfigChirho,
 ) -> Result<MainOutcomeChirho, NextErrorChirho> {
     if limits_chirho.steps_chirho == 0 {
         return Err(error_chirho(
@@ -251,7 +264,8 @@ pub(super) fn run_core_chirho(
                 "IO entry has no STG closure",
             )
         })?;
-    let mut machine_chirho = MachineChirho::new_chirho(program_chirho.code_table_chirho);
+    let mut machine_chirho = MachineChirho::new_chirho(program_chirho.code_table_chirho)
+        .with_gc_config_chirho(collection_chirho);
     machine_chirho.heap_chirho = program_chirho.initial_heap_chirho;
     machine_chirho.con_tags_chirho = program_chirho.con_tags_chirho;
     machine_chirho.step_limit_chirho = limits_chirho.steps_chirho;
@@ -295,3 +309,6 @@ mod tests_chirho;
 
 #[cfg(test)]
 mod sequencing_tests_chirho;
+
+#[cfg(test)]
+mod collection_tests_chirho;

@@ -26,6 +26,8 @@ pub mod eval_io_chirho;
 pub mod eval_letrec_chirho;
 #[path = "evaluation_chirho/eval_list_chirho.rs"]
 pub mod eval_list_chirho;
+#[path = "evaluation_chirho/eval_nested_recovery_chirho.rs"]
+pub mod eval_nested_recovery_chirho;
 #[path = "evaluation_chirho/eval_pattern_chirho/mod.rs"]
 pub mod eval_pattern_chirho;
 #[path = "evaluation_chirho/eval_prelude_chirho.rs"]
