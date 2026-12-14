@@ -8,13 +8,14 @@
 
 ## Before work resumes (L.J.)
 
-- [ ] Build turns for Haskelujah are available again, or small builds are exempt.
+- [x] Build turns for Haskelujah are available again, or small builds are exempt. On 2026-12-14 the team resumed with serial builds through the cache launcher.
 - [ ] The GitHub token is rotated; the remote address no longer carries a credential.
 - [ ] R1 to R6 confirmed or changed.
 
 ## Setup
 
-- [ ] 1. Close unit 764 as it stands; no new byte-span work. Join the unit branches into one branch `next-pipeline-chirho`.
+- [x] 1. Close unit 764 as it stands; no new byte-span work. Join the unit branches into one branch `next-pipeline-chirho`.
+  - 2026-12-14: `eb09afc3` is an ancestor of `39eddfc7`. Row 764 is closed as a source milestone. Its timed-out build had no test outcomes. Rows 766, 768 and 773 track fresh checks.
 - [ ] 2. Move the shared STG lowerer to its own crate, then `frontend_chirho/next_chirho` to `crates/haskelujah-next-chirho`. Exit: the existing next tests pass; the legacy driver is not in the new crate's dependency tree; warm test-build time recorded before and after; Clippy zero on the new crates.
 - [ ] 3. Fix the quadratic constraint rescan (worklist of unsolved constraints; no charge for a zonk that changes nothing). Exit: a generated module of 2,000 bindings checks in time linear in its size.
   - 2026-12-04: written (486ffeb5, 3ee0b1e9), not built yet; it waits for a build window. Change from the wording above: zonk charging is unchanged, the work list removes the repeated zonks instead.
@@ -36,6 +37,7 @@
 - [ ] 6b. `hsc2hs` typing mode in Rust (inputs section 3). Exit: all 32 `.hsc` modules reach `parsed`.
 - [ ] 7. Work the top parse and rename blockers until rungs 1 and 2 are fully `renamed`. `MagicHash` and unboxed tuple syntax belong here.
 - [ ] 8. `typed`: signatures; data, newtype, class and instance heads; synonyms; `hs-boot`; `TYPE rep` kinds; primitive types and primop types, with `GHC.Internal.Prim` and `GHC.Internal.PrimopWrappers` generated from `primops.txt.pp`.
+  - 2026-12-14: `c55c4594` supplies the Rust generator. All 1,491 operations, 67 types and eight wired values matched the GHC 9.14.1 compiler API in the primitive interface comparison (`spec-chirho/workflows-chirho/next-pipeline-chirho/sources-chirho/primitive-interfaces-chirho.md` on `next-pipeline-chirho`). The generated wrapper source matched GHC in all 113,861 bytes. Still needed here are integration, checking representation constraints and typing the consuming declarations.
 - [ ] 9. Type comparison with `ghc --show-iface` for every `typed` export, one shared normalization.
 - [ ] 10. Fail-closed rules 1 to 3 at check time, each with a test that fails without the rule. Until step 13b, rule 4 stays a check before the run. Soundness review by the other lane.
 - [ ] **Gate rung 0.** Scoreboard for all modules; types equal GHC's; check bucket measured again; report with hours and tokens; merge to `main_chirho`.
