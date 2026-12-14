@@ -312,6 +312,8 @@ fn flags_are_applied_in_order_chirho() {
         "-w",
         "-funbox-strict-fields",
         "-fno-strictness",
+        "-fdo-eta-reduction",
+        "-fno-do-eta-reduction",
         "-haddock-opts",
         "hide",
     ])

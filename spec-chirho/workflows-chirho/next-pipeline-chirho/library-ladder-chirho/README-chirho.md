@@ -46,7 +46,7 @@ flowchart TD
   plan["Plan each package for the target<br/>sources_chirho"] --> ready["Make each source ready:<br/>hsc2hs in typing mode, the C preprocessor, the header's flags"]
   ready -->|not ready| refused["One unread row for the source,<br/>with the reason"]
   ready --> read["Read the text and collect every refusal with its place<br/>read_source_chirho"]
-  plan -->|GHC.Internal.Prim has no source| prim["One row for each primitive,<br/>renamed until its type is checked"]
+  plan -->|GHC.Internal.Prim has no source| prim["One row for each primitive,<br/>typed when the checker builds its type<br/>primitives_chirho"]
   read -->|the reading ended| refused
   read --> items["Tell declarations apart by the layout rule<br/>items_chirho"]
   items --> rows["One row per declaration; a signature and its clauses are one row<br/>built_rows_chirho"]
@@ -78,7 +78,7 @@ The strict reading that `haskelujah check` and `run` use is the same code: it re
 
 ## What is held back on purpose
 
-- A primitive of `GHC.Internal.Prim` is a name with no source. It is `renamed` until its type is checked, and is never credited with a body.
+- A primitive of `GHC.Internal.Prim` is a name with no source. It is `typed` when the checker builds its type ([the primitive interfaces](../sources-chirho/primitive-interfaces-chirho.md)), in one bounded arena shared by all of them, and `renamed` with the checker's reason otherwise. None is credited with code.
 - A `.hsc` source is read through hsc2hs in typing mode, where every value computed in C is a placeholder of the right type and the wrong value. None of its declarations goes beyond `typed`.
 - Only `ghc-internal` has a unit in name resolution today. The declarations of the other packages wait at `parsed`.
 
@@ -91,5 +91,6 @@ The strict reading that `haskelujah check` and `run` use is the same code: it re
 | Sources made ready | `ladder_chirho/sources_chirho.rs` |
 | Rows of one source | `ladder_chirho/syntax_chirho.rs` |
 | Name resolution, the typing-mode cap | `ladder_chirho/rename_chirho.rs` |
+| The primitives | `ladder_chirho/primitives_chirho.rs` |
 | The three texts | `ladder_chirho/report_chirho.rs` |
 | The reader that collects refusals | `crates/haskelujah-next-chirho/src/next_chirho/parse_chirho.rs`, `read_source_chirho` |

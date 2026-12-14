@@ -388,6 +388,26 @@ fn read_rows_wait_for_the_unread_rows_of_their_source_chirho() {
     assert!(refused_chirho.waits_on_chirho.is_empty());
 }
 
+/// A primitive is `typed` only when the checker built its type. With room for all of them
+/// every one is; with room for almost nothing none is, and each says what the checker said.
+#[test]
+fn a_primitive_is_typed_only_by_a_passed_check_chirho() {
+    let checked_chirho =
+        primitives_chirho::rows_chirho("ghc-internal", primitives_chirho::ARENA_CEILING_CHIRHO);
+    assert!(
+        checked_chirho
+            .iter()
+            .all(|row_chirho| row_chirho.level_chirho == LevelChirho::TypedChirho),
+        "the checker has room for every primitive"
+    );
+    let starved_chirho = primitives_chirho::rows_chirho("ghc-internal", 4);
+    assert_eq!(starved_chirho.len(), checked_chirho.len());
+    for row_chirho in &starved_chirho {
+        assert_eq!(row_chirho.level_chirho, LevelChirho::RenamedChirho, "{row_chirho:?}");
+        assert!(row_chirho.refusals_chirho[0].contains("not checked"), "{row_chirho:?}");
+    }
+}
+
 /// A row of a source hsc2hs wrote in typing mode stops at `typed` and says why.
 #[test]
 fn a_typing_mode_source_is_credited_no_further_than_typed_chirho() {
@@ -527,7 +547,7 @@ fn the_ladder_accounts_for_every_source_chirho() {
     }
     assert_eq!(in_ladder_chirho.len(), sources_chirho);
 
-    // The primitives are names of their module and no more than that yet.
+    // Each primitive is a row of its module, and none is credited with code.
     let primitives_chirho: Vec<&RowChirho> = rows_chirho
         .iter()
         .filter(|row_chirho| row_chirho.kind_chirho == RowKindChirho::PrimitiveChirho)
@@ -537,7 +557,7 @@ fn the_ladder_accounts_for_every_source_chirho() {
         crate::next_chirho::generated_chirho::exports_chirho().count()
     );
     assert!(primitives_chirho.iter().all(|row_chirho| {
-        row_chirho.level_chirho == LevelChirho::RenamedChirho
+        row_chirho.level_chirho <= LevelChirho::TypedChirho
             && row_chirho.module_chirho == crate::next_chirho::generated_chirho::PRIM_MODULE_CHIRHO
     }));
 

@@ -14,6 +14,7 @@
 //! itself, or the row waits for the refusals of other rows.
 //! workflow: next-pipeline-chirho/library-ladder-chirho
 
+mod primitives_chirho;
 mod rename_chirho;
 mod report_chirho;
 mod sources_chirho;
@@ -203,19 +204,10 @@ fn climb_here_chirho(target_chirho: &BootProfileChirho) -> Result<LadderChirho, 
                 LevelChirho::UnreadChirho,
                 reason_chirho.clone(),
             )),
-            OriginChirho::PrimitivesChirho => {
-                // A primitive is its own name and nothing else until its type is checked.
-                rows_chirho.extend(crate::next_chirho::generated_chirho::exports_chirho().map(
-                    |(_, export_chirho)| {
-                        row_chirho(
-                            RowKindChirho::PrimitiveChirho,
-                            export_chirho.name_chirho(),
-                            LevelChirho::RenamedChirho,
-                            rename_chirho::PRIMITIVE_UNCHECKED_CHIRHO.into(),
-                        )
-                    },
-                ));
-            }
+            OriginChirho::PrimitivesChirho => rows_chirho.extend(primitives_chirho::rows_chirho(
+                source_chirho.package_chirho,
+                primitives_chirho::ARENA_CEILING_CHIRHO,
+            )),
             OriginChirho::FileChirho(Ok(ready_chirho)) => {
                 let text_chirho = &ready_chirho.text_chirho;
                 let report_chirho = read_source_chirho(

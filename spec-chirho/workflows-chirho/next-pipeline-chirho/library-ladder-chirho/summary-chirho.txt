@@ -1,22 +1,22 @@
 library ladder: ghc-internal, ghc-prim and base of GHC 9.14.1 for aarch64-apple-darwin
-14337 rows in 533 modules
+15808 rows in 533 modules
 
                  unread   parsed  renamed    typed    coded
-all                3443     9328     1566        0        0
-ghc-internal       3131     7768     1566        0        0
+all                4176    10066        0     1566        0
+ghc-internal       3864     8506        0     1566        0
 ghc-prim              0        2        0        0        0
 base                312     1558        0        0        0
 
-what holds rows back, 49 refusals in all, the 40 that hold the most:
+what holds rows back, 48 refusals in all, the 40 that hold the most:
  refused  waiting  refusal
     1369     3860  parse error or unsupported pragma position; recovered syntax is never accepted by next [#]
      402     4106  next does not model a LANGUAGE pragma placed after the module header
+     963     3314  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [NOINLINE]
      100     3860  parse error or unsupported pragma position; recovered syntax is never accepted by next [module]
      420     3047  MINIMAL/INLINE pragma has no supported class owner [INLINE]
-     229     2576  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [NOINLINE]
       46     2247  parse error or unsupported pragma position; recovered syntax is never accepted by next [..]
       28     1951  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [OPTIONS_HADDOCK]
-    1566        0  the type of a primitive is not checked yet
+    1566        0  no primitive is credited with code yet
       91     1250  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [RULES]
       93     1206  next S0 does not yet implement this extension profile
       26     1156  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [OPTIONS_GHC]

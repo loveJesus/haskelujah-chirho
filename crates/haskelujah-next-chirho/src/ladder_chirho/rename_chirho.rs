@@ -20,11 +20,6 @@ use crate::next_chirho::parse_chirho::ReadSourceChirho;
 /// The one package whose modules name resolution has a unit for.
 const COMPILER_PACKAGE_CHIRHO: &str = "ghc-internal";
 
-/// What keeps a primitive at `renamed`: it is a name of its module, and its type is not
-/// checked.
-pub(super) const PRIMITIVE_UNCHECKED_CHIRHO: &str =
-    "the type of a primitive is not checked yet";
-
 /// What keeps a row of a `.hsc` source at `typed`.
 pub(super) const HSC_TYPING_MODE_CHIRHO: &str =
     "hsc2hs read its source in typing mode, where each value computed in C is a placeholder";

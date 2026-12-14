@@ -76,7 +76,7 @@ flowchart TD
     flag -->|"-I"| dir[include directory]
     flag -->|"-optc, -optcxx<br/>and their argument"| none
     flag -->|"-this-unit-id<br/>(command line only)"| unit[unit name]
-    flag -->|"warning flags,<br/>five optimiser and interface flags"| none[no effect here]
+    flag -->|"warning flags,<br/>six optimiser and interface flags"| none[no effect here]
     flag -->|"an error in GHC too"| source[SourceChirho]
     flag -->|"anything else"| refused[UnsupportedChirho]
 ```
@@ -120,15 +120,15 @@ such a path.
 
 ```mermaid
 flowchart LR
-    cases["reference-chirho/header-cases-chirho/<br/>72 small sources"] --> script["header_cases_chirho.py<br/>runs ghc -E on each"]
+    cases["reference-chirho/header-cases-chirho/<br/>74 small sources"] --> script["header_cases_chirho.py<br/>runs ghc -E on each"]
     script --> answers["ghc-header-cases-9.14.1-chirho.txt<br/>cpp, plain or error"]
     answers --> test["cargo test -p haskelujah-flags"]
     cases --> test
     libs["every .hs and .hs-boot of<br/>ghc-internal, ghc-prim, base"] --> oracle["cargo test -p haskelujah-bootlib<br/>the header decides as GHC did"]
 ```
 
-- GHC 9.14.1 was asked how it reads each of 72 header cases: it ran the preprocessor on
-  37, ran none on 25 and stopped with an error on 10. Six are for the C compiler words. Fourteen of them have a byte order
+- GHC 9.14.1 was asked how it reads each of 74 header cases: it ran the preprocessor on
+  39, ran none on 25 and stopped with an error on 10. Six are for the C compiler words. Fourteen of them have a byte order
   mark: at the start, twice at the start, and in later places. `header_cases_chirho.py` writes that
   answer to a kept file, and fails without `--write` when GHC says something else now.
   The Rust test needs no GHC: it requires the reader to agree with the kept file for

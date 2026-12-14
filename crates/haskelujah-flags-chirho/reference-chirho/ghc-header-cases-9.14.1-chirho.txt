@@ -50,6 +50,8 @@ error marks-chirho/mark-then-unknown-extension-chirho.hs
 plain marks-chirho/two-marks-chirho.hs
 cpp options-chirho/after-haddock-options-chirho.hs
 cpp options-chirho/after-include-pragma-chirho.hs
+cpp options-chirho/eta-reduction-off-chirho.hs
+cpp options-chirho/eta-reduction-on-chirho.hs
 error options-chirho/missing-flag-argument-chirho.hs
 cpp options-chirho/optimised-chirho.hs
 cpp options-chirho/options-cpp-flag-chirho.hs

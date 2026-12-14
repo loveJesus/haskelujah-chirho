@@ -18,6 +18,8 @@ use crate::{
 /// Flags of the form `-f<name>` and `-fno-<name>` that change how code is optimised or
 /// what an interface file holds, and nothing a later stage here reads.
 const GENERAL_FLAGS_CHIRHO: &[&str] = &[
+    // The header of the primitive wrappers GHC's build writes turns it off.
+    "do-eta-reduction",
     "expose-all-unfoldings",
     "omit-interface-pragmas",
     "prof-late",

@@ -240,12 +240,12 @@ ghc-internal	GHC.Internal.Classes	262	32	230	0	0	0
 ghc-internal	GHC.Internal.Debug	9	0	9	0	0	0
 ghc-internal	GHC.Internal.Magic	1	1	0	0	0	0
 ghc-internal	GHC.Internal.Magic.Dict	3	1	2	0	0	0
-ghc-internal	GHC.Internal.Prim	1566	0	0	1566	0	0
+ghc-internal	GHC.Internal.Prim	1566	0	0	0	1566	0
 ghc-internal	GHC.Internal.Prim.Ext	39	35	4	0	0	0
 ghc-internal	GHC.Internal.Prim.Panic	14	3	11	0	0	0
 ghc-internal	GHC.Internal.Prim.Exception	7	0	7	0	0	0
 ghc-internal	GHC.Internal.Prim.PtrEq	1	1	0	0	0	0
-ghc-internal	GHC.Internal.PrimopWrappers	1	1	0	0	0	0
+ghc-internal	GHC.Internal.PrimopWrappers	1472	734	738	0	0	0
 ghc-internal	GHC.Internal.Tuple	75	3	72	0	0	0
 ghc-internal	GHC.Internal.Types	334	220	114	0	0	0
 ghc-internal	GHC.Internal.Bignum.Primitives	102	41	61	0	0	0
