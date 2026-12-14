@@ -74,6 +74,7 @@ flowchart TD
     flag -->|"-O, -O2, -O0, -Onot,<br/>-fignore-asserts"| asserts[ignore assertions or not]
     flag -->|"-optP, -D, -U"| pp[word for the preprocessor]
     flag -->|"-I"| dir[include directory]
+    flag -->|"-optc, -optcxx<br/>and their argument"| none
     flag -->|"-this-unit-id<br/>(command line only)"| unit[unit name]
     flag -->|"warning flags,<br/>five optimiser and interface flags"| none[no effect here]
     flag -->|"an error in GHC too"| source[SourceChirho]
@@ -83,6 +84,12 @@ flowchart TD
 The table holds the flags GHC's own libraries pass and their nearest relatives. Every
 other word is refused, so a flag this compiler does not act on yet shows up as a named
 blocker and is never passed over.
+
+`-optc` and `-optcxx` hand one word to the C or the C++ compiler, which nothing here runs.
+`hsc2hs` writes `{-# OPTIONS_GHC -optc-D<name> #-}` into the header of its output for a
+`#define`, so a source that came from an `.hsc` file needs them read. Each takes its
+argument attached, after `=`, or as the next word, whatever that word is. GHC takes the
+longest flag a word starts with: `-optcxx` alone waits for its argument.
 
 ## How a reading ends
 
@@ -113,15 +120,15 @@ such a path.
 
 ```mermaid
 flowchart LR
-    cases["reference-chirho/header-cases-chirho/<br/>66 small sources"] --> script["header_cases_chirho.py<br/>runs ghc -E on each"]
+    cases["reference-chirho/header-cases-chirho/<br/>72 small sources"] --> script["header_cases_chirho.py<br/>runs ghc -E on each"]
     script --> answers["ghc-header-cases-9.14.1-chirho.txt<br/>cpp, plain or error"]
     answers --> test["cargo test -p haskelujah-flags"]
     cases --> test
     libs["every .hs and .hs-boot of<br/>ghc-internal, ghc-prim, base"] --> oracle["cargo test -p haskelujah-bootlib<br/>the header decides as GHC did"]
 ```
 
-- GHC 9.14.1 was asked how it reads each of 66 header cases: it ran the preprocessor on
-  34, ran none on 23 and stopped with an error on 9. Fourteen of them have a byte order
+- GHC 9.14.1 was asked how it reads each of 72 header cases: it ran the preprocessor on
+  37, ran none on 25 and stopped with an error on 10. Six are for the C compiler words. Fourteen of them have a byte order
   mark: at the start, twice at the start, and in later places. `header_cases_chirho.py` writes that
   answer to a kept file, and fails without `--write` when GHC says something else now.
   The Rust test needs no GHC: it requires the reader to agree with the kept file for

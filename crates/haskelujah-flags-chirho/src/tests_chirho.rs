@@ -273,6 +273,23 @@ fn flags_are_applied_in_order_chirho() {
     assert!(preprocesses_chirho(&["-XNoCPP", "-XHaskell2010", "-XCPP"]));
     assert!(!preprocesses_chirho(&["-cpp", "-XNoCPP"]));
     assert!(!preprocesses_chirho(&["-XHaskell2010"]));
+    // A word for the C or C++ compiler changes nothing here. Without an attached
+    // argument it takes the next word, whatever that word is.
+    for words_chirho in [
+        &["-optc-DA", "-cpp"][..],
+        &["-optc=-DA", "-cpp"],
+        &["-optcxx=-std=c++17", "-cpp"],
+    ] {
+        assert!(preprocesses_chirho(words_chirho), "{words_chirho:?}");
+    }
+    for words_chirho in [&["-optc", "-cpp"][..], &["-optcxx", "-cpp"]] {
+        assert!(!preprocesses_chirho(words_chirho), "{words_chirho:?}");
+    }
+    assert_eq!(
+        command_line_chirho(&["-optc", "-DA", "-optcxx", "-DB", "-optc-DC"])
+            .expect("known flags"),
+        SessionChirho::default()
+    );
 
     let session_chirho = command_line_chirho(&[
         "-optP-DA",
@@ -326,6 +343,8 @@ fn faults_ghc_reports_are_faults_here_chirho() {
         &["-XNoSuchThing"][..],
         &["-I"],
         &["-optP"],
+        &["-optc"],
+        &["-optcxx"],
         &["-Wno-"],
         &["-fwarn-"],
         &["-Werror="],

@@ -179,6 +179,15 @@ impl SessionChirho {
                 let given_chirho = argument_chirho(attached_chirho, &mut rest_chirho)
                     .ok_or_else(missing_chirho)?;
                 self.preprocessor_words_chirho.push(given_chirho);
+            } else if let Some(attached_chirho) = flag_chirho
+                .strip_prefix("optcxx")
+                .or_else(|| flag_chirho.strip_prefix("optc"))
+            {
+                // A word for the C or the C++ compiler, which nothing here runs. `hsc2hs`
+                // writes `-optc-D<name>` into the headers of its output. GHC takes the
+                // longest flag a word starts with, so `-optcxx` alone is that flag
+                // waiting for its argument and not `-optc` with the argument `xx`.
+                argument_chirho(attached_chirho, &mut rest_chirho).ok_or_else(missing_chirho)?;
             } else if flag_chirho.starts_with('D') || flag_chirho.starts_with('U') {
                 self.preprocessor_words_chirho
                     .push(word_chirho.text_chirho.to_owned());

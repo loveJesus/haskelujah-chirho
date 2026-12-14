@@ -64,3 +64,9 @@ plain pragmas-chirho/after-module-chirho.hs
 cpp pragmas-chirho/after-nameless-pragma-chirho.hs
 plain pragmas-chirho/after-two-word-pragma-chirho.hs
 cpp pragmas-chirho/after-unknown-pragma-chirho.hs
+cpp tools-chirho/optc-after-equals-chirho.hs
+cpp tools-chirho/optc-attached-chirho.hs
+plain tools-chirho/optc-takes-the-next-word-chirho.hs
+error tools-chirho/optc-without-argument-chirho.hs
+cpp tools-chirho/optcxx-attached-chirho.hs
+plain tools-chirho/optcxx-takes-the-next-word-chirho.hs
