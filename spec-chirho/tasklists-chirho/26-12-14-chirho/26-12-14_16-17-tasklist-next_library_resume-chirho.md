@@ -27,5 +27,8 @@ L.J. resumed the fleet on December 14. The November 25 library ladder and its ga
 - [x] Capture GHC 9.14.1's installed exports per library module, including original names, parents and namespaces. Use them only as a reference for the library scoreboard.
   - 2026-12-14: `b93ce003` covers 523 installed module entries. Source-derived comparison is pending.
 - [ ] Measure the step-limited examples. Check where evaluation repeats work and what changes preserve lazy demand and bounded execution. Claude2 owns the runtime investigation.
-- [ ] Read the actual generated wrapper declarations through the Haskell parser. Check their type signatures against the imported primitive types in a bounded arena, compare exports against GHC and retain refusals without code credit.
+- [x] Read the actual generated wrapper declarations through the Haskell parser. Check their type signatures against the imported primitive types in a bounded arena, compare exports against GHC and retain refusals without code credit.
+  - 2026-12-14: `bad2fc60` and `fa459b47` match all 734 Haskell wrapper signatures against GHC 9.14.1. The complete source still needs pragma checking before the library report advances. See row 783.
+- [ ] Check the actual Haskell bodies using typed dependencies and the same solver as ordinary source. Preserve the type, evidence and execution boundaries. Compare negative examples with GHC.
+- [ ] Work through the top parser blocks and verify the renamed and typed counts against the installed modules. Record any remaining mismatches.
 - [ ] Advance the highest-impact blocker, test it against real sources and update the November 25 ladder with results and remaining limits.
