@@ -7,14 +7,17 @@ module Main (main) where
 import Data.List (elemIndex, intercalate, sort)
 import GHC.Builtin.PrimOps
 import GHC.Builtin.Types.Prim (exposedPrimTyCons)
-import GHC.Builtin.Utils (ghcPrimFixities)
+import GHC.Builtin.Utils (ghcPrimExports, ghcPrimFixities)
 import GHC.Core.TyCo.Rep (Type(..))
 import GHC.Core.TyCon
 import GHC.Core.Type (expandTypeSynonyms, filterOutInvisibleTypes, isManyTy)
 import GHC.Types.Fixity (Fixity(..), FixityDirection(..))
 import GHC.Types.Id.Make (ghcPrimIds)
-import GHC.Types.Name (NamedThing(getOccName), OccName, occNameString)
+import GHC.Types.Avail (availNames)
+import GHC.Types.Name (Name, NamedThing(getOccName), OccName, isTyConName, isVarName, nameModule, occNameString)
 import GHC.Types.Var
+import GHC.Unit.Module (moduleName, moduleNameString, moduleUnit, unitString)
+import System.Environment (getArgs)
 
 visibilityChirho :: ForAllTyFlag -> String
 visibilityChirho Inferred = "I"
@@ -97,8 +100,24 @@ opRowChirho opChirho =
         effectChirho (primOpEffect opChirho), show (primOpOutOfLine opChirho),
         fixityChirho nameChirho, renderChirho [] (primOpType opChirho)]
 
+exportChirho :: Name -> String
+exportChirho nameChirho =
+  let ownerChirho = nameModule nameChirho
+      namespaceChirho | isTyConName nameChirho = "type"
+                      | isVarName nameChirho = "value"
+                      | otherwise = error "unaccounted primitive namespace"
+  in intercalate "\t" [unitString (moduleUnit ownerChirho),
+                       moduleNameString (moduleName ownerChirho),
+                       namespaceChirho, occNameString (getOccName nameChirho)]
+
 main :: IO ()
 main = do
-  mapM_ putStrLn (map opRowChirho allThePrimOps)
-  mapM_ putStrLn (sort (map typeRowChirho exposedPrimTyCons))
-  mapM_ putStrLn (sort (map wiredRowChirho ghcPrimIds))
+  argsChirho <- getArgs
+  case argsChirho of
+    [] -> do
+      mapM_ putStrLn (map opRowChirho allThePrimOps)
+      mapM_ putStrLn (sort (map typeRowChirho exposedPrimTyCons))
+      mapM_ putStrLn (sort (map wiredRowChirho ghcPrimIds))
+    ["--exports-chirho"] ->
+      mapM_ putStrLn (sort (map exportChirho (concatMap availNames ghcPrimExports)))
+    _ -> fail "expected --exports-chirho or no arguments"

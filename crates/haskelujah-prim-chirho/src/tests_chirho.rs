@@ -58,6 +58,24 @@ fn pinned_input_and_licence_chirho() {
 }
 
 #[test]
+fn all_exported_owners_namespaces_and_occurrences_equal_ghc_chirho() {
+    let mut names_chirho = exports_chirho()
+        .map(|item_chirho| {
+            let namespace_chirho = match item_chirho {
+                ExportChirho::TypeChirho(_) => "type",
+                ExportChirho::OperationChirho(_) | ExportChirho::WiredChirho(_) => "value",
+            };
+            format!(
+                "{PRIM_UNIT_CHIRHO}\t{PRIM_MODULE_CHIRHO}\t{namespace_chirho}\t{}\n",
+                item_chirho.name_chirho()
+            )
+        })
+        .collect::<Vec<_>>();
+    names_chirho.sort_unstable();
+    check_chirho("exports-chirho.tsv", &names_chirho.concat());
+}
+
+#[test]
 fn types_roles_and_effects_equal_ghc_chirho() {
     check_chirho("api-chirho.tsv", &render_chirho::api_chirho());
 }

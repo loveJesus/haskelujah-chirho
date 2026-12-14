@@ -5,10 +5,13 @@
 //! capability. See the Next primitive interfaces workflow.
 #![forbid(unsafe_code)]
 
+mod exports_chirho;
 mod types_chirho;
+pub use exports_chirho::{ExportChirho, exports_chirho, term_chirho};
 pub use types_chirho::*;
 
 /// The two module identities in the pinned ghc-internal package.
+pub const PRIM_UNIT_CHIRHO: &str = "ghc-internal";
 pub const PRIM_MODULE_CHIRHO: &str = "GHC.Internal.Prim";
 pub const WRAPPERS_MODULE_CHIRHO: &str = "GHC.Internal.PrimopWrappers";
 
@@ -90,13 +93,7 @@ pub fn primitive_type_chirho(name_chirho: &str) -> Option<&'static PrimitiveType
 }
 
 pub fn value_chirho(name_chirho: &str) -> Option<&'static SignatureChirho> {
-    if let Some(op_chirho) = operation_chirho(name_chirho) {
-        return Some(&op_chirho.signature_chirho);
-    }
-    let index_chirho = WIRED_VALUES_CHIRHO
-        .binary_search_by_key(&name_chirho, |sig_chirho| sig_chirho.name_chirho)
-        .ok()?;
-    Some(&WIRED_VALUES_CHIRHO[index_chirho])
+    term_chirho(name_chirho)?.signature_chirho()
 }
 
 #[cfg(test)]

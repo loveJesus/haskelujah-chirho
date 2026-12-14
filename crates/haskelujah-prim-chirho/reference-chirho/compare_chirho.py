@@ -92,6 +92,7 @@ def answers_chirho(work_chirho):
     ])
     return {
         "api-chirho.tsv": run_chirho(work_chirho, ["./api-chirho"]),
+        "exports-chirho.tsv": run_chirho(work_chirho, ["./api-chirho", "--exports-chirho"]),
         "attributes-chirho.tsv": run_chirho(work_chirho, ["./attributes-chirho"], input_chirho),
         "make-haskell-wrappers.txt": run_chirho(work_chirho, [
             "./attributes-chirho", "--make-haskell-wrappers",
