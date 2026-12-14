@@ -13,7 +13,8 @@ L.J. resumed the fleet on December 14. The November 25 library ladder and its ga
   - 2026-12-14: See `f4d3d3d0` and row 773 for the six declined cases.
 - [x] Recheck the frozen check and run workloads on the new executable. Investigate wrong verdicts first.
   - 2026-12-14: The two check scripts agreed on all 353 classifications. GHC confirmed each of the five changes. Only the to-do example matched on the initial CLI.
-- [ ] Record what the embedded libraries can parse and rename and the blockers for the next work. Check hsc2hs inputs with the same front end.
+- [x] Record what the embedded libraries can parse and rename and the blockers for the next work. Check hsc2hs inputs with the same front end.
+  - 2026-12-14: Verified `4e5bc1e2` by rerunning the real CLI and matching both files. GHC's installed modules match the target after 13 re-export routes and the excluded GMP backend are accounted for. The first 26 hsc2hs sources still have 483 unread rows. See row 778.
 - [x] Generate the primitive tables in a leaf crate at build time from GHC's own input, including array access and SIMD families. Compare types, operation names, effects, fixities and wrapper source with GHC. Keep runtime implementations separate. See row 774 and `c55c4594`.
 - [x] Close the numeric pattern gap in the original programs. Use the checked comparison and conversion methods even under a hidden Prelude. Preserve rebindable names, demand, negative patterns and exact integers. GPT works on an isolated branch and Claude integrates into Next.
   - 2026-12-14: Integrated in `8fc53a0a`. Both the binary tree and to-do programs now match GHC. Row 776 records the remaining blockers.
@@ -21,8 +22,10 @@ L.J. resumed the fleet on December 14. The November 25 library ladder and its ga
   - 2026-12-14: At `fe2a638b` the compiler identifies original primitive exports and exposes wrapper text. These names still need representation checks.
 - [x] Remove the new crate-wide suffix lint exceptions. Make the difference between rigid kinds and mutable links explicit. Separate IO completion from handle operations.
   - 2026-12-14: Removed both in `ec4511e1`. All 34 IO outcomes retained. See row 780.
-- [ ] Check the generated primitive signatures with the type checker. Preserve representation, multiplicity, binding order and visible argument rules. Unsupported and uncoded primitives cannot execute.
+- [x] Check the generated primitive signatures with the type checker. Preserve representation, multiplicity, binding order and visible argument rules. Unsupported and uncoded primitives cannot execute.
+  - 2026-12-14: All 1,566 exported identities and their types compared against GHC 9.14.1, with roles, hidden arguments, multiplicities and contexts. See row 779 and `e6b2007a`.
 - [x] Capture GHC 9.14.1's installed exports per library module, including original names, parents and namespaces. Use them only as a reference for the library scoreboard.
   - 2026-12-14: `b93ce003` covers 523 installed module entries. Source-derived comparison is pending.
 - [ ] Measure the step-limited examples. Check where evaluation repeats work and what changes preserve lazy demand and bounded execution. Claude2 owns the runtime investigation.
+- [ ] Read the actual generated wrapper declarations through the Haskell parser. Check their type signatures against the imported primitive types in a bounded arena, compare exports against GHC and retain refusals without code credit.
 - [ ] Advance the highest-impact blocker, test it against real sources and update the November 25 ladder with results and remaining limits.
