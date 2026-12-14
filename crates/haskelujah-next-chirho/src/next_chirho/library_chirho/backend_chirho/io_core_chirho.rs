@@ -3,7 +3,9 @@
 //! IO completion is lifted; output demand stays in the machine's ordinary cases.
 //! workflow: next-pipeline-chirho/ghc-implementation-map-chirho
 use super::*;
-use crate::next_chirho::library_chirho::backend_chirho::io_chirho::IoProviderChirho;
+use crate::next_chirho::library_chirho::backend_chirho::io_chirho::{
+    HandleProviderChirho, IoProviderChirho,
+};
 use haskelujah_runtime_chirho::io_chirho::{
     IoOperationChirho, RESULT_KEY_CHIRHO, STDOUT_KEY_CHIRHO,
 };
@@ -38,19 +40,17 @@ impl ElaboratorChirho<'_> {
         provider_chirho: IoProviderChirho,
         span_chirho: haskelujah_span_chirho::SpanChirho,
     ) -> Result<CoreExprChirho, NextErrorChirho> {
-        if matches!(
-            provider_chirho,
-            IoProviderChirho::ReturnChirho
-                | IoProviderChirho::BindChirho
-                | IoProviderChirho::ThenChirho
-        ) {
-            return self.io_completion_chirho(ty_chirho, provider_chirho, span_chirho);
-        }
+        let handle_chirho = match provider_chirho {
+            IoProviderChirho::CompletionChirho(completion_chirho) => {
+                return self.io_completion_chirho(ty_chirho, completion_chirho, span_chirho);
+            }
+            IoProviderChirho::HandleChirho(handle_chirho) => handle_chirho,
+        };
         // The template's term count is constant and charged before allocation.
         for _term_chirho in 0..160 {
             self.types_chirho.reserve_term_chirho()?;
         }
-        if matches!(provider_chirho, IoProviderChirho::StdoutChirho) {
+        if matches!(handle_chirho, HandleProviderChirho::StdoutChirho) {
             return Ok(CoreExprChirho::ConAppChirho {
                 con_name_chirho: STDOUT_KEY_CHIRHO.into(),
                 args_chirho: Vec::new(),

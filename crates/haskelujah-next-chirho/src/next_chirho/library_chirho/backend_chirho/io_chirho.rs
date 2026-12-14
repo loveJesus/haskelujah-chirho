@@ -4,72 +4,126 @@
 //! workflow: next-pipeline-chirho/ghc-implementation-map-chirho
 use super::super::io_chirho::{HANDLE_TEXT_CHIRHO, HANDLE_TYPES_CHIRHO, STD_HANDLES_CHIRHO};
 use super::*;
+
 #[derive(Clone, Copy)]
 pub(in crate::next_chirho) enum IoProviderChirho {
+    HandleChirho(HandleProviderChirho),
+    CompletionChirho(CompletionChirho),
+}
+
+#[derive(Clone, Copy)]
+pub(in crate::next_chirho) enum HandleProviderChirho {
     StdoutChirho,
     WriteChirho,
-    ReturnChirho,
-    BindChirho,
-    ThenChirho,
 }
+
+#[derive(Clone, Copy)]
+pub(in crate::next_chirho) enum CompletionChirho {
+    ReturnChirho,
+    SequenceChirho { pass_result_chirho: bool },
+}
+
+const PROVIDERS_CHIRHO: &[(&str, &str, IoProviderChirho)] = &[
+    (
+        STD_HANDLES_CHIRHO,
+        "stdout",
+        IoProviderChirho::HandleChirho(HandleProviderChirho::StdoutChirho),
+    ),
+    (
+        HANDLE_TEXT_CHIRHO,
+        "hPutStr'",
+        IoProviderChirho::HandleChirho(HandleProviderChirho::WriteChirho),
+    ),
+    (
+        BASE_MODULE_CHIRHO,
+        "returnIO",
+        IoProviderChirho::CompletionChirho(CompletionChirho::ReturnChirho),
+    ),
+    (
+        BASE_MODULE_CHIRHO,
+        "bindIO",
+        IoProviderChirho::CompletionChirho(CompletionChirho::SequenceChirho {
+            pass_result_chirho: true,
+        }),
+    ),
+    (
+        BASE_MODULE_CHIRHO,
+        "thenIO",
+        IoProviderChirho::CompletionChirho(CompletionChirho::SequenceChirho {
+            pass_result_chirho: false,
+        }),
+    ),
+];
+
 pub(in crate::next_chirho) fn handle_chirho() -> OriginalNameChirho {
     original_chirho(HANDLE_TYPES_CHIRHO, "Handle", NamespaceChirho::TypeChirho)
 }
+
 impl IoProviderChirho {
     pub(in crate::next_chirho) fn contract_chirho(self) -> PrimitiveContractChirho {
-        if matches!(
-            self,
-            Self::ReturnChirho | Self::BindChirho | Self::ThenChirho
-        ) {
-            let a_chirho = InterfaceTypeChirho::BoundChirho(0);
-            let b_chirho = InterfaceTypeChirho::BoundChirho(1);
-            let io_chirho = |item_chirho| {
-                InterfaceTypeChirho::AppChirho(
-                    Box::new(InterfaceTypeChirho::BuiltinChirho(
-                        InterfaceBuiltinChirho::IOChirho,
-                    )),
-                    Box::new(item_chirho),
-                )
-            };
-            let fun_chirho = |a_chirho, b_chirho| {
-                InterfaceTypeChirho::FunChirho(Box::new(a_chirho), Box::new(b_chirho))
-            };
-            let (ty_chirho, count_chirho, arity_chirho) = match self {
-                Self::ReturnChirho => (fun_chirho(a_chirho.clone(), io_chirho(a_chirho)), 1, 1),
-                Self::BindChirho => (
-                    fun_chirho(
-                        io_chirho(a_chirho.clone()),
-                        fun_chirho(
-                            fun_chirho(a_chirho, io_chirho(b_chirho.clone())),
-                            io_chirho(b_chirho),
-                        ),
-                    ),
-                    2,
-                    2,
-                ),
-                Self::ThenChirho => (
+        match self {
+            Self::HandleChirho(handle_chirho) => handle_chirho.contract_chirho(),
+            Self::CompletionChirho(completion_chirho) => completion_chirho.contract_chirho(),
+        }
+    }
+}
+
+impl CompletionChirho {
+    pub(in crate::next_chirho) fn arity_chirho(self) -> usize {
+        match self {
+            Self::ReturnChirho => 1,
+            Self::SequenceChirho { .. } => 2,
+        }
+    }
+
+    fn contract_chirho(self) -> PrimitiveContractChirho {
+        let a_chirho = InterfaceTypeChirho::BoundChirho(0);
+        let io_chirho = |item_chirho| {
+            InterfaceTypeChirho::AppChirho(
+                Box::new(InterfaceTypeChirho::BuiltinChirho(
+                    InterfaceBuiltinChirho::IOChirho,
+                )),
+                Box::new(item_chirho),
+            )
+        };
+        let fun_chirho = |a_chirho, b_chirho| {
+            InterfaceTypeChirho::FunChirho(Box::new(a_chirho), Box::new(b_chirho))
+        };
+        let (ty_chirho, count_chirho) = match self {
+            Self::ReturnChirho => (fun_chirho(a_chirho.clone(), io_chirho(a_chirho)), 1),
+            Self::SequenceChirho { pass_result_chirho } => {
+                let result_chirho = io_chirho(InterfaceTypeChirho::BoundChirho(1));
+                let continuation_chirho = if pass_result_chirho {
+                    fun_chirho(a_chirho.clone(), result_chirho.clone())
+                } else {
+                    result_chirho.clone()
+                };
+                (
                     fun_chirho(
                         io_chirho(a_chirho),
-                        fun_chirho(io_chirho(b_chirho.clone()), io_chirho(b_chirho)),
+                        fun_chirho(continuation_chirho, result_chirho),
                     ),
                     2,
-                    2,
-                ),
-                _ => unreachable!(),
-            };
-            return PrimitiveContractChirho {
-                ty_chirho,
-                arity_chirho,
-                kinds_chirho: vec![
-                    InterfaceTypeChirho::BuiltinChirho(
-                        InterfaceBuiltinChirho::TypeChirho
-                    );
-                    count_chirho
-                ],
-            };
+                )
+            }
+        };
+        PrimitiveContractChirho {
+            ty_chirho,
+            arity_chirho: self.arity_chirho(),
+            kinds_chirho: vec![
+                InterfaceTypeChirho::BuiltinChirho(
+                    InterfaceBuiltinChirho::TypeChirho
+                );
+                count_chirho
+            ],
         }
+    }
+}
+
+impl HandleProviderChirho {
+    fn contract_chirho(self) -> PrimitiveContractChirho {
         let handle_chirho = InterfaceTypeChirho::DeclaredChirho(handle_chirho());
-        if matches!(self, Self::StdoutChirho) {
+        if matches!(self, HandleProviderChirho::StdoutChirho) {
             return PrimitiveContractChirho {
                 kinds_chirho: Vec::new(),
                 ty_chirho: handle_chirho,
@@ -105,50 +159,26 @@ impl IoProviderChirho {
         }
     }
 }
+
 pub(in crate::next_chirho) fn operation_chirho(
     name_chirho: &OriginalNameChirho,
 ) -> Option<IoProviderChirho> {
-    for (occurrence_chirho, provider_chirho) in [
-        ("returnIO", IoProviderChirho::ReturnChirho),
-        ("bindIO", IoProviderChirho::BindChirho),
-        ("thenIO", IoProviderChirho::ThenChirho),
-    ] {
-        if *name_chirho
-            == original_chirho(
-                BASE_MODULE_CHIRHO,
-                occurrence_chirho,
-                NamespaceChirho::ValueChirho,
-            )
-        {
-            return Some(provider_chirho);
-        }
-    }
-    if *name_chirho == original_chirho(STD_HANDLES_CHIRHO, "stdout", NamespaceChirho::ValueChirho) {
-        Some(IoProviderChirho::StdoutChirho)
-    } else if *name_chirho
-        == original_chirho(HANDLE_TEXT_CHIRHO, "hPutStr'", NamespaceChirho::ValueChirho)
+    if name_chirho.unit_chirho != UnitIdentityChirho::CompilerChirho
+        || name_chirho.namespace_chirho != NamespaceChirho::ValueChirho
     {
-        Some(IoProviderChirho::WriteChirho)
-    } else {
-        None
+        return None;
     }
+    PROVIDERS_CHIRHO
+        .iter()
+        .find_map(|&(owner_chirho, occurrence_chirho, provider_chirho)| {
+            (name_chirho.module_chirho == owner_chirho
+                && name_chirho.occurrence_chirho == occurrence_chirho)
+                .then_some(provider_chirho)
+        })
 }
+
 pub(super) fn install_chirho(module_chirho: &str, policy_chirho: &mut LoweringPolicyChirho) {
-    for (owner_chirho, occurrence_chirho, provider_chirho) in [
-        (STD_HANDLES_CHIRHO, "stdout", IoProviderChirho::StdoutChirho),
-        (
-            HANDLE_TEXT_CHIRHO,
-            "hPutStr'",
-            IoProviderChirho::WriteChirho,
-        ),
-        (
-            BASE_MODULE_CHIRHO,
-            "returnIO",
-            IoProviderChirho::ReturnChirho,
-        ),
-        (BASE_MODULE_CHIRHO, "bindIO", IoProviderChirho::BindChirho),
-        (BASE_MODULE_CHIRHO, "thenIO", IoProviderChirho::ThenChirho),
-    ] {
+    for &(owner_chirho, occurrence_chirho, provider_chirho) in PROVIDERS_CHIRHO {
         if module_chirho == owner_chirho {
             policy_chirho.primitive_bindings_chirho.insert(
                 original_chirho(

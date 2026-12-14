@@ -11,13 +11,24 @@
 use super::*;
 use haskelujah_hir_chirho::{ClassDeclChirho, SurfacePredicateChirho, SurfaceSignatureChirho};
 
+// Only a flexible node can be redirected by unification. The shape of a rigid
+// node is immutable, even if an arrow's children are still flexible.
 #[derive(Clone, Copy)]
 enum KindNodeChirho {
-    TypeChirho,
-    ConstraintChirho,
     VariableChirho(Option<usize>),
+    RigidChirho(KindShapeChirho),
+}
+
+#[derive(Clone, Copy)]
+enum KindShapeChirho {
+    AtomChirho(TyConChirho),
     ArrowChirho(usize, usize),
 }
+
+use KindNodeChirho::RigidChirho;
+use KindShapeChirho::{ArrowChirho, AtomChirho};
+const TYPE_NODE_CHIRHO: KindNodeChirho = RigidChirho(AtomChirho(TyConChirho::TypeChirho));
+
 struct KindInferenceChirho<'checked_chirho> {
     checked_chirho: &'checked_chirho mut CheckedModuleChirho,
     nodes_chirho: Vec<KindNodeChirho>,
@@ -115,7 +126,7 @@ impl<'checked_chirho> KindInferenceChirho<'checked_chirho> {
                             return Err(Self::mismatch_chirho());
                         }
                         if seen_chirho.insert(id_chirho)
-                            && let KindNodeChirho::ArrowChirho(a_chirho, b_chirho) =
+                            && let RigidChirho(ArrowChirho(a_chirho, b_chirho)) =
                                 self.nodes_chirho[id_chirho]
                         {
                             occurs_chirho.extend([a_chirho, b_chirho]);
@@ -125,11 +136,11 @@ impl<'checked_chirho> KindInferenceChirho<'checked_chirho> {
                         KindNodeChirho::VariableChirho(Some(image_chirho));
                 }
                 (
-                    KindNodeChirho::ArrowChirho(a_chirho, b_chirho),
-                    KindNodeChirho::ArrowChirho(c_chirho, d_chirho),
+                    RigidChirho(ArrowChirho(a_chirho, b_chirho)),
+                    RigidChirho(ArrowChirho(c_chirho, d_chirho)),
                 ) => work_chirho.extend([(a_chirho, c_chirho), (b_chirho, d_chirho)]),
-                (KindNodeChirho::TypeChirho, KindNodeChirho::TypeChirho)
-                | (KindNodeChirho::ConstraintChirho, KindNodeChirho::ConstraintChirho) => {}
+                (RigidChirho(AtomChirho(a_chirho)), RigidChirho(AtomChirho(b_chirho)))
+                    if a_chirho == b_chirho => {}
                 _ => return Err(Self::mismatch_chirho()),
             }
         }
@@ -146,14 +157,13 @@ impl<'checked_chirho> KindInferenceChirho<'checked_chirho> {
             .node_chirho(arena_chirho.resolve_chirho(kind_chirho)?)?
             .clone();
         let node_chirho = match node_chirho {
-            TyNodeChirho::ConChirho(TyConChirho::TypeChirho) => KindNodeChirho::TypeChirho,
-            TyNodeChirho::ConChirho(TyConChirho::ConstraintChirho) => {
-                KindNodeChirho::ConstraintChirho
-            }
-            TyNodeChirho::FunChirho(a_chirho, b_chirho) => KindNodeChirho::ArrowChirho(
+            TyNodeChirho::ConChirho(
+                atom_chirho @ (TyConChirho::TypeChirho | TyConChirho::ConstraintChirho),
+            ) => RigidChirho(AtomChirho(atom_chirho)),
+            TyNodeChirho::FunChirho(a_chirho, b_chirho) => RigidChirho(ArrowChirho(
                 self.import_chirho(a_chirho, depth_chirho + 1)?,
                 self.import_chirho(b_chirho, depth_chirho + 1)?,
-            ),
+            )),
             _ => {
                 return Err(TcErrorChirho::new_chirho(
                     TcErrorKindChirho::UnsupportedChirho,
@@ -192,15 +202,15 @@ impl<'checked_chirho> KindInferenceChirho<'checked_chirho> {
             .open_data_kinds_chirho(name_chirho)
             .map(<[bool]>::to_vec)
         {
-            let mut result_chirho = self.node_chirho(KindNodeChirho::TypeChirho)?;
+            let mut result_chirho = self.node_chirho(TYPE_NODE_CHIRHO)?;
             for open_chirho in open_chirho.into_iter().rev() {
                 let parameter_chirho = self.node_chirho(if open_chirho {
                     KindNodeChirho::VariableChirho(None)
                 } else {
-                    KindNodeChirho::TypeChirho
+                    TYPE_NODE_CHIRHO
                 })?;
                 result_chirho =
-                    self.node_chirho(KindNodeChirho::ArrowChirho(parameter_chirho, result_chirho))?;
+                    self.node_chirho(RigidChirho(ArrowChirho(parameter_chirho, result_chirho)))?;
             }
             return Ok(result_chirho);
         }
@@ -376,10 +386,10 @@ impl<'checked_chirho> KindInferenceChirho<'checked_chirho> {
                         for _ in &synonym_chirho.scheme_chirho.quantified_chirho {
                             let parameter_chirho =
                                 self.node_chirho(KindNodeChirho::VariableChirho(None))?;
-                            kind_chirho = self.node_chirho(KindNodeChirho::ArrowChirho(
+                            kind_chirho = self.node_chirho(RigidChirho(ArrowChirho(
                                 parameter_chirho,
                                 kind_chirho,
-                            ))?;
+                            )))?;
                         }
                         return Ok(kind_chirho);
                     }
@@ -411,34 +421,34 @@ impl<'checked_chirho> KindInferenceChirho<'checked_chirho> {
                 }
             }
             SurfaceTypeChirho::IOChirho => {
-                let a_chirho = self.node_chirho(KindNodeChirho::TypeChirho)?;
-                self.node_chirho(KindNodeChirho::ArrowChirho(a_chirho, a_chirho))
+                let a_chirho = self.node_chirho(TYPE_NODE_CHIRHO)?;
+                self.node_chirho(RigidChirho(ArrowChirho(a_chirho, a_chirho)))
             }
             SurfaceTypeChirho::AppChirho(fun_chirho, arg_chirho) => {
                 let fun_chirho = self.surface_chirho(fun_chirho, depth_chirho + 1)?;
                 let arg_chirho = self.surface_chirho(arg_chirho, depth_chirho + 1)?;
                 let result_chirho = self.node_chirho(KindNodeChirho::VariableChirho(None))?;
                 let arrow_chirho =
-                    self.node_chirho(KindNodeChirho::ArrowChirho(arg_chirho, result_chirho))?;
+                    self.node_chirho(RigidChirho(ArrowChirho(arg_chirho, result_chirho)))?;
                 self.unify_chirho(fun_chirho, arrow_chirho)?;
                 Ok(result_chirho)
             }
             SurfaceTypeChirho::FunChirho(a_chirho, b_chirho) => {
                 let a_chirho = self.surface_chirho(a_chirho, depth_chirho + 1)?;
                 let b_chirho = self.surface_chirho(b_chirho, depth_chirho + 1)?;
-                let type_chirho = self.node_chirho(KindNodeChirho::TypeChirho)?;
+                let type_chirho = self.node_chirho(TYPE_NODE_CHIRHO)?;
                 self.unify_chirho(a_chirho, type_chirho)?;
                 self.unify_chirho(b_chirho, type_chirho)?;
                 Ok(type_chirho)
             }
             SurfaceTypeChirho::ListChirho(item_chirho) => {
                 let item_chirho = self.surface_chirho(item_chirho, depth_chirho + 1)?;
-                let type_chirho = self.node_chirho(KindNodeChirho::TypeChirho)?;
+                let type_chirho = self.node_chirho(TYPE_NODE_CHIRHO)?;
                 self.unify_chirho(item_chirho, type_chirho)?;
                 Ok(type_chirho)
             }
             SurfaceTypeChirho::TupleChirho(items_chirho) => {
-                let type_chirho = self.node_chirho(KindNodeChirho::TypeChirho)?;
+                let type_chirho = self.node_chirho(TYPE_NODE_CHIRHO)?;
                 for item_chirho in items_chirho {
                     let item_chirho = self.surface_chirho(item_chirho, depth_chirho + 1)?;
                     self.unify_chirho(item_chirho, type_chirho)?;
@@ -449,7 +459,7 @@ impl<'checked_chirho> KindInferenceChirho<'checked_chirho> {
             | SurfaceTypeChirho::OrderingChirho
             | SurfaceTypeChirho::CharChirho
             | SurfaceTypeChirho::IntegerChirho
-            | SurfaceTypeChirho::IntChirho => self.node_chirho(KindNodeChirho::TypeChirho),
+            | SurfaceTypeChirho::IntChirho => self.node_chirho(TYPE_NODE_CHIRHO),
         }
     }
     fn predicates_chirho(
@@ -484,17 +494,17 @@ impl<'checked_chirho> KindInferenceChirho<'checked_chirho> {
                     "next does not yet generalize polymorphic kinds",
                 ));
             }
-            KindNodeChirho::TypeChirho | KindNodeChirho::VariableChirho(None) => self
+            KindNodeChirho::VariableChirho(None) => self
                 .checked_chirho
                 .solver_chirho
                 .arena_chirho
                 .con_chirho(TyConChirho::TypeChirho)?,
-            KindNodeChirho::ConstraintChirho => self
+            RigidChirho(AtomChirho(atom_chirho)) => self
                 .checked_chirho
                 .solver_chirho
                 .arena_chirho
-                .con_chirho(TyConChirho::ConstraintChirho)?,
-            KindNodeChirho::ArrowChirho(a_chirho, b_chirho) => {
+                .con_chirho(atom_chirho)?,
+            RigidChirho(ArrowChirho(a_chirho, b_chirho)) => {
                 let a_chirho = self.finish_chirho(a_chirho, partial_chirho, depth_chirho + 1)?;
                 let b_chirho = self.finish_chirho(b_chirho, partial_chirho, depth_chirho + 1)?;
                 self.checked_chirho
@@ -554,7 +564,7 @@ impl CheckedModuleChirho {
             }
             inference_chirho.partial_alias_profile_chirho(&method_chirho.ty_chirho)?;
             let actual_chirho = inference_chirho.surface_chirho(&method_chirho.ty_chirho, 0)?;
-            let type_chirho = inference_chirho.node_chirho(KindNodeChirho::TypeChirho)?;
+            let type_chirho = inference_chirho.node_chirho(TYPE_NODE_CHIRHO)?;
             inference_chirho.unify_chirho(actual_chirho, type_chirho)?;
         }
         if open_synonyms_chirho {
@@ -644,7 +654,7 @@ impl CheckedModuleChirho {
         inference_chirho.partial_alias_profile_chirho(&signature_chirho.body_chirho)?;
         inference_chirho.predicates_chirho(&signature_chirho.context_chirho)?;
         let actual_chirho = inference_chirho.surface_chirho(&signature_chirho.body_chirho, 0)?;
-        let type_chirho = inference_chirho.node_chirho(KindNodeChirho::TypeChirho)?;
+        let type_chirho = inference_chirho.node_chirho(TYPE_NODE_CHIRHO)?;
         inference_chirho.unify_chirho(actual_chirho, type_chirho)?;
         let mut kinds_chirho = HashMap::new();
         if open_synonyms_chirho {
