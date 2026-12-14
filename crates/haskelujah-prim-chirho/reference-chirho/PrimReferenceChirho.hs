@@ -10,7 +10,7 @@ import GHC.Builtin.Types.Prim (exposedPrimTyCons)
 import GHC.Builtin.Utils (ghcPrimExports, ghcPrimFixities)
 import GHC.Core.TyCo.Rep (Type(..))
 import GHC.Core.TyCon
-import GHC.Core.Type (expandTypeSynonyms, filterOutInvisibleTypes, isManyTy)
+import GHC.Core.Type (expandTypeSynonyms, filterOutInvisibleTypes, getRuntimeRep, isManyTy)
 import GHC.Types.Fixity (Fixity(..), FixityDirection(..))
 import GHC.Types.Id.Make (ghcPrimIds)
 import GHC.Types.Avail (availNames)
@@ -45,51 +45,63 @@ fixityChirho nameChirho =
         InfixR -> "R"
         InfixN -> "N"
 
-renderChirho :: [Var] -> Type -> String
-renderChirho scopeChirho tyChirho = case tyChirho of
+-- Source syntax omits inferred type arguments. The checked arena has to
+-- preserve these, including tuple component representations and levities.
+data ViewChirho = SurfaceChirho | ArenaChirho
+
+renderChirho :: ViewChirho -> [Var] -> Type -> String
+renderChirho viewChirho scopeChirho tyChirho = case tyChirho of
   TyVarTy variableChirho ->
     case elemIndex variableChirho scopeChirho of
       Just indexChirho -> "v" ++ show indexChirho
       Nothing -> error "unbound primitive variable"
   ForAllTy (Bndr variableChirho flagChirho) bodyChirho ->
-    visibilityChirho flagChirho ++ ":" ++ kindChirho scopeChirho variableChirho ++ ";" ++
-    renderChirho (scopeChirho ++ [variableChirho]) bodyChirho
+    visibilityChirho flagChirho ++ ":" ++ kindChirho viewChirho scopeChirho variableChirho ++ ";" ++
+    renderChirho viewChirho (scopeChirho ++ [variableChirho]) bodyChirho
   FunTy flagChirho multChirho domainChirho rangeChirho ->
     let arrowChirho | not (isVisibleFunArg flagChirho) = "=>"
                     | isManyTy multChirho = "->"
-                    | otherwise = "%" ++ renderChirho scopeChirho multChirho
-    in applicationChirho scopeChirho arrowChirho [domainChirho, rangeChirho]
+                    | otherwise = "%" ++ renderChirho viewChirho scopeChirho multChirho
+    in case viewChirho of
+        ArenaChirho | isVisibleFunArg flagChirho && not (isManyTy multChirho) ->
+          applicationChirho viewChirho scopeChirho "FUN"
+            [multChirho, expandTypeSynonyms (getRuntimeRep domainChirho),
+             expandTypeSynonyms (getRuntimeRep rangeChirho), domainChirho, rangeChirho]
+        _ -> applicationChirho viewChirho scopeChirho arrowChirho [domainChirho, rangeChirho]
   TyConApp conChirho argsChirho ->
     let nameChirho | isUnboxedTupleTyCon conChirho = "tuple"
                    | otherwise = occNameString (getOccName conChirho)
-    in applicationChirho scopeChirho nameChirho (filterOutInvisibleTypes conChirho argsChirho)
+        shownChirho = case viewChirho of
+          SurfaceChirho -> filterOutInvisibleTypes conChirho argsChirho
+          ArenaChirho -> map expandTypeSynonyms argsChirho
+    in applicationChirho viewChirho scopeChirho nameChirho shownChirho
   _ -> error "unsupported form in primitive interface"
 
-applicationChirho :: [Var] -> String -> [Type] -> String
-applicationChirho scopeChirho headChirho argumentsChirho =
-  headChirho ++ "(" ++ intercalate "," (map (renderChirho scopeChirho) argumentsChirho) ++ ")"
+applicationChirho :: ViewChirho -> [Var] -> String -> [Type] -> String
+applicationChirho viewChirho scopeChirho headChirho argumentsChirho =
+  headChirho ++ "(" ++ intercalate "," (map (renderChirho viewChirho scopeChirho) argumentsChirho) ++ ")"
 
-kindChirho :: [Var] -> Var -> String
-kindChirho scopeChirho = renderChirho scopeChirho . expandTypeSynonyms . varType
+kindChirho :: ViewChirho -> [Var] -> Var -> String
+kindChirho viewChirho scopeChirho = renderChirho viewChirho scopeChirho . expandTypeSynonyms . varType
 
-typeRowChirho :: TyCon -> String
-typeRowChirho conChirho =
+typeRowChirho :: ViewChirho -> TyCon -> String
+typeRowChirho viewChirho conChirho =
   let bindersChirho = tyConBinders conChirho
       scopeChirho = map binderVar bindersChirho
       parameterChirho binderChirho roleValueChirho =
         visibilityChirho (tyConBinderForAllTyFlag binderChirho)
         ++ roleChirho roleValueChirho ++ ":"
-        ++ kindChirho scopeChirho (binderVar binderChirho) ++ ";"
+        ++ kindChirho viewChirho scopeChirho (binderVar binderChirho) ++ ";"
       parametersChirho = zipWith parameterChirho bindersChirho (tyConRoles conChirho)
   in intercalate "\t"
        ["type", occNameString (getOccName conChirho),
-        concat parametersChirho ++ renderChirho scopeChirho (expandTypeSynonyms (tyConResKind conChirho))]
+        concat parametersChirho ++ renderChirho viewChirho scopeChirho (expandTypeSynonyms (tyConResKind conChirho))]
 
 wiredRowChirho :: Var -> String
 wiredRowChirho idChirho =
   let nameChirho = getOccName idChirho
   in intercalate "\t" ["wired", occNameString nameChirho, fixityChirho nameChirho,
-       renderChirho [] (varType idChirho)]
+       renderChirho SurfaceChirho [] (varType idChirho)]
 
 opRowChirho :: PrimOp -> String
 opRowChirho opChirho =
@@ -98,7 +110,15 @@ opRowChirho opChirho =
        ["op", show (primOpTag opChirho), occNameString nameChirho,
         if isComparisonPrimOp opChirho then "compare" else "general",
         effectChirho (primOpEffect opChirho), show (primOpOutOfLine opChirho),
-        fixityChirho nameChirho, renderChirho [] (primOpType opChirho)]
+        fixityChirho nameChirho, renderChirho SurfaceChirho [] (primOpType opChirho)]
+
+arenaRowsChirho :: [String]
+arenaRowsChirho =
+  let rowChirho nsChirho nameChirho tyChirho =
+        intercalate "\t" [nsChirho, occNameString nameChirho, renderChirho ArenaChirho [] tyChirho]
+      opsChirho = [rowChirho "op" (primOpOcc opChirho) (primOpType opChirho) | opChirho <- allThePrimOps]
+      wiredChirho = [rowChirho "wired" (getOccName varChirho) (varType varChirho) | varChirho <- ghcPrimIds]
+  in sort (opsChirho ++ wiredChirho ++ map (typeRowChirho ArenaChirho) exposedPrimTyCons)
 
 exportChirho :: Name -> String
 exportChirho nameChirho =
@@ -116,8 +136,9 @@ main = do
   case argsChirho of
     [] -> do
       mapM_ putStrLn (map opRowChirho allThePrimOps)
-      mapM_ putStrLn (sort (map typeRowChirho exposedPrimTyCons))
+      mapM_ putStrLn (sort (map (typeRowChirho SurfaceChirho) exposedPrimTyCons))
       mapM_ putStrLn (sort (map wiredRowChirho ghcPrimIds))
     ["--exports-chirho"] ->
       mapM_ putStrLn (sort (map exportChirho (concatMap availNames ghcPrimExports)))
-    _ -> fail "expected --exports-chirho or no arguments"
+    ["--arena-chirho"] -> mapM_ putStrLn arenaRowsChirho
+    _ -> fail "expected --arena-chirho, --exports-chirho or no arguments"

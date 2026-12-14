@@ -105,13 +105,26 @@ fn representation_chirho(entry_chirho: &DeclarationChirho) -> String {
 pub fn types_chirho(entries_chirho: &[DeclarationChirho]) -> String {
     let mut output_chirho =
         String::from("pub static PRIMITIVE_TYPES_CHIRHO: &[PrimitiveTypeChirho] = &[\n");
-    for entry_chirho in entries_chirho {
+    // A representation and a type have different equality. Generate one
+    // compact identity for all heads with the same machine representation.
+    let mut representatives_chirho = std::collections::BTreeMap::new();
+    let mut keys_chirho = Vec::with_capacity(entries_chirho.len());
+    for (index_chirho, entry_chirho) in entries_chirho.iter().enumerate() {
         assert_eq!(entry_chirho.name_chirho, entry_chirho.ty_chirho.head_chirho);
         let parameters_chirho = parameters_chirho(&entry_chirho.ty_chirho);
         let rep_chirho = representation_chirho(entry_chirho);
+        let key_chirho = *representatives_chirho
+            .entry(rep_chirho.clone())
+            .or_insert_with(|| u16::try_from(index_chirho).expect("primitive table exceeds u16"));
+        keys_chirho.push(key_chirho);
         writeln!(output_chirho, "PrimitiveTypeChirho {{ name_chirho: {:?}, parameters_chirho: &[{parameters_chirho}], representation_chirho: RepresentationChirho::{rep_chirho} }},", entry_chirho.name_chirho).unwrap();
     }
     output_chirho.push_str("];\n");
+    writeln!(
+        output_chirho,
+        "static REPRESENTATIVES_CHIRHO: &[u16] = &{keys_chirho:?};"
+    )
+    .unwrap();
     output_chirho
 }
 

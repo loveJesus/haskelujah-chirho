@@ -145,13 +145,27 @@ impl TypeArenaChirho {
                     ));
                 }
             };
+            // A later binder may mention an earlier one, for example
+            // forall r (a :: TYPE r). Substitute with the same memo as the
+            // body. A new use must never retain the declaration's rigid r.
+            let kind_chirho = if matches!(
+                self.node_chirho(kind_chirho)?,
+                TyNodeChirho::AppChirho(..)
+                    | TyNodeChirho::RigidChirho(_)
+                    | TyNodeChirho::FunChirho(..)
+            ) {
+                self.replace_roots_chirho(&[kind_chirho], &mut replacements_chirho)?[0]
+            } else {
+                kind_chirho
+            };
             let argument_chirho = self.fresh_meta_chirho(level_chirho, kind_chirho)?;
             replacements_chirho.insert(*quantified_chirho, argument_chirho);
             arguments_chirho.push(argument_chirho);
         }
         let mut roots_chirho = scheme_chirho.context_chirho.clone();
         roots_chirho.push(scheme_chirho.body_chirho);
-        let mut roots_chirho = self.replace_roots_chirho(&roots_chirho, replacements_chirho)?;
+        let mut roots_chirho =
+            self.replace_roots_chirho(&roots_chirho, &mut replacements_chirho)?;
         let body_chirho = roots_chirho.pop().unwrap();
         Ok((body_chirho, arguments_chirho, roots_chirho))
     }
@@ -159,17 +173,17 @@ impl TypeArenaChirho {
     pub(crate) fn replace_chirho(
         &mut self,
         root_chirho: TyChirho,
-        images_chirho: HashMap<TyChirho, TyChirho>,
+        mut images_chirho: HashMap<TyChirho, TyChirho>,
     ) -> Result<TyChirho, TcErrorChirho> {
         Ok(self
-            .replace_roots_chirho(&[root_chirho], images_chirho)?
+            .replace_roots_chirho(&[root_chirho], &mut images_chirho)?
             .remove(0))
     }
 
     fn replace_roots_chirho(
         &mut self,
         roots_chirho: &[TyChirho],
-        mut images_chirho: HashMap<TyChirho, TyChirho>,
+        images_chirho: &mut HashMap<TyChirho, TyChirho>,
     ) -> Result<Vec<TyChirho>, TcErrorChirho> {
         let mut work_chirho = roots_chirho
             .iter()

@@ -13,4 +13,5 @@ path = "src/lib.rs"
 
 [dependencies]
 haskelujah-hir-chirho = { package = "haskelujah-hir", path = "../haskelujah-hir-chirho" }
+haskelujah-prim-chirho = { package = "haskelujah-prim", path = "../haskelujah-prim-chirho", version = "0.1.35" }
 haskelujah-span-chirho = { package = "haskelujah-span", path = "../haskelujah-span-chirho" }

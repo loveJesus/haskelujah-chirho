@@ -40,6 +40,7 @@ pub enum TyConChirho {
     IntChirho,
     IOChirho,
     ListChirho,
+    PrimitiveChirho(crate::primitive_chirho::PrimitiveHeadChirho),
     /// Internal final-zonking image; source never resolves this constructor by spelling.
     AnyChirho,
     DeclaredChirho(haskelujah_hir_chirho::NameIdChirho),
@@ -85,6 +86,10 @@ pub struct TypeArenaChirho {
     pub(crate) rigids_chirho: Vec<RigidCellChirho>,
     declared_kinds_chirho: HashMap<haskelujah_hir_chirho::NameIdChirho, TyChirho>,
     open_data_kinds_chirho: HashMap<haskelujah_hir_chirho::NameIdChirho, Vec<bool>>,
+    // Only live during a single query. A later solver step can change a
+    // metavariable, so no result may transfer to the next query.
+    kind_depth_chirho: usize,
+    kind_memo_chirho: HashMap<TyChirho, TyChirho>,
 }
 
 impl TypeArenaChirho {
@@ -99,6 +104,8 @@ impl TypeArenaChirho {
             rigids_chirho: Vec::new(),
             declared_kinds_chirho: HashMap::new(),
             open_data_kinds_chirho: HashMap::new(),
+            kind_depth_chirho: 0,
+            kind_memo_chirho: HashMap::new(),
         }
     }
 
@@ -400,7 +407,37 @@ impl TypeArenaChirho {
 
     pub fn kind_chirho(&mut self, ty_chirho: TyChirho) -> Result<TyChirho, TcErrorChirho> {
         let resolved_chirho = self.resolve_chirho(ty_chirho)?;
+        if !matches!(
+            self.node_chirho(resolved_chirho)?,
+            TyNodeChirho::AppChirho(..)
+        ) {
+            return self.infer_kind_chirho(resolved_chirho);
+        }
+        if let Some(&kind_chirho) = self.kind_memo_chirho.get(&resolved_chirho) {
+            return Ok(kind_chirho);
+        }
+        if self.kind_depth_chirho >= 128 {
+            return Err(TcErrorChirho::new_chirho(
+                TcErrorKindChirho::ResourceChirho,
+                "nested type application kind depth exhausted",
+            ));
+        }
+        self.kind_depth_chirho += 1;
+        let result_chirho = self.infer_kind_chirho(resolved_chirho);
+        self.kind_depth_chirho -= 1;
+        if self.kind_depth_chirho == 0 {
+            self.kind_memo_chirho.clear();
+        } else if let Ok(kind_chirho) = result_chirho {
+            self.kind_memo_chirho.insert(resolved_chirho, kind_chirho);
+        }
+        result_chirho
+    }
+
+    fn infer_kind_chirho(&mut self, resolved_chirho: TyChirho) -> Result<TyChirho, TcErrorChirho> {
         match self.node_chirho(resolved_chirho)?.clone() {
+            TyNodeChirho::ConChirho(TyConChirho::PrimitiveChirho(head_chirho)) => {
+                self.primitive_kind_chirho(head_chirho, &[])
+            }
             TyNodeChirho::ConChirho(
                 TyConChirho::DeclaredChirho(name_chirho) | TyConChirho::ClassChirho(name_chirho),
             ) => self
@@ -427,6 +464,12 @@ impl TypeArenaChirho {
                 {
                     arguments_chirho.push(*argument_chirho);
                     head_chirho = self.resolve_chirho(*function_chirho)?;
+                }
+                if let TyNodeChirho::ConChirho(TyConChirho::PrimitiveChirho(key_chirho)) =
+                    *self.node_chirho(head_chirho)?
+                {
+                    arguments_chirho.reverse();
+                    return self.primitive_kind_chirho(key_chirho, &arguments_chirho);
                 }
                 let mut kind_chirho = self.kind_chirho(head_chirho)?;
                 let open_chirho =

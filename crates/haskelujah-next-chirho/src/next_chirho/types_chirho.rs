@@ -171,6 +171,12 @@ impl<'checked_chirho> CoreTypesChirho<'checked_chirho> {
                                 .link_key_chirho("dictionary-type"),
                         ));
                     }
+                    TyConChirho::PrimitiveChirho(_) => {
+                        return Err(NextErrorChirho::new_chirho(
+                            NextErrorKindChirho::UnsupportedChirho,
+                            "primitive representation has no checked Core lowering",
+                        ));
+                    }
                     TyConChirho::TypeChirho | TyConChirho::ConstraintChirho => {
                         return Err(NextErrorChirho::new_chirho(
                             NextErrorKindChirho::InvalidChirho,

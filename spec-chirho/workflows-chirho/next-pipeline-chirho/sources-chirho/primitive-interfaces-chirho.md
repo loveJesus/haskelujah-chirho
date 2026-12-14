@@ -15,6 +15,11 @@ flowchart TD
     expand_chirho --> wrappers_chirho[GHC.Internal.PrimopWrappers source]
     prim_chirho --> original_chirho[Next checks unit, defining module and namespace]
     original_chirho --> decl_chirho[Resolve declaration by exact occurrence]
+    decl_chirho --> telescope_chirho[Check binders in dependency order in TC]
+    telescope_chirho --> spine_chirho[Recover levity and representation arguments]
+    spine_chirho --> checked_chirho[Checked primitive kind or qualified scheme]
+    checked_chirho --> explicit_chirho[Compare the interned representation with GHC]
+    api_chirho --> explicit_chirho
     wrappers_chirho --> ordinary_chirho[Ordinary source reader for the compiler unit]
     api_chirho[GHC compiler API] --> compare_chirho[Compare signatures, roles, effects and attributes]
     gen_chirho[Original genprimopcode] --> compare_chirho
@@ -29,7 +34,15 @@ flowchart TD
 
 The type tree contains source-visible arguments, including function arguments, unboxed tuples, multiplicities on sections and the constraint on `coerce`. Parameter records keep invisible binders, order, dependent kinds and roles. Unseen kinds or representations must block translation. The primitive type declaration and the generator's type variable names carry different information. The kind and role assignments come from `GHC.Builtin.Types.Prim`, the additional wired schemes from `GHC.Types.Id.Make`, and the operation binders from `genprimopcode`. The generator's strictness and optimization expressions stay as text. Nothing evaluates them as Rust.
 
-`WRAPPER_SOURCE_CHIRHO` contains GHC's actual wrapper bodies. Vector operations and `tagToEnum#` have no generated wrapper. The mock bodies in GHC's Haddock output are never read. The caller still has to compile the wrapper source, resolve external dependencies such as `Coercible`, enforce concrete representation constraints at use sites and supply runtime implementations. No primitive receives coded credit from this table.
+`WRAPPER_SOURCE_CHIRHO` contains GHC's actual wrapper bodies. Vector operations and `tagToEnum#` have no generated wrapper. The mock bodies in GHC's Haddock output are never read. The caller still has to compile the wrapper source, supply actual evidence at constrained uses, enforce concrete representation constraints at use sites and supply runtime implementations. No primitive receives coded credit from this table.
+
+## Typed declarations
+
+Call `generated_chirho::check_chirho` with one `TypeArenaChirho` shared by the module and an `OriginalNameChirho`. Only a successful result establishes a typed primitive. Name resolution and type checking share one identity check. A home module, a namespace mismatch or an unavailable declaration cannot manufacture a primitive. The table and checker contain no dispatch to a machine operation.
+
+The type checker opens binders in order. It recovers a boxed argument's levity, a function's argument and result representations, and a proxy's kind from the visible types. It checks every reconstructed parameter, including a mutable array's state. Tuple applications carry one hidden runtime representation per field, even when a field uses zero bits. Types with the same representation retain distinct names. `Char#` and `Word#` are an example. A checked `coerce` scheme retains GHC.Internal.Types.Coercible as an obligation.
+
+Dependent binder kinds and bodies share the same substitution when a scheme is instantiated. Kind checking shares work on repeated application nodes for one query only. The next query can see new solver assignments. A depth or allocation failure remains a resource error. Missing support in an ordinary source interface or Core blocks that transition.
 
 ## Reproducing the comparison
 
@@ -39,11 +52,13 @@ From the Next worktree, set `GHC_TARBALL_CHIRHO` to the downloaded archive, `ANS
 
 ```sh
 python3 -I -B crates/haskelujah-prim-chirho/reference-chirho/compare_chirho.py "$GHC_TARBALL_CHIRHO" --output-chirho "$ANSWERS_CHIRHO"
-HASKELUJAH_PRIM_REFERENCE_CHIRHO="$ANSWERS_CHIRHO" "$MAIN_CHIRHO/cargo-chirho" --worktree-chirho "$PWD" --private-temp-chirho -- test --locked --offline -j4 -p haskelujah-prim
+HASKELUJAH_PRIM_REFERENCE_CHIRHO="$ANSWERS_CHIRHO" "$MAIN_CHIRHO/cargo-chirho" --worktree-chirho "$PWD" --private-temp-chirho -- test --locked --offline -j4 -p haskelujah-prim -p haskelujah-tc -p haskelujah-next --lib
 ```
 
-Without the environment variable the Rust tests compare the same projections with the six pinned hashes. For a compiler upgrade, inspect the full differences before changing any hashes. Library and value rows are sorted by occurrence and operation rows follow GHC tag order. Both sides replace variables with binder indices and omit inferred type arguments in applications. Constructor occurrences are compared in their primitive context. The complete bytes of the generated wrapper source are compared separately.
+Without the environment variable the Rust tests compare the same projections with the seven pinned hashes. For a compiler upgrade, inspect the full differences before changing any hashes. Library and value rows are sorted by occurrence and operation rows follow GHC tag order. Both sides replace variables with binder indices. The surface comparison omits inferred type arguments in applications. The additional `arena-chirho.tsv` comparison reads the actual checked nodes and keeps the hidden arguments, including multiplicities, tuple representations and the kind of the `Coercible` constraint. Its rows are sorted by category and occurrence. Constructor occurrences are compared in their primitive context. The complete bytes of the generated wrapper source are compared separately.
 
 The `exports_chirho` iterator also reproduces all 1,566 names in `GHC.Builtin.Utils.ghcPrimExports`. The comparison asks GHC for the defining unit, module, namespace and occurrence of every export, then sorts both outputs without deduplication. There are 67 type names and 1,499 value names. For an exact term lookup, `term_chirho` retains a primitive's tag and distinguishes wired values. A different owner or namespace cannot borrow this lookup by spelling alone.
 
 On 2026-12-14 all 1,491 operation rows, 67 type rows and eight wired values matched the compiler API. All 1,491 rows of additional generator properties matched. The 734 wrappers matched in all 113,861 bytes. A second comparison with temporary changes to the reference detected the change to a levity-dependent kind at API row 343, a warning policy at attribute row 344 and a function call at wrapper line 11. The release files and committed answers were unchanged.
+
+On 2026-12-14 the checked arena reproduced all 1,566 explicit rows, 166,339 bytes. Sixteen type uses measured under GHC 9.14.1 with `MagicHash`, `UnboxedTuples` and `GHC.Exts` distinguish lifted, boxed unlifted, machine and zero-bit arguments. Seven gave GHC-83865. The corresponding arena controls exercise the applications directly. They do not imply the surface syntax is accepted yet. Three temporary edits retaining an old binder, swapping tuple representations or dropping evidence each failed a control.

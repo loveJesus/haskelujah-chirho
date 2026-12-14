@@ -11,6 +11,7 @@ mod check_chirho;
 mod interface_chirho;
 pub use interface_chirho::project_interface_chirho;
 mod error_chirho;
+pub mod primitive_chirho;
 mod schemes_chirho;
 #[cfg(test)]
 mod schemes_tests_chirho;

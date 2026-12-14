@@ -29,6 +29,20 @@ pub enum RepresentationChirho {
     VectorChirho(VectorChirho),
 }
 
+impl RepresentationChirho {
+    /// Only these representations are atomic machine payloads. Pointers to
+    /// Haskell closures carry a levity and a state token has no payload.
+    pub fn is_machine_chirho(self) -> bool {
+        use RepresentationChirho::*;
+        match self {
+            LiftedChirho | UnliftedBoxChirho | ZeroBitsChirho => false,
+            AddressChirho | IntChirho | Int8Chirho | Int16Chirho | Int32Chirho | Int64Chirho
+            | WordChirho | Word8Chirho | Word16Chirho | Word32Chirho | Word64Chirho
+            | FloatChirho | DoubleChirho | VectorChirho(_) => true,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct VectorChirho {
     /// Element name from VecElem (for example Int8, with scalar type Int8#).

@@ -2039,6 +2039,7 @@ name = "haskelujah-tc"
 version = "0.1.35"
 dependencies = [
  "haskelujah-hir",
+ "haskelujah-prim",
  "haskelujah-span",
 ]
 

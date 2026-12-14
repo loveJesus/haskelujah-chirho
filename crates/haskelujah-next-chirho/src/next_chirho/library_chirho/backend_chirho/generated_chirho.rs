@@ -5,7 +5,7 @@
 //! with no evidence for an implementation. The wrapper module is ordinary source.
 //! workflow: next-pipeline-chirho/sources-chirho/primitive-interfaces-chirho
 
-use haskelujah_hir_chirho::{NamespaceChirho, OriginalNameChirho, UnitIdentityChirho};
+use haskelujah_hir_chirho::{NamespaceChirho, UnitIdentityChirho};
 pub use haskelujah_prim_chirho::{
     ExportChirho, PRIM_MODULE_CHIRHO, PRIM_UNIT_CHIRHO, WRAPPERS_MODULE_CHIRHO,
 };
@@ -27,22 +27,9 @@ pub fn exports_chirho() -> impl Iterator<Item = (NamespaceChirho, ExportChirho)>
     })
 }
 
-/// Check a fully resolved defining identity. A home module with the same
-/// spelling has no special authority. Operators use their bare occurrences.
-pub fn resolve_chirho(original_chirho: &OriginalNameChirho) -> Option<ExportChirho> {
-    if original_chirho.unit_chirho != UnitIdentityChirho::CompilerChirho
-        || original_chirho.module_chirho != PRIM_MODULE_CHIRHO
-    {
-        return None;
-    }
-    let name_chirho = &original_chirho.occurrence_chirho;
-    match original_chirho.namespace_chirho {
-        NamespaceChirho::TypeChirho => {
-            haskelujah_prim_chirho::primitive_type_chirho(name_chirho).map(ExportChirho::TypeChirho)
-        }
-        NamespaceChirho::ValueChirho => haskelujah_prim_chirho::term_chirho(name_chirho),
-    }
-}
+pub use haskelujah_tc_chirho::primitive_chirho::{
+    CheckedPrimitiveChirho, check_chirho, resolve_chirho,
+};
 
 /// Feed the pinned wrapper text through the ordinary module pipeline.
 pub fn wrapper_source_chirho(

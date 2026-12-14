@@ -85,11 +85,38 @@ pub fn operation_chirho(name_chirho: &str) -> Option<&'static PrimOpChirho> {
     Some(&OPERATIONS_CHIRHO[OP_INDEX_CHIRHO[index_chirho]])
 }
 
+/// Compact references for the compiler's type arena. Neither key is a
+/// persistent format. Persist original names and re-resolve on input.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct PrimitiveTypeKeyChirho(u16);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct RepresentationKeyChirho(u16);
+
+impl PrimitiveTypeKeyChirho {
+    pub fn lookup_chirho(name_chirho: &str) -> Option<Self> {
+        let index_chirho = PRIMITIVE_TYPES_CHIRHO
+            .binary_search_by_key(&name_chirho, |ty_chirho| ty_chirho.name_chirho)
+            .ok()?;
+        u16::try_from(index_chirho).ok().map(Self)
+    }
+    pub fn declaration_chirho(self) -> &'static PrimitiveTypeChirho {
+        &PRIMITIVE_TYPES_CHIRHO[usize::from(self.0)]
+    }
+    pub fn representation_chirho(self) -> RepresentationKeyChirho {
+        RepresentationKeyChirho(REPRESENTATIVES_CHIRHO[usize::from(self.0)])
+    }
+}
+
+impl RepresentationKeyChirho {
+    pub fn value_chirho(self) -> RepresentationChirho {
+        PRIMITIVE_TYPES_CHIRHO[usize::from(self.0)].representation_chirho
+    }
+}
+
 pub fn primitive_type_chirho(name_chirho: &str) -> Option<&'static PrimitiveTypeChirho> {
-    let index_chirho = PRIMITIVE_TYPES_CHIRHO
-        .binary_search_by_key(&name_chirho, |ty_chirho| ty_chirho.name_chirho)
-        .ok()?;
-    Some(&PRIMITIVE_TYPES_CHIRHO[index_chirho])
+    PrimitiveTypeKeyChirho::lookup_chirho(name_chirho)
+        .map(PrimitiveTypeKeyChirho::declaration_chirho)
 }
 
 pub fn value_chirho(name_chirho: &str) -> Option<&'static SignatureChirho> {

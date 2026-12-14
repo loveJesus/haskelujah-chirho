@@ -56,6 +56,12 @@ impl ProjectionChirho<'_, '_> {
             TyNodeChirho::ConChirho(TyConChirho::ClassChirho(name_chirho)) => {
                 InterfaceTypeChirho::ClassChirho(self.original_chirho(name_chirho)?)
             }
+            TyNodeChirho::ConChirho(TyConChirho::PrimitiveChirho(_)) => {
+                return Err(TcErrorChirho::new_chirho(
+                    TcErrorKindChirho::UnsupportedChirho,
+                    "this source interface cannot serialize primitive representations",
+                ));
+            }
             TyNodeChirho::ConChirho(con_chirho) => InterfaceTypeChirho::BuiltinChirho(
                 builtin_out_chirho(con_chirho)
                     .ok_or_else(|| invalid_interface_chirho("unrecognized export constructor"))?,

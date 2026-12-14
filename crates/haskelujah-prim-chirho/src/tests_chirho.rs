@@ -3,48 +3,10 @@
 //! Primitive interfaces workflow. The optional reference directory compares
 //! fresh GHC answers as well as the committed answers' hashes.
 use crate::*;
-use sha2::{Digest, Sha256};
-use std::fmt::Write;
-use std::path::PathBuf;
-
+#[path = "../reference-chirho/assert_chirho.rs"]
+mod assert_chirho;
+use assert_chirho::{check_bytes_chirho, check_chirho};
 mod render_chirho;
-
-fn check_bytes_chirho(name_chirho: &str, actual_chirho: &[u8]) {
-    let hashes_chirho = include_str!("../reference-chirho/sha256-chirho.txt");
-    let expected_chirho = hashes_chirho
-        .lines()
-        .filter_map(|line_chirho| line_chirho.split_once("  "))
-        .find_map(|(hash_chirho, path_chirho)| (path_chirho == name_chirho).then_some(hash_chirho))
-        .expect("missing primitive reference");
-    let mut hex_chirho = String::new();
-    for byte_chirho in Sha256::digest(actual_chirho) {
-        write!(hex_chirho, "{byte_chirho:02x}").unwrap();
-    }
-    assert_eq!(hex_chirho, expected_chirho, "{name_chirho}");
-}
-
-fn check_chirho(name_chirho: &str, actual_chirho: &str) {
-    if let Some(dir_chirho) = std::env::var_os("HASKELUJAH_PRIM_REFERENCE_CHIRHO") {
-        let path_chirho = PathBuf::from(dir_chirho).join(name_chirho);
-        let answer_chirho = std::fs::read_to_string(&path_chirho).unwrap();
-        for (at_chirho, (line_chirho, expected_chirho)) in
-            actual_chirho.lines().zip(answer_chirho.lines()).enumerate()
-        {
-            assert_eq!(
-                line_chirho,
-                expected_chirho,
-                "{name_chirho} row {}",
-                at_chirho + 1
-            );
-        }
-        assert!(
-            actual_chirho == answer_chirho,
-            "different length or line endings in {name_chirho}"
-        );
-    }
-    check_bytes_chirho(name_chirho, actual_chirho.as_bytes());
-}
-
 #[test]
 fn pinned_input_and_licence_chirho() {
     check_bytes_chirho(
