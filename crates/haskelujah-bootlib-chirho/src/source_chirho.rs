@@ -3,7 +3,8 @@
 //! One source of an embedded package from its text to what the parser is given: the flags
 //! it is compiled with and, when they turn the CPP extension on, the preprocessor's
 //! output in place of its text. The steps and their order are those of
-//! `preprocessPipeline` in GHC's `compiler/GHC/Driver/Pipeline.hs`.
+//! `preprocessPipeline` in GHC's `compiler/GHC/Driver/Pipeline.hs`. A `.hsc` source is
+//! first read by hsc2hs in typing mode, and the Haskell it writes goes the same way.
 //! workflow: next-pipeline-chirho/sources-chirho/boot-libraries-chirho
 
 use std::borrow::Cow;
@@ -15,16 +16,15 @@ use haskelujah_flags_chirho::{
     byte_order_mark_length_chirho, header_options_chirho,
 };
 
+use crate::hsc_chirho::{HscErrorChirho, HscReadingChirho};
 use crate::package_chirho::{BootLibraryChirho, SourceKindChirho, SourceOptionsChirho};
 
 /// Why a source could not be made ready for the parser.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SourceErrorChirho {
-    /// The source is a `.hsc` file. `hsc2hs` has to turn it into Haskell before a line
-    /// of it is read as Haskell, and this compiler has no such step yet. GHC does not
-    /// read such a file either: Cabal gives it the Haskell `hsc2hs` wrote. Nothing of
-    /// the file was read.
-    NeedsHsc2hsChirho,
+    /// The source is a `.hsc` file, and hsc2hs in typing mode could not read it. The
+    /// error's kind says whether hsc2hs rejects the file too.
+    HscChirho(HscErrorChirho),
     /// The name ends as no source read here does: this entry reads `.hs` and `.hs-boot`
     /// files. GHC reads more kinds, a literate `.lhs` and a signature `.hsig` among
     /// them. Nothing of the file was read.
@@ -41,9 +41,7 @@ pub enum SourceErrorChirho {
 impl fmt::Display for SourceErrorChirho {
     fn fmt(&self, formatter_chirho: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::NeedsHsc2hsChirho => formatter_chirho.write_str(
-                "a .hsc source needs hsc2hs first, which this compiler does not have yet",
-            ),
+            Self::HscChirho(error_chirho) => write!(formatter_chirho, "hsc2hs: {error_chirho}"),
             Self::UnsupportedKindChirho => formatter_chirho
                 .write_str("only .hs and .hs-boot sources are read by this compiler yet"),
             Self::FlagsChirho(error_chirho) => write!(formatter_chirho, "{error_chirho}"),
@@ -64,7 +62,9 @@ pub struct ReadySourceChirho<'a> {
     /// the text below starts with.
     pub session_chirho: SessionChirho,
     /// The preprocessor's output for the source, or else the source's own text behind a
-    /// byte order mark: what GHC's parser reads either way.
+    /// byte order mark: what GHC's parser reads either way. For a `.hsc` source the
+    /// Haskell that hsc2hs wrote stands for the source's own text, and its `LINE` pragmas
+    /// name the places in the `.hsc` file.
     pub text_chirho: Cow<'a, str>,
     /// How many bytes of the source as written come before `text_chirho` when the
     /// preprocessor did not run: the length of a byte order mark, or zero. A place in
@@ -75,6 +75,11 @@ pub struct ReadySourceChirho<'a> {
     /// from its output, where a pragma can stand that the source's own header did not
     /// show.
     pub preprocessed_chirho: bool,
+    /// Set for a `.hsc` source: how hsc2hs wrote its Haskell. In typing mode every value
+    /// hsc2hs computes in C is a placeholder, and no declaration of the module may be
+    /// credited beyond typed. The places of the placeholders are in the Haskell hsc2hs
+    /// wrote, not in `text_chirho` after a preprocessor run.
+    pub hsc_chirho: Option<HscReadingChirho>,
 }
 
 /// The flags of a text's header on top of the ones given.
@@ -127,8 +132,9 @@ impl BootLibraryChirho {
     /// package, as in [`crate::ModuleSourceChirho::path_chirho`], `text_chirho` the whole
     /// file as it is stored, and `session_chirho` the flags of [`Self::session_chirho`].
     ///
-    /// The end of the name says what kind of source it is. A `.hsc` file is refused with
-    /// [`SourceErrorChirho::NeedsHsc2hsChirho`] before anything of it is read.
+    /// The end of the name says what kind of source it is. A `.hsc` file is read by
+    /// hsc2hs in typing mode first ([`Self::hsc_typing_chirho`]), and the Haskell it
+    /// writes is read as any source is, under the same name.
     pub fn ready_chirho<'a>(
         &self,
         name_chirho: &str,
@@ -158,22 +164,60 @@ impl BootLibraryChirho {
         reader_chirho: &dyn FileReaderChirho,
     ) -> Result<ReadySourceChirho<'a>, SourceErrorChirho> {
         // A `.hsc` file often has a Haskell header and preprocessor lines of its own. Its
-        // kind is settled first, so that none of it is taken for Haskell.
+        // kind is settled first, so that none of it is taken for Haskell before hsc2hs.
         match SourceKindChirho::of_path_chirho(name_chirho) {
-            Some(SourceKindChirho::HaskellChirho | SourceKindChirho::BootChirho) => {}
-            Some(SourceKindChirho::HscChirho) => return Err(SourceErrorChirho::NeedsHsc2hsChirho),
-            None => return Err(SourceErrorChirho::UnsupportedKindChirho),
+            Some(SourceKindChirho::HaskellChirho | SourceKindChirho::BootChirho) => self
+                .ready_haskell_chirho(
+                    name_chirho,
+                    Cow::Borrowed(text_chirho),
+                    session_chirho,
+                    reader_chirho,
+                    None,
+                ),
+            Some(SourceKindChirho::HscChirho) => {
+                let output_chirho = self
+                    .hsc_typing_with_chirho(name_chirho, text_chirho, reader_chirho)
+                    .map_err(SourceErrorChirho::HscChirho)?;
+                self.ready_haskell_chirho(
+                    name_chirho,
+                    Cow::Owned(output_chirho.text_chirho),
+                    session_chirho,
+                    reader_chirho,
+                    Some(output_chirho.reading_chirho),
+                )
+            }
+            None => Err(SourceErrorChirho::UnsupportedKindChirho),
         }
-        let written_chirho = with_header_chirho(session_chirho, text_chirho)
+    }
+
+    /// The steps of [`Self::ready_with_chirho`] after a source's kind is settled, for
+    /// Haskell text: the source's own, or what hsc2hs wrote for it.
+    fn ready_haskell_chirho<'a>(
+        &self,
+        name_chirho: &str,
+        text_chirho: Cow<'a, str>,
+        session_chirho: &SessionChirho,
+        reader_chirho: &dyn FileReaderChirho,
+        hsc_chirho: Option<HscReadingChirho>,
+    ) -> Result<ReadySourceChirho<'a>, SourceErrorChirho> {
+        let written_chirho = with_header_chirho(session_chirho, &text_chirho)
             .map_err(SourceErrorChirho::FlagsChirho)?;
         if !written_chirho.cpp_chirho {
             // GHC's parser starts behind a byte order mark, as its header reader does.
-            let dropped_prefix_chirho = byte_order_mark_length_chirho(text_chirho);
+            let dropped_prefix_chirho = byte_order_mark_length_chirho(&text_chirho);
+            let text_chirho = match text_chirho {
+                Cow::Borrowed(text_chirho) => Cow::Borrowed(&text_chirho[dropped_prefix_chirho..]),
+                Cow::Owned(mut text_chirho) => {
+                    text_chirho.drain(..dropped_prefix_chirho);
+                    Cow::Owned(text_chirho)
+                }
+            };
             return Ok(ReadySourceChirho {
                 session_chirho: written_chirho,
-                text_chirho: Cow::Borrowed(&text_chirho[dropped_prefix_chirho..]),
+                text_chirho,
                 dropped_prefix_chirho,
                 preprocessed_chirho: false,
+                hsc_chirho,
             });
         }
         // GHC puts the directories of a source's own `-I` flags between its package's and
@@ -197,7 +241,7 @@ impl BootLibraryChirho {
                 .collect();
             self.preprocess_with_chirho(
                 name_chirho,
-                text_chirho,
+                &text_chirho,
                 &SourceOptionsChirho {
                     cpp_options_chirho: &words_chirho,
                     ignore_asserts_chirho: written_chirho.ignore_asserts_chirho,
@@ -221,6 +265,7 @@ impl BootLibraryChirho {
             text_chirho: Cow::Owned(output_chirho),
             dropped_prefix_chirho: 0,
             preprocessed_chirho: true,
+            hsc_chirho,
         })
     }
 }

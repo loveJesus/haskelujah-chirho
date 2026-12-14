@@ -15,7 +15,9 @@
 //! preprocessor run GHC makes for one of its sources, and
 //! `reference-chirho/compare_ghc_chirho.py` measures it against `ghc -E`.
 //! [`BootLibraryChirho::ready_chirho`] takes a source from its text to what the parser is
-//! given: the source's own header says whether that run happens and with what.
+//! given: the source's own header says whether that run happens and with what. A `.hsc`
+//! source is first read by hsc2hs in typing mode ([`BootLibraryChirho::hsc_typing_chirho`]),
+//! which writes its Haskell with placeholders for the values hsc2hs computes in C.
 //! workflow: next-pipeline-chirho/sources-chirho/boot-libraries-chirho
 
 #![forbid(unsafe_code)]
@@ -27,6 +29,7 @@
 mod cabal_chirho;
 mod embedded_chirho;
 mod files_chirho;
+mod hsc_chirho;
 mod package_chirho;
 mod profile_chirho;
 mod source_chirho;
@@ -39,6 +42,10 @@ pub use crate::cabal_chirho::{
 };
 pub use crate::files_chirho::{
     EmbeddedReaderChirho, embedded_below_chirho, embedded_file_chirho, embedded_files_chirho,
+};
+pub use crate::hsc_chirho::{
+    HscErrorChirho, HscErrorKindChirho, HscModeChirho, HscOutputChirho, HscReadingChirho,
+    PlaceholderChirho, PlaceholderKindChirho,
 };
 pub use crate::package_chirho::{
     BootErrorChirho, BootLibraryChirho, BootPackageChirho, ModuleSourceChirho, SourceKindChirho,

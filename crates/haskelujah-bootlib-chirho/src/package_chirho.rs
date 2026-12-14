@@ -318,8 +318,8 @@ impl BootLibraryChirho {
     /// The source of a module of this package: its `.hs` file, or else its `.hsc` file.
     /// There is none for a module the build writes itself.
     ///
-    /// A `.hsc` file is given so that its module is counted. It is not Haskell yet, and
-    /// [`Self::ready_chirho`] refuses it until `hsc2hs` is part of this compiler.
+    /// A `.hsc` file is not Haskell yet: [`Self::ready_chirho`] has hsc2hs read it in
+    /// typing mode first.
     pub fn module_source_chirho(&self, module_chirho: &str) -> Option<ModuleSourceChirho> {
         self.find_chirho(
             module_chirho,

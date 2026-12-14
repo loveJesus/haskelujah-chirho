@@ -1,10 +1,12 @@
 // For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. — John 3:16 (KJV)
 
 //! Tests of the embedded libraries. None of them needs GHC: what GHC 9.14.1 did is kept in
-//! `reference-chirho/`, written by `compare_ghc_chirho.py` from a real run.
+//! `reference-chirho/`, written by `compare_ghc_chirho.py` and `hsc2hs_chirho.py` from real
+//! runs.
 //! workflow: next-pipeline-chirho/sources-chirho/boot-libraries-chirho
 
 mod cabal_chirho;
+mod hsc_chirho;
 mod packages_chirho;
 mod preprocess_chirho;
 mod source_chirho;

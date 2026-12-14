@@ -11,7 +11,10 @@ use haskelujah_flags_chirho::{FlagErrorKindChirho, SessionChirho};
 
 use super::{CONTROLS_CHIRHO, GhcOutcomeChirho, measured_chirho, plan_chirho, read_chirho};
 use crate::source_chirho::with_header_chirho;
-use crate::{BootPackageChirho, SourceErrorChirho, SourceKindChirho, embedded_below_chirho};
+use crate::{
+    BootPackageChirho, HscErrorKindChirho, HscModeChirho, SourceErrorChirho, SourceKindChirho,
+    embedded_below_chirho,
+};
 
 /// The name a made-up source of a package is compiled under.
 const SAMPLE_CHIRHO: &str = "src/SampleChirho.hs";
@@ -354,12 +357,13 @@ fn a_byte_order_mark_is_dropped_first_chirho() {
     );
 }
 
-/// A `.hsc` file is not Haskell yet: `hsc2hs` writes the Haskell. Until that step exists
-/// here, the entry refuses such a source by its name, before its header or a line of it
-/// is read, and says which step is missing. The module stays in the package's list.
+/// A `.hsc` file is not Haskell yet: hsc2hs reads it in typing mode before a line of it
+/// is taken for Haskell, and the module is marked so that nothing of it is credited
+/// beyond typed. Every `.hsc` module the target builds is read that way. A name that ends
+/// as no source does is still refused by its name before anything of the file is read.
 #[test]
-fn hsc_sources_wait_for_hsc2hs_chirho() {
-    let mut waiting_chirho = Vec::new();
+fn hsc_sources_are_read_in_typing_mode_chirho() {
+    let mut read_chirho = Vec::new();
     for package_chirho in BootPackageChirho::ALL_CHIRHO {
         let library_chirho = plan_chirho(package_chirho);
         let session_chirho = library_chirho
@@ -377,30 +381,34 @@ fn hsc_sources_wait_for_hsc2hs_chirho() {
             if source_chirho.kind_chirho != SourceKindChirho::HscChirho {
                 continue;
             }
+            let ready_chirho = library_chirho
+                .ready_chirho(
+                    &source_chirho.path_chirho,
+                    source_chirho.text_chirho,
+                    &session_chirho,
+                )
+                .unwrap_or_else(|error_chirho| panic!("{module_chirho}: {error_chirho}"));
             assert_eq!(
-                library_chirho
-                    .ready_chirho(
-                        &source_chirho.path_chirho,
-                        source_chirho.text_chirho,
-                        &session_chirho
-                    )
-                    .map(|_| ()),
-                Err(SourceErrorChirho::NeedsHsc2hsChirho),
+                ready_chirho
+                    .hsc_chirho
+                    .map(|reading_chirho| reading_chirho.mode_chirho),
+                Some(HscModeChirho::TypingChirho),
                 "{module_chirho}"
             );
-            waiting_chirho.push(module_chirho.to_owned());
+            read_chirho.push(module_chirho.to_owned());
         }
     }
-    // One whose `.hsc` file has a `LANGUAGE CPP` header of its own, and one whose header
-    // GHC's reader faults.
+    // Two whose headers turn the CPP extension on, so that the preprocessor runs on what
+    // hsc2hs wrote.
     for module_chirho in ["GHC.Internal.Clock", "System.CPUTime.Posix.ClockGetTime"] {
         assert!(
-            waiting_chirho
+            read_chirho
                 .iter()
-                .any(|waiting_chirho| waiting_chirho == module_chirho),
-            "{module_chirho} is not among {waiting_chirho:?}"
+                .any(|read_chirho| read_chirho == module_chirho),
+            "{module_chirho} is not among {read_chirho:?}"
         );
     }
+    assert_eq!(read_chirho.len(), 26, "{read_chirho:?}");
 
     // The name decides, whatever the text is: nothing of a refused file is read.
     let library_chirho = plan_chirho(BootPackageChirho::BaseChirho);
@@ -411,10 +419,6 @@ fn hsc_sources_wait_for_hsc2hs_chirho() {
             .ready_chirho(name_chirho, unread_chirho, &session_chirho)
             .expect_err("a source that is not read")
     };
-    assert_eq!(
-        refused_chirho("src/SampleChirho.hsc"),
-        SourceErrorChirho::NeedsHsc2hsChirho
-    );
     for name_chirho in [
         "src/SampleChirho.lhs",
         "src/SampleChirho.hsig",
@@ -427,8 +431,15 @@ fn hsc_sources_wait_for_hsc2hs_chirho() {
             "{name_chirho}"
         );
     }
-    // The same text under a name that is read is faulted by its header, and a boot file
-    // is read like any other source.
+    // The same text under a `.hsc` name stops at its `#error` in hsc2hs, before its
+    // header is read as Haskell; under a Haskell name its header faults it.
+    match refused_chirho("src/SampleChirho.hsc") {
+        SourceErrorChirho::HscChirho(error_chirho) => {
+            assert_eq!(error_chirho.kind_chirho, HscErrorKindChirho::SourceChirho);
+            assert_eq!(error_chirho.line_chirho, 2, "{error_chirho}");
+        }
+        other_chirho => panic!("{other_chirho:?}"),
+    }
     for name_chirho in [SAMPLE_CHIRHO, "src/SampleChirho.hs-boot"] {
         assert!(
             matches!(
@@ -438,6 +449,18 @@ fn hsc_sources_wait_for_hsc2hs_chirho() {
             "{name_chirho}"
         );
     }
+    // Without the `#error`, the header hsc2hs passes on is read as any header is.
+    let header_chirho = library_chirho
+        .ready_chirho(
+            "src/SampleChirho.hsc",
+            "{-# LANGUAGE NoSuchLanguageAtAll #-}\nmodule SampleChirho where\n",
+            &session_chirho,
+        )
+        .expect_err("a faulty header");
+    assert!(
+        matches!(header_chirho, SourceErrorChirho::FlagsChirho(_)),
+        "{header_chirho:?}"
+    );
 }
 
 /// A package's flags are its cabal file's, after the ones the caller passes first.
