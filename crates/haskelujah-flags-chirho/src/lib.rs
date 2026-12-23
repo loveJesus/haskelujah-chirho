@@ -17,6 +17,7 @@
     reason = "every variant carries the project's Chirho suffix"
 )]
 
+pub mod extension_chirho;
 mod header_chirho;
 pub mod line_marker_chirho;
 pub mod pragma_word_chirho;
