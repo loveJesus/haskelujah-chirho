@@ -18,6 +18,9 @@
 //! given: the source's own header says whether that run happens and with what. A `.hsc`
 //! source is first read by hsc2hs in typing mode ([`BootLibraryChirho::hsc_typing_chirho`]),
 //! which writes its Haskell with placeholders for the values hsc2hs computes in C.
+//!
+//! [`interfaces_chirho`] is the libraries' typed interfaces as GHC wrote them, for
+//! programs that import a library before it is compiled here.
 //! workflow: next-pipeline-chirho/sources-chirho/boot-libraries-chirho
 
 #![forbid(unsafe_code)]
@@ -30,6 +33,7 @@ mod cabal_chirho;
 mod embedded_chirho;
 mod files_chirho;
 mod hsc_chirho;
+pub mod interfaces_chirho;
 mod package_chirho;
 mod profile_chirho;
 mod source_chirho;

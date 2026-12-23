@@ -2,18 +2,21 @@
 
 [package]
 name = "haskelujah-bootlib"
-description = "GHC's ghc-internal, ghc-prim and base libraries, embedded unmodified, with their build plan for a target"
+description = "GHC's ghc-internal, ghc-prim and base libraries, embedded unmodified, with their build plan for a target, and the typed interfaces of the libraries that come with GHC"
 repository = "https://github.com/loveJesus/haskelujah-chirho"
 edition.workspace = true
 # This crate's own code is under the workspace's licence. `vendor-chirho/` holds GHC's
 # libraries under theirs; the licence files are vendored and embedded with them.
-license = "(MIT OR Apache-2.0) AND BSD-3-Clause"
+# `interfaces-chirho/` is made from the libraries that come with GHC, whose licences are
+# beside it.
+license = "(MIT OR Apache-2.0) AND BSD-3-Clause AND BSD-2-Clause"
 rust-version.workspace = true
 version.workspace = true
 
 [dependencies]
 haskelujah-cpp-chirho = { package = "haskelujah-cpp", path = "../haskelujah-cpp-chirho", version = "0.1.35" }
 haskelujah-flags-chirho = { package = "haskelujah-flags", path = "../haskelujah-flags-chirho", version = "0.1.35" }
+miniz_oxide = "=0.8.9"
 
 [dev-dependencies]
 sha2 = "=0.11.1"

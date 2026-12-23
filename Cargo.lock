@@ -1826,6 +1826,7 @@ version = "0.1.35"
 dependencies = [
  "haskelujah-cpp",
  "haskelujah-flags",
+ "miniz_oxide",
  "sha2",
 ]
 
