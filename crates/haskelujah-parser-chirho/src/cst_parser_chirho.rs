@@ -54,6 +54,9 @@ mod paren_funlhs_tests_chirho;
 mod patterns_chirho;
 mod template_haskell_chirho;
 mod types_chirho;
+#[cfg(test)]
+#[path = "cst_parser_chirho/tests_chirho/whole_source_tests_chirho.rs"]
+mod whole_source_tests_chirho;
 
 use crate::layout_chirho::apply_layout_chirho;
 use crate::lexer_chirho::{LexerChirho, RawTokenChirho, RawTokenKindChirho};
@@ -105,8 +108,17 @@ impl<'src> ParserChirho<'src> {
         // Parse the body (layout block of declarations)
         self.parse_top_level_decls_chirho();
 
-        // Eat remaining trivia + EOF
+        // What stands behind the body is no part of the module. It is kept, as an error,
+        // so that the tree holds every byte of the source.
         self.eat_trivia_chirho();
+        if !self.at_eof_chirho() {
+            self.builder_chirho
+                .start_node_chirho(SyntaxKindChirho::ErrorNodeChirho);
+            while !self.at_eof_chirho() {
+                self.bump_chirho();
+            }
+            self.builder_chirho.finish_node_chirho();
+        }
         if self.pos_chirho < self.tokens_chirho.len() {
             self.bump_chirho(); // EOF
         }

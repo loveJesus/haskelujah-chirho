@@ -100,26 +100,41 @@ impl ParserChirho<'_> {
     pub(super) fn parse_top_level_decls_chirho(&mut self) {
         self.eat_trivia_chirho();
 
-        // Eat virtual left brace if present
-        if self.at_chirho(RawTokenKindChirho::VirtualLeftBraceChirho)
-            || self.at_chirho(RawTokenKindChirho::LeftBraceChirho)
-        {
+        // The body opens with a brace of the layout rule or with a written one, and only
+        // the brace that answers it ends the body.
+        let close_chirho = if self.at_chirho(RawTokenKindChirho::VirtualLeftBraceChirho) {
             self.bump_chirho();
-        }
+            Some(RawTokenKindChirho::VirtualRightBraceChirho)
+        } else if self.at_chirho(RawTokenKindChirho::LeftBraceChirho) {
+            self.bump_chirho();
+            Some(RawTokenKindChirho::RightBraceChirho)
+        } else {
+            None
+        };
 
         loop {
             self.eat_trivia_chirho();
 
+            if self.at_eof_chirho() {
+                break;
+            }
+
             // Check for end of layout block
-            if self.at_chirho(RawTokenKindChirho::VirtualRightBraceChirho)
-                || self.at_chirho(RawTokenKindChirho::RightBraceChirho)
-            {
+            if self.current_kind_chirho() == close_chirho {
                 self.bump_chirho();
                 break;
             }
 
-            if self.at_eof_chirho() {
-                break;
+            // A closing brace that answers nothing here, left behind by a declaration the
+            // parser gave up on. The declarations after it are still read.
+            if self.at_chirho(RawTokenKindChirho::VirtualRightBraceChirho)
+                || self.at_chirho(RawTokenKindChirho::RightBraceChirho)
+            {
+                self.builder_chirho
+                    .start_node_chirho(SyntaxKindChirho::ErrorNodeChirho);
+                self.bump_chirho();
+                self.builder_chirho.finish_node_chirho();
+                continue;
             }
 
             // Eat virtual semicolons

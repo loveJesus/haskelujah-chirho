@@ -46,11 +46,13 @@ impl LadderChirho {
         }
         let mut blockers_chirho: Vec<BlockerChirho> = held_chirho
             .into_iter()
-            .map(|(refusal_chirho, (own_chirho, waiting_chirho))| BlockerChirho {
-                refusal_chirho: refusal_chirho.to_owned(),
-                own_chirho,
-                waiting_chirho,
-            })
+            .map(
+                |(refusal_chirho, (own_chirho, waiting_chirho))| BlockerChirho {
+                    refusal_chirho: refusal_chirho.to_owned(),
+                    own_chirho,
+                    waiting_chirho,
+                },
+            )
             .collect();
         blockers_chirho.sort_by(|left_chirho, right_chirho| {
             (right_chirho.own_chirho + right_chirho.waiting_chirho)
@@ -60,19 +62,27 @@ impl LadderChirho {
         blockers_chirho
     }
 
-    /// One line per row, tabs between its fields: package, module, kind, declaration, line,
-    /// level, the row's own refusals and the refusals it waits for.
+    /// One line per row, tabs between its fields: package, module, kind, declaration, the
+    /// file a line marker names for it (empty with none), line, level, the row's own
+    /// refusals and the refusals it waits for.
     pub fn table_chirho(&self) -> String {
-        let mut table_chirho =
-            String::from("package\tmodule\tkind\tdeclaration\tline\tlevel\trefused\twaits for\n");
+        let mut table_chirho = String::from(
+            "package\tmodule\tkind\tdeclaration\tfile\tline\tlevel\trefused\twaits for\n",
+        );
         for row_chirho in &self.rows_chirho {
             let _ = writeln!(
                 table_chirho,
-                "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+                "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
                 row_chirho.package_chirho,
                 row_chirho.module_chirho,
                 row_chirho.kind_chirho.word_chirho(),
                 row_chirho.declaration_chirho,
+                // A name is kept to one field and one line of the table.
+                row_chirho
+                    .file_chirho
+                    .as_deref()
+                    .unwrap_or("")
+                    .replace(['\t', '\n', '\r'], " "),
                 row_chirho.line_chirho,
                 row_chirho.level_chirho.word_chirho(),
                 row_chirho.refusals_chirho.join(" | "),
@@ -173,7 +183,9 @@ impl LadderChirho {
             let _ = writeln!(
                 summary_chirho,
                 "{:>8}{:>9}  {}",
-                blocker_chirho.own_chirho, blocker_chirho.waiting_chirho, blocker_chirho.refusal_chirho
+                blocker_chirho.own_chirho,
+                blocker_chirho.waiting_chirho,
+                blocker_chirho.refusal_chirho
             );
         }
         summary_chirho

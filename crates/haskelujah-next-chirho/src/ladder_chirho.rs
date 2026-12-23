@@ -126,9 +126,12 @@ pub struct RowChirho {
     pub kind_chirho: RowKindChirho,
     /// The name it binds, or else the head of its text.
     pub declaration_chirho: String,
-    /// The line it starts on in the text the parser was given, which is the preprocessor's
-    /// output where that ran. 0 where there is no text.
-    pub line_chirho: usize,
+    /// The file its text came from, where a line marker before it says so: a file the
+    /// preprocessor included, or the source itself under the name it was preprocessed by.
+    pub file_chirho: Option<String>,
+    /// The line it starts on in that file. With no marker before it, the line of the text
+    /// the parser was given. 0 where there is no text.
+    pub line_chirho: u64,
     pub level_chirho: LevelChirho,
     /// What the compiler refuses in this row, which keeps it at its level.
     pub refusals_chirho: Vec<String>,
@@ -185,18 +188,20 @@ fn climb_here_chirho(target_chirho: &BootProfileChirho) -> Result<LadderChirho, 
     let no_pragmas_chirho = std::collections::BTreeSet::new();
     let mut rows_chirho = Vec::new();
     for source_chirho in sources_chirho::sources_chirho(target_chirho)? {
-        let row_chirho = |kind_chirho, declaration_chirho: &str, level_chirho, refusal_chirho: String| {
-            RowChirho {
-                package_chirho: source_chirho.package_chirho,
-                module_chirho: source_chirho.module_chirho.clone(),
-                kind_chirho,
-                declaration_chirho: declaration_chirho.into(),
-                line_chirho: 0,
-                level_chirho,
-                refusals_chirho: vec![refusal_chirho],
-                waits_on_chirho: Vec::new(),
-            }
-        };
+        let row_chirho =
+            |kind_chirho, declaration_chirho: &str, level_chirho, refusal_chirho: String| {
+                RowChirho {
+                    package_chirho: source_chirho.package_chirho,
+                    module_chirho: source_chirho.module_chirho.clone(),
+                    kind_chirho,
+                    declaration_chirho: declaration_chirho.into(),
+                    file_chirho: None,
+                    line_chirho: 0,
+                    level_chirho,
+                    refusals_chirho: vec![refusal_chirho],
+                    waits_on_chirho: Vec::new(),
+                }
+            };
         match &source_chirho.origin_chirho {
             OriginChirho::FileChirho(Err(reason_chirho)) => rows_chirho.push(row_chirho(
                 RowKindChirho::SourceChirho,
@@ -216,7 +221,7 @@ fn climb_here_chirho(target_chirho: &BootProfileChirho) -> Result<LadderChirho, 
                     ReadOptionsChirho {
                         permitted_pragmas_chirho: &no_pragmas_chirho,
                         compiler_source_chirho: true,
-                        header_read_chirho: true,
+                        header_language_chirho: Some(&ready_chirho.language_chirho),
                         tolerant_chirho: true,
                     },
                 );
@@ -230,7 +235,6 @@ fn climb_here_chirho(target_chirho: &BootProfileChirho) -> Result<LadderChirho, 
                 );
                 rename_chirho::rename_chirho(
                     source_chirho.package_chirho,
-                    &ready_chirho.language_chirho,
                     report_chirho.read_chirho,
                     &mut placed_chirho,
                 );

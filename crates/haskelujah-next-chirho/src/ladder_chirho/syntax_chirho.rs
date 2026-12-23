@@ -52,9 +52,9 @@ impl PlacedChirho {
     }
 
     fn meets_chirho(&self, from_chirho: usize, to_chirho: usize) -> bool {
-        self.ranges_chirho
-            .iter()
-            .any(|(start_chirho, end_chirho)| from_chirho < *end_chirho && *start_chirho < to_chirho)
+        self.ranges_chirho.iter().any(|(start_chirho, end_chirho)| {
+            from_chirho < *end_chirho && *start_chirho < to_chirho
+        })
     }
 }
 
@@ -67,7 +67,10 @@ pub(super) fn refusal_chirho(fault_chirho: &ParseFaultChirho) -> String {
 }
 
 fn add_chirho(list_chirho: &mut Vec<String>, refusal_chirho: &str) {
-    if !list_chirho.iter().any(|known_chirho| known_chirho == refusal_chirho) {
+    if !list_chirho
+        .iter()
+        .any(|known_chirho| known_chirho == refusal_chirho)
+    {
         list_chirho.push(refusal_chirho.to_owned());
     }
 }
@@ -87,7 +90,7 @@ impl LexemeChirho<'_> {
         self.start_chirho + self.text_chirho.len()
     }
 
-    /// Neither a blank, nor a comment, nor a pragma.
+    /// Neither a blank, nor a comment, nor a pragma, nor a line marker.
     fn written_chirho(&self) -> bool {
         !matches!(
             self.kind_chirho,
@@ -96,6 +99,7 @@ impl LexemeChirho<'_> {
                 | TokenKindChirho::BlockCommentTriviaChirho
                 | TokenKindChirho::DocCommentTriviaChirho
                 | TokenKindChirho::PragmaChirho
+                | TokenKindChirho::LineMarkerTriviaChirho
         )
     }
 }
@@ -330,12 +334,16 @@ fn head_ends_chirho(kind_chirho: RowKindChirho) -> &'static [TokenKindChirho] {
             TokenKindChirho::WhereKeywordChirho,
             TokenKindChirho::HidingKeywordChirho,
         ],
-        RowKindChirho::TypeChirho | RowKindChirho::ClassChirho | RowKindChirho::InstanceChirho => &[
-            TokenKindChirho::WhereKeywordChirho,
-            TokenKindChirho::EqualsChirho,
-            TokenKindChirho::DoubleColonChirho,
-        ],
-        RowKindChirho::ValueChirho | RowKindChirho::ForeignChirho | RowKindChirho::PatternChirho => &[
+        RowKindChirho::TypeChirho | RowKindChirho::ClassChirho | RowKindChirho::InstanceChirho => {
+            &[
+                TokenKindChirho::WhereKeywordChirho,
+                TokenKindChirho::EqualsChirho,
+                TokenKindChirho::DoubleColonChirho,
+            ]
+        }
+        RowKindChirho::ValueChirho
+        | RowKindChirho::ForeignChirho
+        | RowKindChirho::PatternChirho => &[
             TokenKindChirho::EqualsChirho,
             TokenKindChirho::DoubleColonChirho,
             TokenKindChirho::PipeChirho,
@@ -413,8 +421,7 @@ fn written_binders_chirho(written_chirho: &[&LexemeChirho<'_>]) -> Vec<String> {
         next_chirho += 2;
     }
     let signature_chirho = kind_chirho(next_chirho) == Some(TokenKindChirho::DoubleColonChirho);
-    let infix_chirho =
-        symbol_chirho(1) || kind_chirho(1) == Some(TokenKindChirho::BacktickChirho);
+    let infix_chirho = symbol_chirho(1) || kind_chirho(1) == Some(TokenKindChirho::BacktickChirho);
     if signature_chirho || (names_chirho.len() == 1 && !infix_chirho) {
         names_chirho
     } else {
@@ -486,24 +493,22 @@ pub(super) struct SourceTextChirho<'a> {
 }
 
 impl SourceTextChirho<'_> {
-    /// A row of this source over a stretch of its bytes, unread until it is shown read.
+    /// A row of this source over a stretch of its bytes, unread until it is shown read, and
+    /// with no file and line until [`rows_chirho`] asks the source's line markers.
     fn row_chirho(
         &self,
         kind_chirho: RowKindChirho,
         declaration_chirho: String,
         (start_chirho, end_chirho): (usize, usize),
     ) -> PlacedChirho {
-        let before_chirho = &self.text_chirho.as_bytes()[..start_chirho.min(self.text_chirho.len())];
         PlacedChirho {
             row_chirho: RowChirho {
                 package_chirho: self.package_chirho,
                 module_chirho: self.module_chirho.to_owned(),
                 kind_chirho,
                 declaration_chirho,
-                line_chirho: 1 + before_chirho
-                    .iter()
-                    .filter(|byte_chirho| **byte_chirho == b'\n')
-                    .count(),
+                file_chirho: None,
+                line_chirho: 0,
                 level_chirho: LevelChirho::UnreadChirho,
                 refusals_chirho: Vec::new(),
                 waits_on_chirho: Vec::new(),
@@ -521,29 +526,41 @@ impl SourceTextChirho<'_> {
     }
 }
 
-/// The rows of one source as the reader left it, each `parsed` or `unread`.
-// workflow: next-pipeline-chirho/library-ladder-chirho (rows of a source)
+/// The rows of one source as the reader left it, each `parsed` or `unread`, and each with
+/// the file and line its first byte came from.
+// workflow: next-pipeline-chirho/library-ladder-chirho (rows of a source),
+// next-pipeline-chirho/sources-chirho/line-markers-chirho (where a row came from)
 pub(super) fn rows_chirho(
     source_chirho: SourceTextChirho<'_>,
     report_chirho: &ParseReportChirho,
 ) -> Vec<PlacedChirho> {
-    let Some(read_chirho) = &report_chirho.read_chirho else {
-        // The reading ended before there was a tree: nothing can be told apart.
-        let mut whole_chirho = source_chirho.whole_chirho();
-        for fault_chirho in &report_chirho.faults_chirho {
-            add_chirho(
-                &mut whole_chirho.row_chirho.refusals_chirho,
-                &refusal_chirho(fault_chirho),
-            );
+    let mut rows_chirho = match &report_chirho.read_chirho {
+        Some(read_chirho) => built_rows_chirho(
+            source_chirho,
+            &read_chirho.green_chirho,
+            &kept_chirho(&read_chirho.lowered_chirho.module_chirho),
+            &report_chirho.faults_chirho,
+        ),
+        None => {
+            // The reading ended before there was a tree: nothing can be told apart.
+            let mut whole_chirho = source_chirho.whole_chirho();
+            for fault_chirho in &report_chirho.faults_chirho {
+                add_chirho(
+                    &mut whole_chirho.row_chirho.refusals_chirho,
+                    &refusal_chirho(fault_chirho),
+                );
+            }
+            vec![whole_chirho]
         }
-        return vec![whole_chirho];
     };
-    built_rows_chirho(
-        source_chirho,
-        &read_chirho.green_chirho,
-        &kept_chirho(&read_chirho.lowered_chirho.module_chirho),
-        &report_chirho.faults_chirho,
-    )
+    for row_chirho in &mut rows_chirho {
+        let (file_chirho, line_chirho) = report_chirho
+            .lines_chirho
+            .place_chirho(row_chirho.ranges_chirho[0].0);
+        row_chirho.row_chirho.file_chirho = file_chirho.map(str::to_owned);
+        row_chirho.row_chirho.line_chirho = line_chirho;
+    }
+    rows_chirho
 }
 
 /// The rows of a source from the tree the parser built for it, what the syntax tree keeps
@@ -661,8 +678,11 @@ pub(super) fn built_rows_chirho(
         } else {
             RowKindChirho::TextChirho
         };
-        let mut alone_chirho =
-            source_chirho.row_chirho(kind_chirho, shown_chirho(between_chirho), (from_chirho, to_chirho));
+        let mut alone_chirho = source_chirho.row_chirho(
+            kind_chirho,
+            shown_chirho(between_chirho),
+            (from_chirho, to_chirho),
+        );
         alone_chirho.row_chirho.refusals_chirho.push(refusal_chirho);
         rows_chirho.push(alone_chirho);
     }
@@ -682,9 +702,14 @@ pub(super) fn built_rows_chirho(
             .flatten();
         match earlier_chirho {
             Some(earlier_chirho) => {
-                earlier_chirho.ranges_chirho.extend(row_chirho.ranges_chirho);
+                earlier_chirho
+                    .ranges_chirho
+                    .extend(row_chirho.ranges_chirho);
                 for refusal_chirho in &row_chirho.row_chirho.refusals_chirho {
-                    add_chirho(&mut earlier_chirho.row_chirho.refusals_chirho, refusal_chirho);
+                    add_chirho(
+                        &mut earlier_chirho.row_chirho.refusals_chirho,
+                        refusal_chirho,
+                    );
                 }
             }
             None => merged_chirho.push(row_chirho),

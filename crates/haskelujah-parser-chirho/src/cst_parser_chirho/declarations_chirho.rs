@@ -24,6 +24,7 @@ impl ParserChirho<'_> {
                 RawTokenKindChirho::WhitespaceChirho
                     | RawTokenKindChirho::LineCommentChirho
                     | RawTokenKindChirho::BlockCommentChirho
+                    | RawTokenKindChirho::LineMarkerChirho
             )
         {
             look_chirho += 1;
@@ -59,6 +60,7 @@ impl ParserChirho<'_> {
                             RawTokenKindChirho::WhitespaceChirho
                                 | RawTokenKindChirho::LineCommentChirho
                                 | RawTokenKindChirho::BlockCommentChirho
+                                | RawTokenKindChirho::LineMarkerChirho
                         )
                     {
                         scan_chirho += 1;

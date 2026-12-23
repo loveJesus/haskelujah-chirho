@@ -18,6 +18,8 @@
 )]
 
 mod header_chirho;
+pub mod line_marker_chirho;
+pub mod pragma_word_chirho;
 mod session_chirho;
 #[cfg(test)]
 mod tests_chirho;

@@ -455,6 +455,7 @@ fn is_trivia_token_kind_chirho(kind_chirho: TokenKindChirho) -> bool {
             | TokenKindChirho::BlockCommentTriviaChirho
             | TokenKindChirho::DocCommentTriviaChirho
             | TokenKindChirho::PragmaChirho
+            | TokenKindChirho::LineMarkerTriviaChirho
             | TokenKindChirho::VirtualLeftBraceChirho
             | TokenKindChirho::VirtualRightBraceChirho
             | TokenKindChirho::VirtualSemicolonChirho

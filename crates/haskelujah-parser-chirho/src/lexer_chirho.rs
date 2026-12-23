@@ -16,6 +16,17 @@
 
 use haskelujah_span_chirho::{ByteOffsetChirho, FileIdChirho, SpanChirho};
 
+mod line_table_chirho;
+#[cfg(test)]
+mod marker_tests_chirho;
+mod markers_chirho;
+pub mod reference_cases_chirho;
+#[cfg(test)]
+mod tests_chirho;
+
+pub use haskelujah_flags_chirho::line_marker_chirho::MarkerChirho;
+pub use line_table_chirho::LineTableChirho;
+
 // ---------------------------------------------------------------------------
 // RawTokenKindChirho — token kinds before layout rule processing
 // ---------------------------------------------------------------------------
@@ -103,6 +114,9 @@ pub enum RawTokenKindChirho {
     DocCommentChirho,
     /// `{-# ... #-}` pragma (LANGUAGE, OPTIONS, etc.)
     PragmaChirho,
+    /// A line that only says where the text came from: `# 12 "file"`, `#line 12 "file"`
+    /// or `{-# LINE 12 "file" #-}`. GHC's lexer takes it out of the token stream.
+    LineMarkerChirho,
 
     // -- Layout tokens (inserted by layout rule pass) --
     VirtualLeftBraceChirho,
@@ -157,6 +171,7 @@ impl RawTokenKindChirho {
                 | Self::BlockCommentChirho
                 | Self::DocCommentChirho
                 | Self::PragmaChirho
+                | Self::LineMarkerChirho
         )
     }
 
@@ -203,6 +218,18 @@ pub struct RawTokenChirho {
     pub span_chirho: SpanChirho,
 }
 
+/// Why a string that runs over a line end right behind `""` is not called wrong: the three
+/// quotes open a multiline string where MultilineStrings is on, and this lexer is told of
+/// no language.
+pub const MULTILINE_STRING_UNREAD_CHIRHO: &str =
+    "three quotes open a multiline string under MultilineStrings, which is not read yet";
+
+/// A character GHC's lexer passes over inside a string gap: its `$whitechar`, without the
+/// blanks outside ASCII.
+fn is_gap_blank_chirho(byte_chirho: u8) -> bool {
+    matches!(byte_chirho, b' ' | b'\t' | b'\n' | b'\r' | 0x0b | 0x0c)
+}
+
 // ---------------------------------------------------------------------------
 // LexerChirho — the raw lexer
 // ---------------------------------------------------------------------------
@@ -217,6 +244,18 @@ pub struct LexerChirho<'src> {
     pos_chirho: usize,
     file_id_chirho: FileIdChirho,
     paren_stack_chirho: Vec<ParenKindChirho>,
+    /// GHC's rules for the start of a line apply: the text is what GHC's lexer is given.
+    line_rules_chirho: bool,
+    /// The last token opens a layout block that has no token yet. GHC's lexer reads the
+    /// start of a line by other rules there.
+    block_opens_chirho: bool,
+    /// The token before is the empty string `""`, with nothing between it and here.
+    after_empty_string_chirho: bool,
+    /// The line markers met so far, those inside comments and pragmas among them.
+    markers_chirho: Vec<MarkerChirho>,
+    /// The error tokens that stand for text GHC's lexer reads and this one does not yet:
+    /// the byte each starts at, and what the text is.
+    unread_chirho: Vec<(usize, &'static str)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -234,6 +273,22 @@ impl<'src> LexerChirho<'src> {
             pos_chirho: 0,
             file_id_chirho,
             paren_stack_chirho: Vec::new(),
+            line_rules_chirho: true,
+            block_opens_chirho: false,
+            after_empty_string_chirho: false,
+            markers_chirho: Vec::new(),
+            unread_chirho: Vec::new(),
+        }
+    }
+
+    /// A lexer for text the C preprocessor has not been run on yet. A `#` that starts a
+    /// line there is a directive for the caller to read, so it stays the operator
+    /// character it is anywhere else: no line is read as a line marker and none is passed
+    /// over. A `{-# LINE #-}` pragma is no matter of the preprocessor's and is read as ever.
+    pub fn unpreprocessed_chirho(source_chirho: &'src str, file_id_chirho: FileIdChirho) -> Self {
+        Self {
+            line_rules_chirho: false,
+            ..Self::new_chirho(source_chirho, file_id_chirho)
         }
     }
 
@@ -253,12 +308,41 @@ impl<'src> LexerChirho<'src> {
 
     /// Get the next token.
     pub fn next_token_chirho(&mut self) -> RawTokenChirho {
+        let token_chirho = self.scan_token_chirho();
+        self.after_empty_string_chirho = token_chirho.kind_chirho
+            == RawTokenKindChirho::StringLitChirho
+            && token_chirho.span_chirho.text_chirho(self.source_chirho) == Some("\"\"");
+        if !token_chirho.kind_chirho.is_trivia_chirho() {
+            // GHC's `maybe_layout`. `mdo`, `\case` and `\cases` open a block as well, under
+            // extensions this lexer is not told of.
+            self.block_opens_chirho = matches!(
+                token_chirho.kind_chirho,
+                RawTokenKindChirho::WhereChirho
+                    | RawTokenKindChirho::LetChirho
+                    | RawTokenKindChirho::DoChirho
+                    | RawTokenKindChirho::RecChirho
+                    | RawTokenKindChirho::OfChirho
+                    | RawTokenKindChirho::IfChirho
+            );
+        }
+        token_chirho
+    }
+
+    fn scan_token_chirho(&mut self) -> RawTokenChirho {
         if self.pos_chirho >= self.bytes_chirho.len() {
             return self.make_token_chirho(RawTokenKindChirho::EofChirho, self.pos_chirho);
         }
 
         let start_chirho = self.pos_chirho;
         let byte_chirho = self.bytes_chirho[self.pos_chirho];
+
+        if self.line_rules_chirho
+            && matches!(byte_chirho, b'#' | b' ')
+            && self.at_line_start_chirho(start_chirho)
+            && let Some(token_chirho) = self.lex_line_start_chirho(start_chirho)
+        {
+            return token_chirho;
+        }
 
         match byte_chirho {
             // Whitespace
@@ -756,6 +840,9 @@ impl<'src> LexerChirho<'src> {
                 b' ' | b'\t' | b'\r' | b'\n'
             )
         {
+            if self.passes_over_line_chirho(self.pos_chirho) {
+                break;
+            }
             self.pos_chirho += 1;
         }
         self.make_token_chirho(RawTokenKindChirho::WhitespaceChirho, start_chirho)
@@ -801,6 +888,29 @@ impl<'src> LexerChirho<'src> {
             && (self.bytes_chirho[self.pos_chirho + 2] == b'|'
                 || self.bytes_chirho[self.pos_chirho + 2] == b'^');
 
+        if is_pragma_chirho && let Some(token_chirho) = self.lex_line_pragma_chirho(start_chirho) {
+            return token_chirho;
+        }
+        if let Err(reason_chirho) = self.scan_block_chirho(is_pragma_chirho) {
+            self.unread_chirho.push((start_chirho, reason_chirho));
+            return self.make_token_chirho(RawTokenKindChirho::ErrorChirho, start_chirho);
+        }
+
+        let kind_chirho = if is_pragma_chirho {
+            RawTokenKindChirho::PragmaChirho
+        } else if is_doc_chirho {
+            RawTokenKindChirho::DocCommentChirho
+        } else {
+            RawTokenKindChirho::BlockCommentChirho
+        };
+        self.make_token_chirho(kind_chirho, start_chirho)
+    }
+
+    /// From the `{-` of a block comment or pragma to the byte behind its close, or to the
+    /// end of the text. An error names text inside it that GHC's lexer reads and this one
+    /// does not yet; the block is passed over all the same.
+    fn scan_block_chirho(&mut self, is_pragma_chirho: bool) -> Result<(), &'static str> {
+        let mut unread_chirho = Ok(());
         self.pos_chirho += 2; // skip {-
         if is_pragma_chirho {
             self.pos_chirho += 1; // skip #
@@ -808,6 +918,17 @@ impl<'src> LexerChirho<'src> {
         let mut depth_chirho: u32 = 1;
 
         while self.pos_chirho < self.bytes_chirho.len() && depth_chirho > 0 {
+            if self.line_rules_chirho
+                && self.bytes_chirho[self.pos_chirho] == b'\n'
+                && self.peek_at_chirho(1) == Some(b'#')
+            {
+                // GHC reads a line marker here as it does between tokens.
+                match self.marker_in_block_chirho() {
+                    Ok(true) => continue,
+                    Ok(false) => {}
+                    Err(reason_chirho) => unread_chirho = Err(reason_chirho),
+                }
+            }
             if is_pragma_chirho
                 && self.bytes_chirho[self.pos_chirho] == b'#'
                 && self.peek_at_chirho(1) == Some(b'-')
@@ -830,18 +951,15 @@ impl<'src> LexerChirho<'src> {
                 self.pos_chirho += 1;
             }
         }
-
-        let kind_chirho = if is_pragma_chirho {
-            RawTokenKindChirho::PragmaChirho
-        } else if is_doc_chirho {
-            RawTokenKindChirho::DocCommentChirho
-        } else {
-            RawTokenKindChirho::BlockCommentChirho
-        };
-        self.make_token_chirho(kind_chirho, start_chirho)
+        unread_chirho
     }
 
+    // GHC's `\" @stringchar* \"`: the characters of a string are graphic ones, spaces,
+    // escapes and gaps. A line end or any other control character ends the reading.
+    // workflow: next-pipeline-chirho/sources-chirho/line-markers-chirho (literals)
     fn lex_string_chirho(&mut self, start_chirho: usize) -> RawTokenChirho {
+        // Three quotes in a row open a multiline string under MultilineStrings.
+        let behind_empty_chirho = self.after_empty_string_chirho;
         self.pos_chirho += 1; // skip opening "
 
         while self.pos_chirho < self.bytes_chirho.len() {
@@ -855,23 +973,30 @@ impl<'src> LexerChirho<'src> {
                 }
                 b'\\' => {
                     self.pos_chirho += 1;
-                    if self.pos_chirho < self.bytes_chirho.len() {
-                        if self.bytes_chirho[self.pos_chirho].is_ascii_whitespace() {
-                            // String gap: skip whitespace until next backslash
-                            while self.pos_chirho < self.bytes_chirho.len()
-                                && self.bytes_chirho[self.pos_chirho].is_ascii_whitespace()
+                    match self.bytes_chirho.get(self.pos_chirho) {
+                        // A gap: blanks and line ends between two backslashes.
+                        Some(&byte_chirho) if is_gap_blank_chirho(byte_chirho) => {
+                            while self
+                                .bytes_chirho
+                                .get(self.pos_chirho)
+                                .is_some_and(|byte_chirho| is_gap_blank_chirho(*byte_chirho))
                             {
                                 self.pos_chirho += 1;
                             }
-                            if self.pos_chirho < self.bytes_chirho.len()
-                                && self.bytes_chirho[self.pos_chirho] == b'\\'
-                            {
-                                self.pos_chirho += 1; // skip closing backslash
+                            if self.bytes_chirho.get(self.pos_chirho) != Some(&b'\\') {
+                                return self.broken_literal_chirho(start_chirho, false);
                             }
-                        } else {
-                            self.consume_escape_sequence_chirho();
+                            self.pos_chirho += 1; // skip closing backslash
                         }
+                        Some(_) => self.consume_escape_sequence_chirho(),
+                        None => {}
                     }
+                }
+                byte_chirho if byte_chirho.is_ascii_control() => {
+                    return self.broken_literal_chirho(
+                        start_chirho,
+                        behind_empty_chirho && matches!(byte_chirho, b'\n' | b'\r'),
+                    );
                 }
                 _ => {
                     self.pos_chirho += 1;
@@ -881,6 +1006,35 @@ impl<'src> LexerChirho<'src> {
 
         // Unterminated string
         self.make_token_chirho(RawTokenKindChirho::ErrorChirho, start_chirho)
+    }
+
+    /// The error token of a string or character literal that cannot be read to its end:
+    /// from where it opens to the end of that line, so the lines behind it are still
+    /// looked at as lines. `multiline_chirho`: the text opens a multiline string where
+    /// MultilineStrings is on, which GHC reads and this lexer does not yet.
+    fn broken_literal_chirho(
+        &mut self,
+        start_chirho: usize,
+        multiline_chirho: bool,
+    ) -> RawTokenChirho {
+        self.pos_chirho = self.source_chirho[start_chirho..]
+            .find(['\n', '\r'])
+            .map_or(self.bytes_chirho.len(), |length_chirho| {
+                start_chirho + length_chirho
+            });
+        if multiline_chirho {
+            self.unread_chirho
+                .push((start_chirho, MULTILINE_STRING_UNREAD_CHIRHO));
+        }
+        self.make_token_chirho(RawTokenKindChirho::ErrorChirho, start_chirho)
+    }
+
+    /// Moves over one character of the text, whatever its width in bytes.
+    fn skip_character_chirho(&mut self) {
+        self.pos_chirho += self.source_chirho[self.pos_chirho..]
+            .chars()
+            .next()
+            .map_or(0, char::len_utf8);
     }
 
     fn consume_escape_sequence_chirho(&mut self) {
@@ -907,9 +1061,7 @@ impl<'src> LexerChirho<'src> {
             }
             b'^' => {
                 self.pos_chirho += 1;
-                if self.pos_chirho < self.bytes_chirho.len() {
-                    self.pos_chirho += 1;
-                }
+                self.skip_character_chirho();
             }
             b'0'..=b'9' => {
                 while self.pos_chirho < self.bytes_chirho.len()
@@ -926,9 +1078,7 @@ impl<'src> LexerChirho<'src> {
                     self.pos_chirho += 1;
                 }
             }
-            _ => {
-                self.pos_chirho += 1;
-            }
+            _ => self.skip_character_chirho(),
         }
     }
 
@@ -997,8 +1147,11 @@ impl<'src> LexerChirho<'src> {
         if self.bytes_chirho[self.pos_chirho] == b'\\' {
             self.pos_chirho += 1; // skip backslash
             self.consume_escape_sequence_chirho();
+        } else if self.bytes_chirho[self.pos_chirho].is_ascii_control() {
+            // GHC reads a quote only before a graphic character or a space.
+            return self.make_token_chirho(RawTokenKindChirho::ErrorChirho, start_chirho);
         } else {
-            self.pos_chirho += 1; // skip the character
+            self.skip_character_chirho();
         }
 
         if self.pos_chirho < self.bytes_chirho.len() && self.bytes_chirho[self.pos_chirho] == b'\''
@@ -1351,709 +1504,5 @@ fn keyword_kind_chirho(text_chirho: &str) -> Option<RawTokenKindChirho> {
         "where" => Some(RawTokenKindChirho::WhereChirho),
         "forall" => Some(RawTokenKindChirho::ForallChirho),
         _ => None,
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-#[cfg(test)]
-mod tests_chirho {
-    use super::*;
-
-    fn lex_chirho(source_chirho: &str) -> Vec<RawTokenChirho> {
-        let mut lexer_chirho =
-            LexerChirho::new_chirho(source_chirho, FileIdChirho::SYNTHETIC_CHIRHO);
-        lexer_chirho.lex_all_chirho()
-    }
-
-    fn non_trivia_kinds_chirho(source_chirho: &str) -> Vec<RawTokenKindChirho> {
-        lex_chirho(source_chirho)
-            .into_iter()
-            .filter(|t_chirho| !t_chirho.kind_chirho.is_trivia_chirho())
-            .map(|t_chirho| t_chirho.kind_chirho)
-            .collect()
-    }
-
-    #[test]
-    fn lex_module_header_chirho() {
-        let kinds_chirho = non_trivia_kinds_chirho("module Main where");
-        assert_eq!(
-            kinds_chirho,
-            vec![
-                RawTokenKindChirho::ModuleChirho,
-                RawTokenKindChirho::ConIdChirho,
-                RawTokenKindChirho::WhereChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-    }
-
-    #[test]
-    fn lex_tilde_and_at_prefixed_symbolic_operators_chirho() {
-        let kinds_chirho = non_trivia_kinds_chirho("(~:) (@?)");
-        assert_eq!(
-            kinds_chirho,
-            vec![
-                RawTokenKindChirho::LeftParenChirho,
-                RawTokenKindChirho::VarSymChirho,
-                RawTokenKindChirho::RightParenChirho,
-                RawTokenKindChirho::LeftParenChirho,
-                RawTokenKindChirho::VarSymChirho,
-                RawTokenKindChirho::RightParenChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-    }
-
-    #[test]
-    fn lex_integer_literals_chirho() {
-        let kinds_chirho = non_trivia_kinds_chirho("42 0xFF 0o77 0b1010");
-        assert_eq!(
-            kinds_chirho,
-            vec![
-                RawTokenKindChirho::IntLitChirho,
-                RawTokenKindChirho::IntLitChirho,
-                RawTokenKindChirho::IntLitChirho,
-                RawTokenKindChirho::IntLitChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-    }
-
-    #[test]
-    fn lex_float_literals_chirho() {
-        let kinds_chirho = non_trivia_kinds_chirho("3.14 1.0e10 2.5E-3");
-        assert_eq!(
-            kinds_chirho,
-            vec![
-                RawTokenKindChirho::FloatLitChirho,
-                RawTokenKindChirho::FloatLitChirho,
-                RawTokenKindChirho::FloatLitChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-    }
-
-    #[test]
-    fn lex_numeric_underscores_chirho() {
-        // NumericUnderscores: underscores in decimal, hex, octal, binary, float
-        let kinds_chirho = non_trivia_kinds_chirho("1_000_000 0xFF_FF 0o7_7 0b10_10 3.14_15");
-        assert_eq!(
-            kinds_chirho,
-            vec![
-                RawTokenKindChirho::IntLitChirho,
-                RawTokenKindChirho::IntLitChirho,
-                RawTokenKindChirho::IntLitChirho,
-                RawTokenKindChirho::IntLitChirho,
-                RawTokenKindChirho::FloatLitChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-    }
-
-    #[test]
-    fn lex_string_with_gap_chirho() {
-        let tokens_chirho = lex_chirho("\"hello \\    \\world\"");
-        let string_tokens_chirho: Vec<_> = tokens_chirho
-            .iter()
-            .filter(|t_chirho| t_chirho.kind_chirho == RawTokenKindChirho::StringLitChirho)
-            .collect();
-        assert_eq!(string_tokens_chirho.len(), 1);
-
-        let text_chirho = &"\"hello \\    \\world\""[string_tokens_chirho[0]
-            .span_chirho
-            .start_chirho()
-            .as_usize_chirho()
-            ..string_tokens_chirho[0]
-                .span_chirho
-                .end_chirho()
-                .as_usize_chirho()];
-        assert_eq!(text_chirho, "\"hello \\    \\world\"");
-    }
-
-    #[test]
-    fn lex_nested_block_comment_chirho() {
-        let kinds_chirho = non_trivia_kinds_chirho("{- outer {- inner -} still outer -} x");
-        assert_eq!(
-            kinds_chirho,
-            vec![
-                RawTokenKindChirho::VarIdChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-    }
-
-    #[test]
-    fn lex_operators_and_special_chirho() {
-        let kinds_chirho = non_trivia_kinds_chirho(":: -> <- => .. = | \\ @ ~");
-        assert_eq!(
-            kinds_chirho,
-            vec![
-                RawTokenKindChirho::ColonColonChirho,
-                RawTokenKindChirho::RightArrowChirho,
-                RawTokenKindChirho::LeftArrowChirho,
-                RawTokenKindChirho::FatArrowChirho,
-                RawTokenKindChirho::DotDotChirho,
-                RawTokenKindChirho::EqualsChirho,
-                RawTokenKindChirho::PipeChirho,
-                RawTokenKindChirho::BackslashChirho,
-                RawTokenKindChirho::AtChirho,
-                RawTokenKindChirho::TildeChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-    }
-
-    #[test]
-    fn lex_double_backslash_operator_chirho() {
-        let source_chirho = "xs \\\\ ys";
-        let tokens_chirho = lex_chirho(source_chirho);
-        let op_token_chirho = tokens_chirho
-            .iter()
-            .find(|token_chirho| token_chirho.kind_chirho == RawTokenKindChirho::VarSymChirho)
-            .expect("expected double backslash operator token");
-        let text_chirho =
-            &source_chirho[op_token_chirho.span_chirho.start_chirho().as_usize_chirho()
-                ..op_token_chirho.span_chirho.end_chirho().as_usize_chirho()];
-        assert_eq!(text_chirho, "\\\\");
-
-        let kinds_chirho = non_trivia_kinds_chirho(source_chirho);
-        assert_eq!(
-            kinds_chirho,
-            vec![
-                RawTokenKindChirho::VarIdChirho,
-                RawTokenKindChirho::VarSymChirho,
-                RawTokenKindChirho::VarIdChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-    }
-
-    #[test]
-    fn lex_lambda_backslash_still_lambda_chirho() {
-        let kinds_chirho = non_trivia_kinds_chirho("\\x -> x");
-        assert_eq!(
-            kinds_chirho,
-            vec![
-                RawTokenKindChirho::BackslashChirho,
-                RawTokenKindChirho::VarIdChirho,
-                RawTokenKindChirho::RightArrowChirho,
-                RawTokenKindChirho::VarIdChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-    }
-
-    #[test]
-    fn lex_keywords_chirho() {
-        let kinds_chirho = non_trivia_kinds_chirho("if then else case of let in do where");
-        assert_eq!(
-            kinds_chirho,
-            vec![
-                RawTokenKindChirho::IfChirho,
-                RawTokenKindChirho::ThenChirho,
-                RawTokenKindChirho::ElseChirho,
-                RawTokenKindChirho::CaseChirho,
-                RawTokenKindChirho::OfChirho,
-                RawTokenKindChirho::LetChirho,
-                RawTokenKindChirho::InChirho,
-                RawTokenKindChirho::DoChirho,
-                RawTokenKindChirho::WhereChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-    }
-
-    #[test]
-    fn lex_recursive_do_words_as_plain_identifiers_chirho() {
-        assert_eq!(
-            non_trivia_kinds_chirho("mdo rec"),
-            vec![
-                RawTokenKindChirho::VarIdChirho,
-                RawTokenKindChirho::VarIdChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-    }
-
-    #[test]
-    fn lex_char_literals_chirho() {
-        let kinds_chirho = non_trivia_kinds_chirho("'a' '\\n' '\\\\' '0'");
-        assert_eq!(
-            kinds_chirho,
-            vec![
-                RawTokenKindChirho::CharLitChirho,
-                RawTokenKindChirho::CharLitChirho,
-                RawTokenKindChirho::CharLitChirho,
-                RawTokenKindChirho::CharLitChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-    }
-
-    #[test]
-    fn lex_punctuation_char_literals_chirho() {
-        let kinds_chirho = non_trivia_kinds_chirho("'(' '[' ',' ')'");
-        assert_eq!(
-            kinds_chirho,
-            vec![
-                RawTokenKindChirho::CharLitChirho,
-                RawTokenKindChirho::CharLitChirho,
-                RawTokenKindChirho::CharLitChirho,
-                RawTokenKindChirho::CharLitChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-    }
-
-    #[test]
-    fn lex_extended_char_escape_literals_chirho() {
-        let tokens_chirho = lex_chirho("'\\026' '\\BS' '\\DEL' '\\x41' '\\o101'");
-        let char_tokens_chirho: Vec<_> = tokens_chirho
-            .iter()
-            .filter(|token_chirho| token_chirho.kind_chirho == RawTokenKindChirho::CharLitChirho)
-            .collect();
-        assert_eq!(char_tokens_chirho.len(), 5);
-
-        let source_chirho = "'\\026' '\\BS' '\\DEL' '\\x41' '\\o101'";
-        let texts_chirho: Vec<&str> = char_tokens_chirho
-            .iter()
-            .map(|token_chirho| {
-                &source_chirho[token_chirho.span_chirho.start_chirho().as_usize_chirho()
-                    ..token_chirho.span_chirho.end_chirho().as_usize_chirho()]
-            })
-            .collect();
-        assert_eq!(
-            texts_chirho,
-            vec!["'\\026'", "'\\BS'", "'\\DEL'", "'\\x41'", "'\\o101'"]
-        );
-    }
-
-    #[test]
-    fn lex_constructor_operator_chirho() {
-        let kinds_chirho = non_trivia_kinds_chirho(":+: :*:");
-        assert_eq!(
-            kinds_chirho,
-            vec![
-                RawTokenKindChirho::ConSymChirho,
-                RawTokenKindChirho::ConSymChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-    }
-
-    #[test]
-    fn lex_punctuation_chirho() {
-        let kinds_chirho = non_trivia_kinds_chirho("( ) [ ] { } , ;");
-        assert_eq!(
-            kinds_chirho,
-            vec![
-                RawTokenKindChirho::LeftParenChirho,
-                RawTokenKindChirho::RightParenChirho,
-                RawTokenKindChirho::LeftBracketChirho,
-                RawTokenKindChirho::RightBracketChirho,
-                RawTokenKindChirho::LeftBraceChirho,
-                RawTokenKindChirho::RightBraceChirho,
-                RawTokenKindChirho::CommaChirho,
-                RawTokenKindChirho::SemicolonChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-    }
-
-    #[test]
-    fn lex_doc_comment_chirho() {
-        let tokens_chirho = lex_chirho("-- | doc comment\n-- regular comment");
-        let doc_count_chirho = tokens_chirho
-            .iter()
-            .filter(|t_chirho| t_chirho.kind_chirho == RawTokenKindChirho::DocCommentChirho)
-            .count();
-        let line_count_chirho = tokens_chirho
-            .iter()
-            .filter(|t_chirho| t_chirho.kind_chirho == RawTokenKindChirho::LineCommentChirho)
-            .count();
-        assert_eq!(doc_count_chirho, 1);
-        assert_eq!(line_count_chirho, 1);
-    }
-
-    #[test]
-    fn lex_hyphen_separator_line_as_comment_chirho() {
-        let tokens_chirho = lex_chirho(
-            "-----------------------------------------------------------------------------\nmodule Demo where\n",
-        );
-        assert_eq!(
-            tokens_chirho[0].kind_chirho,
-            RawTokenKindChirho::LineCommentChirho
-        );
-        assert!(
-            tokens_chirho
-                .iter()
-                .any(|token_chirho| token_chirho.kind_chirho == RawTokenKindChirho::ModuleChirho)
-        );
-    }
-
-    #[test]
-    fn lex_wildcard_chirho() {
-        let kinds_chirho = non_trivia_kinds_chirho("_ _x");
-        assert_eq!(
-            kinds_chirho,
-            vec![
-                RawTokenKindChirho::UnderscoreChirho,
-                RawTokenKindChirho::VarIdChirho, // _x is an identifier, not wildcard
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-    }
-
-    #[test]
-    fn lex_type_signature_chirho() {
-        let kinds_chirho = non_trivia_kinds_chirho("main :: IO ()");
-        assert_eq!(
-            kinds_chirho,
-            vec![
-                RawTokenKindChirho::VarIdChirho,
-                RawTokenKindChirho::ColonColonChirho,
-                RawTokenKindChirho::ConIdChirho,
-                RawTokenKindChirho::LeftParenChirho,
-                RawTokenKindChirho::RightParenChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-    }
-
-    // ── DataKinds lexer tests ──────────────────────────────────────
-    #[test]
-    fn lex_promoted_constructor_chirho() {
-        // 'True should be Tick + ConId, not a char literal
-        let kinds_chirho = non_trivia_kinds_chirho("'True");
-        assert_eq!(
-            kinds_chirho,
-            vec![
-                RawTokenKindChirho::TickChirho,
-                RawTokenKindChirho::ConIdChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-    }
-
-    #[test]
-    fn lex_char_vs_promoted_chirho() {
-        // 'A' is a char literal (uppercase but followed by closing ')
-        let kinds_chirho = non_trivia_kinds_chirho("'A'");
-        assert_eq!(
-            kinds_chirho,
-            vec![
-                RawTokenKindChirho::CharLitChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-    }
-
-    #[test]
-    fn lex_promoted_list_chirho() {
-        // '[Int, Bool] should start with Tick + [
-        let kinds_chirho = non_trivia_kinds_chirho("'[");
-        assert_eq!(
-            kinds_chirho,
-            vec![
-                RawTokenKindChirho::TickChirho,
-                RawTokenKindChirho::LeftBracketChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-    }
-
-    #[test]
-    fn lex_promoted_cons_symbol_chirho() {
-        let kinds_chirho = non_trivia_kinds_chirho("':");
-        assert_eq!(
-            kinds_chirho,
-            vec![
-                RawTokenKindChirho::TickChirho,
-                RawTokenKindChirho::ConSymChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-
-        let char_kinds_chirho = non_trivia_kinds_chirho("':'");
-        assert_eq!(
-            char_kinds_chirho,
-            vec![
-                RawTokenKindChirho::CharLitChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-    }
-
-    #[test]
-    fn lex_promoted_nothing_chirho() {
-        // 'Nothing is a promoted constructor
-        let kinds_chirho = non_trivia_kinds_chirho("'Nothing");
-        assert_eq!(
-            kinds_chirho,
-            vec![
-                RawTokenKindChirho::TickChirho,
-                RawTokenKindChirho::ConIdChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-    }
-
-    #[test]
-    fn spans_are_correct_chirho() {
-        let source_chirho = "module Main where";
-        let tokens_chirho = lex_chirho(source_chirho);
-        let module_token_chirho = &tokens_chirho[0];
-        assert_eq!(
-            module_token_chirho.kind_chirho,
-            RawTokenKindChirho::ModuleChirho
-        );
-        let text_chirho = module_token_chirho
-            .span_chirho
-            .text_chirho(source_chirho)
-            .unwrap();
-        assert_eq!(text_chirho, "module");
-    }
-
-    #[test]
-    fn lex_th_splice_chirho() {
-        // $foo should be ThSplice + VarId
-        let kinds_chirho = non_trivia_kinds_chirho("$foo");
-        assert_eq!(
-            kinds_chirho,
-            vec![
-                RawTokenKindChirho::ThSpliceChirho,
-                RawTokenKindChirho::VarIdChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-    }
-
-    #[test]
-    fn lex_th_splice_parens_chirho() {
-        // $(expr) should be ThSplice + ( ...
-        let kinds_chirho = non_trivia_kinds_chirho("$(foo)");
-        assert_eq!(
-            kinds_chirho,
-            vec![
-                RawTokenKindChirho::ThSpliceChirho,
-                RawTokenKindChirho::LeftParenChirho,
-                RawTokenKindChirho::VarIdChirho,
-                RawTokenKindChirho::RightParenChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-    }
-
-    #[test]
-    fn lex_dollar_operator_chirho() {
-        // f $ x — dollar is an operator, not a splice
-        let kinds_chirho = non_trivia_kinds_chirho("f $ x");
-        assert_eq!(
-            kinds_chirho,
-            vec![
-                RawTokenKindChirho::VarIdChirho,
-                RawTokenKindChirho::VarSymChirho,
-                RawTokenKindChirho::VarIdChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-    }
-
-    #[test]
-    fn lex_th_typed_splice_chirho() {
-        // $$foo should be ThTypedSplice + VarId
-        let kinds_chirho = non_trivia_kinds_chirho("$$foo");
-        assert_eq!(
-            kinds_chirho,
-            vec![
-                RawTokenKindChirho::ThTypedSpliceChirho,
-                RawTokenKindChirho::VarIdChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-    }
-
-    #[test]
-    fn lex_th_expression_quote_chirho() {
-        // [| expr |] should produce open/close quote tokens
-        let kinds_chirho = non_trivia_kinds_chirho("[| foo |]");
-        assert_eq!(
-            kinds_chirho,
-            vec![
-                RawTokenKindChirho::ThOpenExpQuoteChirho,
-                RawTokenKindChirho::VarIdChirho,
-                RawTokenKindChirho::ThCloseQuoteChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-    }
-
-    #[test]
-    fn lex_th_dec_quote_chirho() {
-        // [d| ... |]
-        let kinds_chirho = non_trivia_kinds_chirho("[d| x = 1 |]");
-        assert_eq!(kinds_chirho[0], RawTokenKindChirho::ThOpenDecQuoteChirho);
-        assert_eq!(
-            kinds_chirho[kinds_chirho.len() - 2],
-            RawTokenKindChirho::ThCloseQuoteChirho
-        );
-    }
-
-    #[test]
-    fn lex_th_type_quote_chirho() {
-        let kinds_chirho = non_trivia_kinds_chirho("[t| Int -> Bool |]");
-        assert_eq!(kinds_chirho[0], RawTokenKindChirho::ThOpenTypeQuoteChirho);
-    }
-
-    #[test]
-    fn lex_th_pat_quote_chirho() {
-        let kinds_chirho = non_trivia_kinds_chirho("[p| (x, y) |]");
-        assert_eq!(kinds_chirho[0], RawTokenKindChirho::ThOpenPatQuoteChirho);
-    }
-
-    #[test]
-    fn lex_normal_list_unaffected_chirho() {
-        // [1, 2, 3] should not be affected by TH quote lexing
-        let kinds_chirho = non_trivia_kinds_chirho("[1, 2, 3]");
-        assert_eq!(kinds_chirho[0], RawTokenKindChirho::LeftBracketChirho);
-    }
-
-    #[test]
-    fn lex_magic_hash_identifiers_stay_single_tokens_chirho() {
-        let source_chirho = "module T where\nfooChirho :: Int# -> Int#\nfooChirho xChirho = newPinnedByteArray# xChirho\n";
-        let kinds_chirho = non_trivia_kinds_chirho(source_chirho);
-        assert!(kinds_chirho.contains(&RawTokenKindChirho::ConIdChirho));
-        assert!(kinds_chirho.contains(&RawTokenKindChirho::VarIdChirho));
-
-        let tokens_chirho = lex_chirho(source_chirho);
-        let texts_chirho: Vec<_> = tokens_chirho
-            .iter()
-            .filter(|token_chirho| !token_chirho.kind_chirho.is_trivia_chirho())
-            .map(|token_chirho| {
-                &source_chirho[token_chirho.span_chirho.start_chirho().as_usize_chirho()
-                    ..token_chirho.span_chirho.end_chirho().as_usize_chirho()]
-            })
-            .collect();
-        assert!(texts_chirho.contains(&"Int#"));
-        assert!(texts_chirho.contains(&"newPinnedByteArray#"));
-        assert!(!texts_chirho.contains(&"#"));
-    }
-
-    #[test]
-    fn lex_magic_hash_identifier_before_plain_rparen_inside_unboxed_tuple_stays_single_token_chirho()
-     {
-        let source_chirho =
-            "module T where\nfChirho = (# MutableByteArray (unsafeCoerce# arr#) #)\n";
-        let tokens_chirho = lex_chirho(source_chirho);
-        let texts_chirho: Vec<_> = tokens_chirho
-            .iter()
-            .filter(|token_chirho| !token_chirho.kind_chirho.is_trivia_chirho())
-            .map(|token_chirho| {
-                &source_chirho[token_chirho.span_chirho.start_chirho().as_usize_chirho()
-                    ..token_chirho.span_chirho.end_chirho().as_usize_chirho()]
-            })
-            .collect();
-        assert!(
-            texts_chirho.contains(&"unsafeCoerce#"),
-            "expected unsafeCoerce# to stay intact, got {:?}",
-            texts_chirho
-        );
-        assert!(
-            texts_chirho.contains(&"arr#"),
-            "expected arr# to stay intact before the inner ), got {:?}",
-            texts_chirho
-        );
-        assert!(
-            texts_chirho.contains(&")"),
-            "expected a plain ) token for the inner parenthesized application, got {:?}",
-            texts_chirho
-        );
-        assert!(
-            texts_chirho.contains(&"#)"),
-            "expected the outer unboxed tuple to still close with #), got {:?}",
-            texts_chirho
-        );
-        assert!(
-            !texts_chirho.contains(&"arr"),
-            "arr# should not be split into arr plus #), got {:?}",
-            texts_chirho
-        );
-    }
-
-    #[test]
-    fn lex_preprocessed_primitive_bytearray_unsafe_thaw_arr_hash_stays_single_token_chirho() {
-        let source_chirho = crate::test_fixtures_chirho::BYTEARRAY_PREPROCESSED_SOURCE_CHIRHO;
-        let declaration_offset_chirho = source_chirho
-            .find("unsafeThawByteArray (ByteArray arr#)")
-            .expect("expected unsafeThawByteArray declaration");
-        let argument_offset_chirho = declaration_offset_chirho
-            + source_chirho[declaration_offset_chirho..]
-                .find("unsafeCoerce# arr#")
-                .expect("expected unsafeCoerce# argument in unsafeThawByteArray")
-            + "unsafeCoerce# ".len();
-        let file_id_chirho = FileIdChirho::SYNTHETIC_CHIRHO;
-        let mut lexer_chirho = LexerChirho::new_chirho(&source_chirho, file_id_chirho);
-        let tokens_chirho = lexer_chirho.lex_all_chirho();
-        let token_chirho = tokens_chirho
-            .iter()
-            .find(|token_chirho| {
-                let start_chirho = token_chirho.span_chirho.start_chirho().as_usize_chirho();
-                let end_chirho = token_chirho.span_chirho.end_chirho().as_usize_chirho();
-                start_chirho <= argument_offset_chirho && argument_offset_chirho < end_chirho
-            })
-            .expect("expected token covering primitive arr# offset");
-        let text_chirho = &source_chirho[token_chirho.span_chirho.start_chirho().as_usize_chirho()
-            ..token_chirho.span_chirho.end_chirho().as_usize_chirho()];
-        assert_eq!(
-            text_chirho, "arr#",
-            "expected the primitive unsafeThawByteArray occurrence to stay `arr#`, got `{}` with kind {:?}",
-            text_chirho, token_chirho.kind_chirho
-        );
-    }
-
-    #[test]
-    fn lex_th_name_quote_value_chirho() {
-        let kinds_chirho = non_trivia_kinds_chirho("'bimapConst");
-        assert_eq!(
-            kinds_chirho,
-            vec![
-                RawTokenKindChirho::TickChirho,
-                RawTokenKindChirho::VarIdChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-    }
-
-    #[test]
-    fn lex_th_name_quote_type_chirho() {
-        let kinds_chirho = non_trivia_kinds_chirho("''Functor");
-        assert_eq!(
-            kinds_chirho,
-            vec![
-                RawTokenKindChirho::TickChirho,
-                RawTokenKindChirho::TickChirho,
-                RawTokenKindChirho::ConIdChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
-    }
-
-    #[test]
-    fn lex_th_name_quote_tilde_operator_chirho() {
-        let kinds_chirho = non_trivia_kinds_chirho("''(~)");
-        assert_eq!(
-            kinds_chirho,
-            vec![
-                RawTokenKindChirho::TickChirho,
-                RawTokenKindChirho::TickChirho,
-                RawTokenKindChirho::LeftParenChirho,
-                RawTokenKindChirho::TildeChirho,
-                RawTokenKindChirho::RightParenChirho,
-                RawTokenKindChirho::EofChirho,
-            ]
-        );
     }
 }

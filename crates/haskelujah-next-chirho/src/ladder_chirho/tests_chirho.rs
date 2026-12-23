@@ -34,7 +34,7 @@ fn report_chirho(text_chirho: &str) -> crate::next_chirho::parse_chirho::ParseRe
         ReadOptionsChirho {
             permitted_pragmas_chirho: &BTreeSet::new(),
             compiler_source_chirho: true,
-            header_read_chirho: true,
+            header_language_chirho: Some(&[]),
             tolerant_chirho: true,
         },
     )
@@ -50,10 +50,13 @@ fn sample_chirho<'a>(package_chirho: &'static str, text_chirho: &'a str) -> Sour
 }
 
 fn rows_chirho(text_chirho: &str) -> Vec<RowChirho> {
-    syntax_chirho::rows_chirho(sample_chirho("sample", text_chirho), &report_chirho(text_chirho))
-        .into_iter()
-        .map(|placed_chirho| placed_chirho.row_chirho)
-        .collect()
+    syntax_chirho::rows_chirho(
+        sample_chirho("sample", text_chirho),
+        &report_chirho(text_chirho),
+    )
+    .into_iter()
+    .map(|placed_chirho| placed_chirho.row_chirho)
+    .collect()
 }
 
 /// Two declarations, each `name = name`, as a tree made by hand: which tokens stand in
@@ -119,14 +122,18 @@ const SECOND_START_CHIRHO: usize = 18;
 /// that without a recovery each leave the declaration unread, with the reason.
 #[test]
 fn a_declaration_the_parser_or_the_tree_shortchanged_is_unread_chirho() {
-    let parsed_chirho = |rows_chirho: &[(String, LevelChirho, Vec<String>)]| -> Vec<(String, bool)> {
-        rows_chirho
-            .iter()
-            .map(|(name_chirho, level_chirho, _)| {
-                (name_chirho.clone(), *level_chirho == LevelChirho::ParsedChirho)
-            })
-            .collect()
-    };
+    let parsed_chirho =
+        |rows_chirho: &[(String, LevelChirho, Vec<String>)]| -> Vec<(String, bool)> {
+            rows_chirho
+                .iter()
+                .map(|(name_chirho, level_chirho, _)| {
+                    (
+                        name_chirho.clone(),
+                        *level_chirho == LevelChirho::ParsedChirho,
+                    )
+                })
+                .collect()
+        };
     let both_chirho = [("aChirho".to_owned(), true), ("cChirho".to_owned(), true)];
 
     // The control: a node for each, and the tree keeps each.
@@ -145,11 +152,19 @@ fn a_declaration_the_parser_or_the_tree_shortchanged_is_unread_chirho() {
         parsed_chirho(&rows_chirho),
         [("aChirho".to_owned(), false), ("cChirho".to_owned(), false)]
     );
-    assert!(rows_chirho.iter().all(|row_chirho| row_chirho.2.len() == 1 && row_chirho.2[0].contains("as one")));
+    assert!(
+        rows_chirho
+            .iter()
+            .all(|row_chirho| row_chirho.2.len() == 1 && row_chirho.2[0].contains("as one"))
+    );
 
     // A token of the second stands in no node.
     let rows_chirho = rows_of_tree_chirho(
-        &[(true, FIRST_CHIRHO), (false, &SECOND_CHIRHO[..1]), (true, &SECOND_CHIRHO[1..])],
+        &[
+            (true, FIRST_CHIRHO),
+            (false, &SECOND_CHIRHO[..1]),
+            (true, &SECOND_CHIRHO[1..]),
+        ],
         &[0, SECOND_START_CHIRHO],
         &[],
     );
@@ -166,7 +181,10 @@ fn a_declaration_the_parser_or_the_tree_shortchanged_is_unread_chirho() {
         parsed_chirho(&rows_chirho),
         [("aChirho".to_owned(), true), ("cChirho".to_owned(), false)]
     );
-    assert!(rows_chirho[1].2[0].contains("keeps nothing"), "{rows_chirho:?}");
+    assert!(
+        rows_chirho[1].2[0].contains("keeps nothing"),
+        "{rows_chirho:?}"
+    );
 
     // A refusal with no place in the text is every declaration's.
     let rows_chirho = rows_of_tree_chirho(
@@ -190,7 +208,11 @@ fn named_chirho<'a>(rows_chirho: &'a [RowChirho], declaration_chirho: &str) -> &
         .iter()
         .filter(|row_chirho| row_chirho.declaration_chirho == declaration_chirho)
         .collect();
-    assert_eq!(found_chirho.len(), 1, "{declaration_chirho} in {rows_chirho:#?}");
+    assert_eq!(
+        found_chirho.len(),
+        1,
+        "{declaration_chirho} in {rows_chirho:#?}"
+    );
     found_chirho[0]
 }
 
@@ -211,7 +233,12 @@ fn a_signature_and_its_clauses_are_one_row_chirho() {
     );
     let kinds_chirho: Vec<(RowKindChirho, &str)> = rows_chirho
         .iter()
-        .map(|row_chirho| (row_chirho.kind_chirho, row_chirho.declaration_chirho.as_str()))
+        .map(|row_chirho| {
+            (
+                row_chirho.kind_chirho,
+                row_chirho.declaration_chirho.as_str(),
+            )
+        })
         .collect();
     assert_eq!(
         kinds_chirho,
@@ -227,11 +254,96 @@ fn a_signature_and_its_clauses_are_one_row_chirho() {
         ]
     );
     for row_chirho in &rows_chirho {
-        assert_eq!(row_chirho.level_chirho, LevelChirho::ParsedChirho, "{row_chirho:?}");
+        assert_eq!(
+            row_chirho.level_chirho,
+            LevelChirho::ParsedChirho,
+            "{row_chirho:?}"
+        );
         assert!(row_chirho.refusals_chirho.is_empty(), "{row_chirho:?}");
     }
     assert_eq!(named_chirho(&rows_chirho, "firstChirho").line_chirho, 3);
     assert_eq!(named_chirho(&rows_chirho, "lastChirho").line_chirho, 12);
+}
+
+/// A row is placed where the line markers before it say its text came from: the file and
+/// line a person would open. A marker is no part of any declaration, also where it stands
+/// in the middle of one.
+// workflow: next-pipeline-chirho/sources-chirho/line-markers-chirho
+#[test]
+fn a_row_is_placed_by_the_line_markers_before_it_chirho() {
+    let text_chirho = [
+        "# 1 \"lib/SampleChirho.hs\"",
+        "module SampleChirho where",
+        "# 40 \"lib/SampleChirho.hs\"",
+        "firstChirho :: Bool",
+        "firstChirho = True &&",
+        "# 7 \"include/thing.h\"",
+        "  False",
+        "otherChirho = False",
+        "",
+    ]
+    .join("\n");
+    let rows_chirho = rows_chirho(&text_chirho);
+    let placed_chirho: Vec<(&str, Option<&str>, u64)> = rows_chirho
+        .iter()
+        .map(|row_chirho| {
+            (
+                row_chirho.declaration_chirho.as_str(),
+                row_chirho.file_chirho.as_deref(),
+                row_chirho.line_chirho,
+            )
+        })
+        .collect();
+    assert_eq!(
+        placed_chirho,
+        [
+            ("module SampleChirho", Some("lib/SampleChirho.hs"), 1),
+            ("firstChirho", Some("lib/SampleChirho.hs"), 40),
+            ("otherChirho", Some("include/thing.h"), 8),
+        ]
+    );
+    for row_chirho in &rows_chirho {
+        assert_eq!(
+            row_chirho.level_chirho,
+            LevelChirho::ParsedChirho,
+            "{row_chirho:?}"
+        );
+        assert!(row_chirho.refusals_chirho.is_empty(), "{row_chirho:?}");
+    }
+    // With no marker a row has the line of the text itself and names no file.
+    let plain_chirho = self::rows_chirho("module SampleChirho where\n\nfirstChirho = True\n");
+    let first_chirho = named_chirho(&plain_chirho, "firstChirho");
+    assert_eq!(
+        (
+            first_chirho.file_chirho.as_deref(),
+            first_chirho.line_chirho
+        ),
+        (None, 3)
+    );
+}
+
+/// What the parser gives up on costs the declarations behind it nothing: they are rows of
+/// their own, read as they stand. Eight sources of GHC's libraries were one unread row
+/// each while a closing brace inside such a declaration ended the module for the parser.
+#[test]
+fn rows_are_read_behind_what_the_parser_gives_up_on_chirho() {
+    let rows_chirho = rows_chirho(
+        "module SampleChirho where\n\
+         firstChirho :: forall {k} (a :: k). Proxy a\n\
+         firstChirho = Proxy\n\
+         lastChirho = True\n",
+    );
+    assert_eq!(
+        named_chirho(&rows_chirho, "firstChirho").level_chirho,
+        LevelChirho::UnreadChirho
+    );
+    let last_chirho = named_chirho(&rows_chirho, "lastChirho");
+    assert_eq!(
+        last_chirho.level_chirho,
+        LevelChirho::ParsedChirho,
+        "{rows_chirho:#?}"
+    );
+    assert!(last_chirho.refusals_chirho.is_empty(), "{last_chirho:?}");
 }
 
 /// What the reader refuses is the row's it stands in. What it refuses between declarations
@@ -251,7 +363,11 @@ fn a_refusal_is_the_row_it_stands_in_chirho() {
     );
     let unread_chirho = |declaration_chirho: &str, within_chirho: &str| {
         let row_chirho = named_chirho(&rows_chirho, declaration_chirho);
-        assert_eq!(row_chirho.level_chirho, LevelChirho::UnreadChirho, "{row_chirho:?}");
+        assert_eq!(
+            row_chirho.level_chirho,
+            LevelChirho::UnreadChirho,
+            "{row_chirho:?}"
+        );
         assert!(
             row_chirho
                 .refusals_chirho
@@ -261,16 +377,29 @@ fn a_refusal_is_the_row_it_stands_in_chirho() {
         );
         row_chirho.kind_chirho
     };
-    assert_eq!(unread_chirho("import \"base\" Other", "package"), RowKindChirho::ImportChirho);
-    assert_eq!(unread_chirho("data BoxChirho", "UNPACK"), RowKindChirho::TypeChirho);
-    assert_eq!(unread_chirho("brokenChirho", "recovered"), RowKindChirho::ValueChirho);
+    assert_eq!(
+        unread_chirho("import \"base\" Other", "package"),
+        RowKindChirho::ImportChirho
+    );
+    assert_eq!(
+        unread_chirho("data BoxChirho", "UNPACK"),
+        RowKindChirho::TypeChirho
+    );
+    assert_eq!(
+        unread_chirho("brokenChirho", "recovered"),
+        RowKindChirho::ValueChirho
+    );
     assert_eq!(
         unread_chirho("{-# RULES \"sample\" keptChirho = True #-}", "RULES"),
         RowKindChirho::PragmaChirho
     );
     for declaration_chirho in ["module SampleChirho", "keptChirho", "lastChirho"] {
         let row_chirho = named_chirho(&rows_chirho, declaration_chirho);
-        assert_eq!(row_chirho.level_chirho, LevelChirho::ParsedChirho, "{row_chirho:?}");
+        assert_eq!(
+            row_chirho.level_chirho,
+            LevelChirho::ParsedChirho,
+            "{row_chirho:?}"
+        );
         assert!(row_chirho.refusals_chirho.is_empty(), "{row_chirho:?}");
     }
     assert_eq!(rows_chirho.len(), 7, "{rows_chirho:#?}");
@@ -288,7 +417,12 @@ fn the_pieces_of_a_broken_declaration_are_one_unread_row_chirho() {
     );
     let names_chirho: Vec<(&str, LevelChirho)> = rows_chirho
         .iter()
-        .map(|row_chirho| (row_chirho.declaration_chirho.as_str(), row_chirho.level_chirho))
+        .map(|row_chirho| {
+            (
+                row_chirho.declaration_chirho.as_str(),
+                row_chirho.level_chirho,
+            )
+        })
         .collect();
     assert_eq!(
         names_chirho,
@@ -326,13 +460,33 @@ fn declarations_are_told_apart_by_layout_chirho() {
     assert_eq!(
         names_chirho,
         [
-            (RowKindChirho::HeaderChirho, "module SampleChirho", LevelChirho::ParsedChirho),
-            (RowKindChirho::TypeChirho, "data RecordChirho", LevelChirho::ParsedChirho),
-            (RowKindChirho::ValueChirho, "firstChirho", LevelChirho::UnreadChirho),
-            (RowKindChirho::ValueChirho, "lastChirho", LevelChirho::ParsedChirho),
+            (
+                RowKindChirho::HeaderChirho,
+                "module SampleChirho",
+                LevelChirho::ParsedChirho
+            ),
+            (
+                RowKindChirho::TypeChirho,
+                "data RecordChirho",
+                LevelChirho::ParsedChirho
+            ),
+            (
+                RowKindChirho::ValueChirho,
+                "firstChirho",
+                LevelChirho::UnreadChirho
+            ),
+            (
+                RowKindChirho::ValueChirho,
+                "lastChirho",
+                LevelChirho::ParsedChirho
+            ),
         ]
     );
-    assert!(rows_chirho[2].refusals_chirho[0].contains("RULES"), "{:?}", rows_chirho[2]);
+    assert!(
+        rows_chirho[2].refusals_chirho[0].contains("RULES"),
+        "{:?}",
+        rows_chirho[2]
+    );
 
     // A body that does not begin at the first column has its own margin.
     let indented_chirho = self::rows_chirho(
@@ -342,7 +496,10 @@ fn declarations_are_told_apart_by_layout_chirho() {
         .iter()
         .map(|row_chirho| row_chirho.declaration_chirho.as_str())
         .collect();
-    assert_eq!(names_chirho, ["module SampleChirho", "firstChirho", "lastChirho"]);
+    assert_eq!(
+        names_chirho,
+        ["module SampleChirho", "firstChirho", "lastChirho"]
+    );
 
     // A source of comments and nothing else has nothing to refuse.
     let empty_chirho = self::rows_chirho("-- nothing here\n");
@@ -354,7 +511,8 @@ fn declarations_are_told_apart_by_layout_chirho() {
 /// A refusal that ends the reading leaves one row for the source and no row read.
 #[test]
 fn a_reading_that_ends_leaves_one_unread_row_chirho() {
-    let rows_chirho = rows_chirho("module SampleChirho where\nfineChirho = True\nopenChirho = (True\n");
+    let rows_chirho =
+        rows_chirho("module SampleChirho where\nfineChirho = True\nopenChirho = (True\n");
     assert_eq!(rows_chirho.len(), 1, "{rows_chirho:#?}");
     assert_eq!(rows_chirho[0].kind_chirho, RowKindChirho::SourceChirho);
     assert_eq!(rows_chirho[0].level_chirho, LevelChirho::UnreadChirho);
@@ -371,7 +529,11 @@ fn read_rows_wait_for_the_unread_rows_of_their_source_chirho() {
     let report_chirho = report_chirho(text_chirho);
     let mut placed_chirho =
         syntax_chirho::rows_chirho(sample_chirho("ghc-internal", text_chirho), &report_chirho);
-    rename_chirho::rename_chirho("ghc-internal", &[], report_chirho.read_chirho, &mut placed_chirho);
+    rename_chirho::rename_chirho(
+        "ghc-internal",
+        report_chirho.read_chirho,
+        &mut placed_chirho,
+    );
     let rows_chirho: Vec<RowChirho> = placed_chirho
         .into_iter()
         .map(|placed_chirho| placed_chirho.row_chirho)
@@ -403,8 +565,15 @@ fn a_primitive_is_typed_only_by_a_passed_check_chirho() {
     let starved_chirho = primitives_chirho::rows_chirho("ghc-internal", 4);
     assert_eq!(starved_chirho.len(), checked_chirho.len());
     for row_chirho in &starved_chirho {
-        assert_eq!(row_chirho.level_chirho, LevelChirho::RenamedChirho, "{row_chirho:?}");
-        assert!(row_chirho.refusals_chirho[0].contains("not checked"), "{row_chirho:?}");
+        assert_eq!(
+            row_chirho.level_chirho,
+            LevelChirho::RenamedChirho,
+            "{row_chirho:?}"
+        );
+        assert!(
+            row_chirho.refusals_chirho[0].contains("not checked"),
+            "{row_chirho:?}"
+        );
     }
 }
 
@@ -412,8 +581,10 @@ fn a_primitive_is_typed_only_by_a_passed_check_chirho() {
 #[test]
 fn a_typing_mode_source_is_credited_no_further_than_typed_chirho() {
     let text_chirho = "module SampleChirho where\naChirho = True\nbChirho = True\ncChirho = True\n";
-    let mut placed_chirho =
-        syntax_chirho::rows_chirho(sample_chirho("sample", text_chirho), &report_chirho(text_chirho));
+    let mut placed_chirho = syntax_chirho::rows_chirho(
+        sample_chirho("sample", text_chirho),
+        &report_chirho(text_chirho),
+    );
     let reached_chirho = [
         LevelChirho::ParsedChirho,
         LevelChirho::RenamedChirho,
@@ -461,7 +632,7 @@ fn the_strict_reading_stops_at_the_first_refusal_chirho() {
             ReadOptionsChirho {
                 permitted_pragmas_chirho: &BTreeSet::new(),
                 compiler_source_chirho: false,
-                header_read_chirho: false,
+                header_language_chirho: None,
                 tolerant_chirho: true,
             },
         );
@@ -476,7 +647,10 @@ fn the_strict_reading_stops_at_the_first_refusal_chirho() {
         .expect(text_chirho);
         assert_eq!(
             (strict_chirho.kind_chirho, strict_chirho.message_chirho),
-            (first_chirho.kind_chirho, first_chirho.message_chirho.clone()),
+            (
+                first_chirho.kind_chirho,
+                first_chirho.message_chirho.clone()
+            ),
             "{text_chirho}"
         );
     }
@@ -507,9 +681,12 @@ fn the_ladder_accounts_for_every_source_chirho() {
         .collect();
     let mut sources_chirho = 0;
     for package_chirho in BootPackageChirho::ALL_CHIRHO {
-        let library_chirho =
-            BootLibraryChirho::plan_chirho(package_chirho, &TARGET_CHIRHO, TARGET_CHIRHO.platform_chirho)
-                .expect("a plan");
+        let library_chirho = BootLibraryChirho::plan_chirho(
+            package_chirho,
+            &TARGET_CHIRHO,
+            TARGET_CHIRHO.platform_chirho,
+        )
+        .expect("a plan");
         for module_chirho in library_chirho.modules_chirho() {
             sources_chirho += 1;
             assert!(
@@ -525,7 +702,9 @@ fn the_ladder_accounts_for_every_source_chirho() {
                 .collect();
             let hsc_chirho = library_chirho
                 .module_source_chirho(module_chirho)
-                .is_some_and(|source_chirho| source_chirho.kind_chirho == SourceKindChirho::HscChirho);
+                .is_some_and(|source_chirho| {
+                    source_chirho.kind_chirho == SourceKindChirho::HscChirho
+                });
             if hsc_chirho {
                 // What hsc2hs wrote in typing mode has placeholders for its constants.
                 assert!(
@@ -539,7 +718,8 @@ fn the_ladder_accounts_for_every_source_chirho() {
                 sources_chirho += 1;
                 let boot_chirho = format!("{module_chirho}[boot]");
                 assert!(
-                    in_ladder_chirho.contains(&(package_chirho.name_chirho(), boot_chirho.as_str())),
+                    in_ladder_chirho
+                        .contains(&(package_chirho.name_chirho(), boot_chirho.as_str())),
                     "{boot_chirho} has no row"
                 );
             }
@@ -562,12 +742,24 @@ fn the_ladder_accounts_for_every_source_chirho() {
     }));
 
     // The three texts agree with the rows.
-    assert_eq!(ladder_chirho.table_chirho().lines().count(), rows_chirho.len() + 1);
-    assert_eq!(ladder_chirho.modules_chirho().lines().count(), sources_chirho + 1);
+    assert_eq!(
+        ladder_chirho.table_chirho().lines().count(),
+        rows_chirho.len() + 1
+    );
+    assert_eq!(
+        ladder_chirho.modules_chirho().lines().count(),
+        sources_chirho + 1
+    );
     let blockers_chirho = ladder_chirho.blockers_chirho();
     assert_eq!(
-        blockers_chirho.iter().map(|blocker_chirho| blocker_chirho.own_chirho).sum::<usize>(),
-        rows_chirho.iter().map(|row_chirho| row_chirho.refusals_chirho.len()).sum::<usize>()
+        blockers_chirho
+            .iter()
+            .map(|blocker_chirho| blocker_chirho.own_chirho)
+            .sum::<usize>(),
+        rows_chirho
+            .iter()
+            .map(|row_chirho| row_chirho.refusals_chirho.len())
+            .sum::<usize>()
     );
     assert!(
         blockers_chirho.windows(2).all(|pair_chirho| {
@@ -576,7 +768,11 @@ fn the_ladder_accounts_for_every_source_chirho() {
         }),
         "the refusal that holds the most rows comes first"
     );
-    assert!(ladder_chirho.summary_chirho().contains(TARGET_CHIRHO.name_chirho));
+    assert!(
+        ladder_chirho
+            .summary_chirho()
+            .contains(TARGET_CHIRHO.name_chirho)
+    );
 }
 
 /// The totals and the counts of every module that are kept beside the workflow are what

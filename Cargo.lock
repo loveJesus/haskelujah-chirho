@@ -1984,6 +1984,7 @@ version = "0.1.35"
 dependencies = [
  "haskelujah-ast",
  "haskelujah-diagnostics",
+ "haskelujah-flags",
  "haskelujah-span",
  "haskelujah-syntax",
  "haskelujah-test-harness",

@@ -11,9 +11,10 @@
 use super::{NextErrorChirho, NextErrorKindChirho};
 use haskelujah_parser_chirho::{
     cst_parser_chirho::ParserChirho,
-    lexer_chirho::{LexerChirho, RawTokenKindChirho},
+    lexer_chirho::{LexerChirho, LineTableChirho, RawTokenChirho, RawTokenKindChirho},
     pragma_chirho::{
-        NAMED_EDITIONS_CHIRHO, PragmaExtensionChirho, pragma_extension_entries_from_text_chirho,
+        NAMED_EDITIONS_CHIRHO, PragmaExtensionChirho, extension_enabled_chirho,
+        pragma_extension_entries_from_text_chirho,
     },
 };
 use haskelujah_span_chirho::FileIdChirho;
@@ -52,6 +53,9 @@ pub(crate) struct ParseReportChirho {
     pub faults_chirho: Vec<ParseFaultChirho>,
     /// Absent when a refusal ended the reading before there was a tree to go on with.
     pub read_chirho: Option<ReadSourceChirho>,
+    /// Which file and line each byte came from, as the source's line markers say. The
+    /// places of the refusals and of the tree stay bytes of the source as it was given.
+    pub lines_chirho: LineTableChirho,
 }
 
 /// How a source is read.
@@ -60,9 +64,11 @@ pub(crate) struct ReadOptionsChirho<'a> {
     /// The pragmas a driver-minted manifest keeps, by their bytes. Home input has none.
     pub permitted_pragmas_chirho: &'a std::collections::BTreeSet<(usize, usize)>,
     pub compiler_source_chirho: bool,
-    /// The header was read by `haskelujah-flags` before this reading: its option pragmas are
-    /// accounted for, and the caller sets the module's language from that reading.
-    pub header_read_chirho: bool,
+    /// The module's language where `haskelujah-flags` read the file's header before this
+    /// reading, in the order it came into force: the header's option pragmas are accounted
+    /// for, and the reading goes by this language. `None`: the reading takes the language
+    /// from the header's LANGUAGE pragmas itself.
+    pub header_language_chirho: Option<&'a [String]>,
     /// Go on after a refusal that leaves a tree to go on with.
     pub tolerant_chirho: bool,
 }
@@ -132,7 +138,8 @@ fn stopped_at_chirho(node_chirho: &GreenNodeChirho) -> Option<String> {
                     | TokenKindChirho::LineCommentTriviaChirho
                     | TokenKindChirho::BlockCommentTriviaChirho
                     | TokenKindChirho::DocCommentTriviaChirho
-                    | TokenKindChirho::PragmaChirho => continue,
+                    | TokenKindChirho::PragmaChirho
+                    | TokenKindChirho::LineMarkerTriviaChirho => continue,
                     TokenKindChirho::VarIdChirho | TokenKindChirho::QualifiedVarIdChirho => {
                         "a name"
                     }
@@ -224,7 +231,7 @@ pub(crate) fn parse_with_permitted_pragmas_chirho(
         ReadOptionsChirho {
             permitted_pragmas_chirho,
             compiler_source_chirho,
-            header_read_chirho: false,
+            header_language_chirho: None,
             tolerant_chirho: false,
         },
     );
@@ -260,10 +267,179 @@ pub(crate) fn read_source_chirho(
         tolerant_chirho: options_chirho.tolerant_chirho,
         list_chirho: Vec::new(),
     };
-    let read_chirho = read_chirho(source_chirho, file_chirho, options_chirho, &mut faults_chirho);
+    let mut lines_chirho = LineTableChirho::default();
+    let read_chirho = read_chirho(
+        source_chirho,
+        file_chirho,
+        options_chirho,
+        &mut faults_chirho,
+        &mut lines_chirho,
+    );
     ParseReportChirho {
         faults_chirho: faults_chirho.list_chirho,
         read_chirho: read_chirho.ok(),
+        lines_chirho,
+    }
+}
+
+/// The bytes of a token.
+fn place_chirho(token_chirho: &RawTokenChirho) -> (usize, usize) {
+    (
+        token_chirho.span_chirho.start_chirho().as_usize_chirho(),
+        token_chirho.span_chirho.end_chirho().as_usize_chirho(),
+    )
+}
+
+/// What GHC's lexer makes of a `#` beside a bracket, which depends on the language. The
+/// reused lexer is told of no language: it reads `(#` as the opening of an unboxed tuple or
+/// sum wherever the text behind it allows that, and `#)` as its close.
+#[derive(Clone, Copy)]
+struct HashRulesChirho {
+    /// `(#` and `#)` are brackets: UnboxedTuples or UnboxedSums is on.
+    unboxed_chirho: bool,
+    /// A `#` behind a name or a literal belongs to it: MagicHash is on.
+    magic_hash_chirho: bool,
+    /// Three quotes open a multiline string: MultilineStrings is on.
+    multiline_strings_chirho: bool,
+}
+
+/// The brackets of a source, paired as GHC pairs them under the source's language.
+// workflow: next-pipeline-chirho/check-and-elaborate-chirho (brackets)
+#[derive(Default)]
+struct BracketsChirho<'a> {
+    /// What closes each open bracket, and whether a round one was opened as `(#`.
+    open_chirho: Vec<(RawTokenKindChirho, bool)>,
+    /// The token before, a blank or a comment as much as any other: its kind, its text
+    /// and its bytes. Tokens leave no byte between them.
+    before_chirho: Option<(RawTokenKindChirho, &'a str, (usize, usize))>,
+}
+
+const UNMATCHED_CHIRHO: &str = "unmatched source delimiter";
+
+impl<'a> BracketsChirho<'a> {
+    fn token_chirho(
+        &mut self,
+        token_chirho: &RawTokenChirho,
+        text_chirho: &'a str,
+        rules_chirho: HashRulesChirho,
+        faults_chirho: &mut FaultsChirho,
+    ) -> Result<(), StopChirho> {
+        use NextErrorKindChirho::{InvalidChirho, ResourceChirho, UnsupportedChirho};
+        use RawTokenKindChirho::{
+            LeftBraceChirho, LeftBracketChirho, LeftParenChirho, RightBraceChirho,
+            RightBracketChirho, RightParenChirho, VarSymChirho,
+        };
+        let kind_chirho = token_chirho.kind_chirho;
+        let here_chirho = place_chirho(token_chirho);
+        let before_chirho = self
+            .before_chirho
+            .replace((kind_chirho, text_chirho, here_chirho));
+        let plain_close_chirho = kind_chirho == RightParenChirho && text_chirho == ")";
+        match before_chirho {
+            // With neither extension on GHC reads a bracket and an operator. `(#)` is that
+            // operator between brackets, which the reused parser reads as GHC does.
+            Some((LeftParenChirho, "(#", opened_chirho))
+                if !rules_chirho.unboxed_chirho && !plain_close_chirho =>
+            {
+                faults_chirho.note_chirho(
+                    UnsupportedChirho,
+                    "next reads `(#` as an unboxed bracket, which GHC does only under UnboxedTuples or UnboxedSums",
+                    Some(opened_chirho),
+                    None,
+                )?;
+            }
+            // The reused lexer reads three quotes as an empty string and the start of another.
+            Some((RawTokenKindChirho::StringLitChirho, "\"\"", opened_chirho))
+                if rules_chirho.multiline_strings_chirho
+                    && kind_chirho == RawTokenKindChirho::StringLitChirho =>
+            {
+                faults_chirho.note_chirho(
+                    UnsupportedChirho,
+                    haskelujah_parser_chirho::lexer_chirho::MULTILINE_STRING_UNREAD_CHIRHO,
+                    Some(opened_chirho),
+                    None,
+                )?;
+            }
+            // Under either extension GHC reads `(#` here, and `#)` there, as brackets that
+            // nothing answers. The reused lexer read an operator beside a bracket.
+            Some((LeftParenChirho, "(", _))
+                if rules_chirho.unboxed_chirho
+                    && kind_chirho == VarSymChirho
+                    && text_chirho.starts_with('#') =>
+            {
+                return Err(faults_chirho.end_chirho(
+                    InvalidChirho,
+                    UNMATCHED_CHIRHO,
+                    Some(here_chirho),
+                ));
+            }
+            Some((VarSymChirho, "#", _)) if rules_chirho.unboxed_chirho && plain_close_chirho => {
+                return Err(faults_chirho.end_chirho(
+                    InvalidChirho,
+                    UNMATCHED_CHIRHO,
+                    Some(here_chirho),
+                ));
+            }
+            // Under MagicHash the `#` ends the name or literal before it, and the `)` that
+            // is left does not close an unboxed bracket.
+            Some((
+                RawTokenKindChirho::VarIdChirho
+                | RawTokenKindChirho::ConIdChirho
+                | RawTokenKindChirho::QualifiedIdChirho
+                | RawTokenKindChirho::IntLitChirho
+                | RawTokenKindChirho::FloatLitChirho
+                | RawTokenKindChirho::CharLitChirho
+                | RawTokenKindChirho::StringLitChirho,
+                _,
+                _,
+            )) if rules_chirho.unboxed_chirho
+                && rules_chirho.magic_hash_chirho
+                && kind_chirho == RightParenChirho
+                && text_chirho == "#)" =>
+            {
+                return Err(faults_chirho.end_chirho(
+                    InvalidChirho,
+                    UNMATCHED_CHIRHO,
+                    Some(here_chirho),
+                ));
+            }
+            _ => {}
+        }
+        match kind_chirho {
+            LeftParenChirho => self
+                .open_chirho
+                .push((RightParenChirho, text_chirho == "(#")),
+            LeftBracketChirho => self.open_chirho.push((RightBracketChirho, false)),
+            LeftBraceChirho => self.open_chirho.push((RightBraceChirho, false)),
+            RightParenChirho | RightBracketChirho | RightBraceChirho => {
+                let answered_chirho = match self.open_chirho.pop() {
+                    Some((close_chirho, _)) if close_chirho != kind_chirho => false,
+                    // `(#` wants `#)` and `(` wants `)` where GHC reads both as brackets.
+                    Some((_, unboxed_chirho)) => {
+                        !rules_chirho.unboxed_chirho
+                            || kind_chirho != RightParenChirho
+                            || unboxed_chirho == (text_chirho == "#)")
+                    }
+                    None => false,
+                };
+                if !answered_chirho {
+                    return Err(faults_chirho.end_chirho(
+                        InvalidChirho,
+                        UNMATCHED_CHIRHO,
+                        Some(here_chirho),
+                    ));
+                }
+            }
+            _ => {}
+        }
+        if self.open_chirho.len() > 128 {
+            return Err(faults_chirho.end_chirho(
+                ResourceChirho,
+                "next source delimiter depth ceiling exhausted",
+                Some(here_chirho),
+            ));
+        }
+        Ok(())
     }
 }
 
@@ -272,6 +448,7 @@ fn read_chirho(
     file_chirho: FileIdChirho,
     options_chirho: ReadOptionsChirho<'_>,
     faults_chirho: &mut FaultsChirho,
+    lines_chirho: &mut LineTableChirho,
 ) -> Result<ReadSourceChirho, StopChirho> {
     use NextErrorKindChirho::{InvalidChirho, ResourceChirho, UnsupportedChirho};
     if source_chirho.len() > 1 << 20 {
@@ -281,23 +458,30 @@ fn read_chirho(
             None,
         ));
     }
-    let place_chirho = |token_chirho: &haskelujah_parser_chirho::lexer_chirho::RawTokenChirho| {
-        (
-            token_chirho.span_chirho.start_chirho().as_usize_chirho(),
-            token_chirho.span_chirho.end_chirho().as_usize_chirho(),
-        )
-    };
     // Error raw tokens are represented as identifiers in the legacy CST API.
     // Check the actual lexer output before that lossy mapping.
-    let tokens_chirho = LexerChirho::new_chirho(source_chirho, file_chirho).lex_all_chirho();
+    let mut lexer_chirho = LexerChirho::new_chirho(source_chirho, file_chirho);
+    let tokens_chirho = lexer_chirho.lex_all_chirho();
+    *lines_chirho = LineTableChirho::new_chirho(source_chirho, lexer_chirho.markers_chirho());
     for token_chirho in &tokens_chirho {
         if token_chirho.kind_chirho == RawTokenKindChirho::ErrorChirho {
-            faults_chirho.note_chirho(
-                InvalidChirho,
-                "lexical error",
-                Some(place_chirho(token_chirho)),
-                None,
-            )?;
+            let here_chirho = place_chirho(token_chirho);
+            // Text GHC's lexer reads and the reused one does not yet is no error of the
+            // source's.
+            match lexer_chirho.unread_reason_chirho(here_chirho.0) {
+                Some(reason_chirho) => faults_chirho.note_chirho(
+                    UnsupportedChirho,
+                    reason_chirho,
+                    Some(here_chirho),
+                    None,
+                )?,
+                None => faults_chirho.note_chirho(
+                    InvalidChirho,
+                    "lexical error",
+                    Some(here_chirho),
+                    None,
+                )?,
+            }
         }
     }
     for token_chirho in &tokens_chirho {
@@ -331,7 +515,9 @@ fn read_chirho(
     }
     // The reused parser can retain a missing closing delimiter without an ErrorNode.
     // Balance actual lexer tokens, so comments and literal contents do not affect it.
-    let mut delimiters_chirho = Vec::new();
+    let mut brackets_chirho = BracketsChirho::default();
+    // Known at the first token that is no comment, which ends the header.
+    let mut hash_rules_chirho: Option<HashRulesChirho> = None;
     let mut owned_pragmas_chirho = Vec::new();
     // GHC reads LANGUAGE pragmas from the header only: up to the first token that is neither a
     // comment nor a header pragma.
@@ -341,6 +527,43 @@ fn read_chirho(
         if !token_chirho.kind_chirho.is_trivia_chirho() {
             header_chirho = false;
         }
+        if !header_chirho {
+            // The header is over, so its language is whole. Every token behind it is
+            // looked at, a pragma among them: the brackets go by what stands beside what.
+            let rules_chirho = *hash_rules_chirho.get_or_insert_with(|| {
+                let written_chirho: Vec<String>;
+                let words_chirho: &[String] = match options_chirho.header_language_chirho {
+                    Some(read_before_chirho) => read_before_chirho,
+                    None => {
+                        written_chirho = language_chirho
+                            .iter()
+                            .map(|entry_chirho: &PragmaExtensionChirho| {
+                                entry_chirho.name_chirho.clone()
+                            })
+                            .collect();
+                        &written_chirho
+                    }
+                };
+                let in_force_chirho = |extension_chirho: &str| {
+                    extension_enabled_chirho(words_chirho, extension_chirho)
+                };
+                HashRulesChirho {
+                    unboxed_chirho: in_force_chirho("UnboxedTuples")
+                        || in_force_chirho("UnboxedSums"),
+                    magic_hash_chirho: in_force_chirho("MagicHash"),
+                    multiline_strings_chirho: in_force_chirho("MultilineStrings"),
+                }
+            });
+            brackets_chirho.token_chirho(
+                token_chirho,
+                token_chirho
+                    .span_chirho
+                    .text_chirho(source_chirho)
+                    .unwrap_or(""),
+                rules_chirho,
+                faults_chirho,
+            )?;
+        }
         if token_chirho.kind_chirho == RawTokenKindChirho::PragmaChirho {
             let here_chirho = Some(place_chirho(token_chirho));
             let text_chirho = token_chirho.span_chirho.text_chirho(source_chirho);
@@ -349,7 +572,12 @@ fn read_chirho(
                 .and_then(|text_chirho| text_chirho.strip_suffix("#-}"))
             else {
                 header_chirho = false;
-                faults_chirho.note_chirho(InvalidChirho, "unterminated pragma", here_chirho, None)?;
+                faults_chirho.note_chirho(
+                    InvalidChirho,
+                    "unterminated pragma",
+                    here_chirho,
+                    None,
+                )?;
                 continue;
             };
             let inner_chirho = inner_chirho.trim();
@@ -376,7 +604,7 @@ fn read_chirho(
             {
                 continue;
             }
-            if options_chirho.header_read_chirho && header_chirho {
+            if options_chirho.header_language_chirho.is_some() && header_chirho {
                 // Read with the file's flags before this reading, the language among them.
                 continue;
             }
@@ -393,7 +621,12 @@ fn read_chirho(
                 .split(',')
                 .any(|flag_chirho| flag_chirho.trim().is_empty())
             {
-                faults_chirho.note_chirho(InvalidChirho, "empty LANGUAGE flag", here_chirho, None)?;
+                faults_chirho.note_chirho(
+                    InvalidChirho,
+                    "empty LANGUAGE flag",
+                    here_chirho,
+                    None,
+                )?;
                 continue;
             }
             if !header_chirho {
@@ -411,34 +644,8 @@ fn read_chirho(
             ));
             continue;
         }
-        use RawTokenKindChirho::{
-            LeftBraceChirho, LeftBracketChirho, LeftParenChirho, RightBraceChirho,
-            RightBracketChirho, RightParenChirho,
-        };
-        match token_chirho.kind_chirho {
-            LeftParenChirho => delimiters_chirho.push(RightParenChirho),
-            LeftBracketChirho => delimiters_chirho.push(RightBracketChirho),
-            LeftBraceChirho => delimiters_chirho.push(RightBraceChirho),
-            RightParenChirho | RightBracketChirho | RightBraceChirho => {
-                if delimiters_chirho.pop() != Some(token_chirho.kind_chirho) {
-                    return Err(faults_chirho.end_chirho(
-                        InvalidChirho,
-                        "unmatched source delimiter",
-                        Some(place_chirho(token_chirho)),
-                    ));
-                }
-            }
-            _ => {}
-        }
-        if delimiters_chirho.len() > 128 {
-            return Err(faults_chirho.end_chirho(
-                ResourceChirho,
-                "next source delimiter depth ceiling exhausted",
-                Some(place_chirho(token_chirho)),
-            ));
-        }
     }
-    if !delimiters_chirho.is_empty() {
+    if !brackets_chirho.open_chirho.is_empty() {
         return Err(faults_chirho.end_chirho(InvalidChirho, "unclosed source delimiter", None));
     }
     let green_chirho = ParserChirho::new_chirho(source_chirho, file_chirho).parse_chirho();
@@ -533,7 +740,10 @@ fn read_chirho(
             &green_chirho,
             file_chirho,
         );
-    parsed_chirho.module_chirho.extensions_chirho = header_language_chirho(language_chirho);
+    parsed_chirho.module_chirho.extensions_chirho = match options_chirho.header_language_chirho {
+        Some(language_chirho) => language_chirho.to_vec(),
+        None => header_language_chirho(language_chirho),
+    };
     if !tokens_chirho
         .iter()
         .any(|token_chirho| token_chirho.kind_chirho == RawTokenKindChirho::ModuleChirho)
@@ -582,7 +792,9 @@ fn read_chirho(
                 .decls_chirho
                 .iter()
                 .any(|declaration_chirho| {
-                    use haskelujah_ast_chirho::decl_chirho::{DeclChirho, UnattachedMemberKindChirho};
+                    use haskelujah_ast_chirho::decl_chirho::{
+                        DeclChirho, UnattachedMemberKindChirho,
+                    };
                     match declaration_chirho {
                         DeclChirho::ClassDeclChirho {
                             unattached_members_chirho,

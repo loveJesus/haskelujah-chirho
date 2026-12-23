@@ -102,6 +102,7 @@ fn delimited_pragmas_chirho(node_chirho: &GreenNodeChirho, base_chirho: usize) -
                         | TokenKindChirho::LineCommentTriviaChirho
                         | TokenKindChirho::BlockCommentTriviaChirho
                         | TokenKindChirho::DocCommentTriviaChirho
+                        | TokenKindChirho::LineMarkerTriviaChirho
                         | TokenKindChirho::VirtualLeftBraceChirho
                         | TokenKindChirho::VirtualRightBraceChirho
                         | TokenKindChirho::VirtualSemicolonChirho

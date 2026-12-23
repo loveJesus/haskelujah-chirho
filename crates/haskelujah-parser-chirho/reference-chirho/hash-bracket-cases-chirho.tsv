@@ -1,0 +1,23 @@
+parse	CaseChirho.hs:5	on-hashdot-op	{-# LANGUAGE UnboxedTuples #-}\nmodule M where\na #. b = a\nx :: Int\nx = (#.) 1 2\n
+parse	CaseChirho.hs:5	on-left-section	{-# LANGUAGE UnboxedTuples #-}\nmodule M where\na # b = a\nx :: Int -> Int\nx = (1 #)\n
+ok	-	on-spaced-op	{-# LANGUAGE UnboxedTuples #-}\nmodule M where\na #. b = a\nx :: Int\nx = ( #. ) 1 2\n
+ok	-	off-hashdot-op	module M where\na #. b = a\nx :: Int\nx = (#.) 1 2\n
+ok	-	off-left-section	module M where\na # b = a\nx :: Int -> Int\nx = (1 #)\n
+ok	-	off-right-section	module M where\na # b = a\nx :: Int -> Int\nx = (# 1)\n
+ok	-	on-tuple-type	{-# LANGUAGE UnboxedTuples #-}\nmodule M where\nf :: (# Int, Int #) -> Int\nf (# a, _ #) = a\n
+other	CaseChirho.hs:2	off-tuple-type	module M where\nf :: (# Int, Int #) -> Int\nf (# a, _ #) = a\n
+parse	CaseChirho.hs:4	on-magic-name-close	{-# LANGUAGE UnboxedTuples, MagicHash #-}\nmodule M where\nf :: Int -> (# Int #)\nf x# = (# x#)\n
+ok	-	on-name-close-no-magic	{-# LANGUAGE UnboxedTuples #-}\nmodule M where\nf :: Int -> (# Int #)\nf x = (# x#)\n
+parse	CaseChirho.hs:5	on-right-section	{-# LANGUAGE UnboxedTuples #-}\nmodule M where\na # b = a\nx :: Int -> Int\nx = (# 1)\n
+parse	CaseChirho.hs:5	sums-hashdot-op	{-# LANGUAGE UnboxedSums #-}\nmodule M where\na #. b = a\nx :: Int\nx = (#.) 1 2\n
+ok	-	on-hash-op-spaced-close	{-# LANGUAGE UnboxedTuples #-}\nmodule M where\na # b = a\nx :: Int -> Int\nx = (1 # )\n
+parse	CaseChirho.hs:4	off-open-close-mixed	module M where\na # b = a\nx :: Int\nx = (# 1 #) 2\n
+parse	CaseChirho.hs:5	on-bracket-hash-close	{-# LANGUAGE UnboxedTuples #-}\nmodule M where\na # b = a\nx :: [Int -> Int]\nx = [(1 #)]\n
+ok	-	on-magic-spaced	{-# LANGUAGE UnboxedTuples, MagicHash #-}\nmodule M where\nf :: Int -> (# Int #)\nf x# = (# x# #)\n
+parse	CaseChirho.hs:5	on-hash-in-brackets	{-# LANGUAGE UnboxedTuples #-}\nmodule M where\na # b = a\nx :: Int\nx = (#) 1 2\n
+ok	-	on-hash-in-spaced-brackets	{-# LANGUAGE UnboxedTuples #-}\nmodule M where\na # b = a\nx :: Int\nx = ( # ) 1 2\n
+ok	-	off-hash-in-brackets	module M where\na # b = a\nx :: Int\nx = (#) 1 2\n
+parse	CaseChirho.hs:5	sums-hash-in-brackets	{-# LANGUAGE UnboxedSums #-}\nmodule M where\na # b = a\nx :: Int\nx = (#) 1 2\n
+parse	CaseChirho.hs:3	on-type-plain-close	{-# LANGUAGE UnboxedTuples #-}\nmodule M where\nf :: (# Int ) -> Int\nf _ = 1\n
+parse	CaseChirho.hs:3	on-type-plain-open	{-# LANGUAGE UnboxedTuples #-}\nmodule M where\nf :: ( Int #) -> Int\nf _ = 1\n
+ok	-	on-unit	{-# LANGUAGE UnboxedTuples #-}\nmodule M where\nf :: (# #) -> Int\nf (##) = 1\n

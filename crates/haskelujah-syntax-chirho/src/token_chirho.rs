@@ -169,6 +169,9 @@ pub enum TokenKindChirho {
     DocCommentTriviaChirho,
     /// A `{-# ... #-}` pragma (LANGUAGE, OPTIONS, etc.)
     PragmaChirho,
+    /// A line that only says where the text came from (`# 12 "file"`, `#line 12 "file"`,
+    /// `{-# LINE 12 "file" #-}`), preserved as trivia.
+    LineMarkerTriviaChirho,
 
     // -- Template Haskell tokens --
     /// The `$` splice operator (followed by identifier or parenthesized expr).

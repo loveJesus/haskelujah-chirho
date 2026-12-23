@@ -210,7 +210,7 @@ pub(super) fn read_with_macros_chirho(
 ) -> Result<FacadeChirho, NextErrorChirho> {
     use RawTokenKindChirho::*;
     let mut reader_chirho = ReaderChirho {
-        tokens_chirho: LexerChirho::new_chirho(
+        tokens_chirho: LexerChirho::unpreprocessed_chirho(
             source_chirho,
             haskelujah_span_chirho::FileIdChirho::SYNTHETIC_CHIRHO,
         )

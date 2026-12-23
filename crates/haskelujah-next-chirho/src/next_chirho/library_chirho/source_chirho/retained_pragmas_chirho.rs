@@ -12,7 +12,8 @@ pub(super) fn within_group_chirho(
 ) -> Result<Vec<(usize, usize)>, NextErrorChirho> {
     let mut spans_chirho = Vec::new();
     let tokens_chirho =
-        LexerChirho::new_chirho(selection_chirho, FileIdChirho::SYNTHETIC_CHIRHO).lex_all_chirho();
+        LexerChirho::unpreprocessed_chirho(selection_chirho, FileIdChirho::SYNTHETIC_CHIRHO)
+            .lex_all_chirho();
     for token_chirho in tokens_chirho
         .iter()
         .filter(|token_chirho| token_chirho.kind_chirho == RawTokenKindChirho::PragmaChirho)

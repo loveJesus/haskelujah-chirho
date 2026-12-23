@@ -44,6 +44,7 @@ pub(super) fn rows_chirho(package_chirho: &'static str, ceiling_chirho: usize) -
                 module_chirho: generated_chirho::PRIM_MODULE_CHIRHO.to_owned(),
                 kind_chirho: RowKindChirho::PrimitiveChirho,
                 declaration_chirho: export_chirho.name_chirho().to_owned(),
+                file_chirho: None,
                 line_chirho: 0,
                 level_chirho,
                 refusals_chirho: vec![refusal_chirho],

@@ -25,13 +25,14 @@ pub(super) fn validate_chirho(
         ));
     }
     let tail_chirho = &source_chirho[end_chirho..];
-    let next_chirho = LexerChirho::new_chirho(tail_chirho, FileIdChirho::SYNTHETIC_CHIRHO)
-        .lex_all_chirho()
-        .into_iter()
-        .find(|token_chirho| {
-            !token_chirho.kind_chirho.is_trivia_chirho()
-                && token_chirho.kind_chirho != RawTokenKindChirho::EofChirho
-        });
+    let next_chirho =
+        LexerChirho::unpreprocessed_chirho(tail_chirho, FileIdChirho::SYNTHETIC_CHIRHO)
+            .lex_all_chirho()
+            .into_iter()
+            .find(|token_chirho| {
+                !token_chirho.kind_chirho.is_trivia_chirho()
+                    && token_chirho.kind_chirho != RawTokenKindChirho::EofChirho
+            });
     if let Some(token_chirho) = &next_chirho {
         let offset_chirho = token_chirho.span_chirho.start_chirho().as_usize_chirho();
         let line_start_chirho = tail_chirho[..offset_chirho]
@@ -68,11 +69,12 @@ pub(super) fn declarations_chirho(
     source_chirho: &str,
 ) -> Result<Vec<std::collections::BTreeSet<String>>, NextErrorChirho> {
     use RawTokenKindChirho::*;
-    let tokens_chirho = LexerChirho::new_chirho(source_chirho, FileIdChirho::SYNTHETIC_CHIRHO)
-        .lex_all_chirho()
-        .into_iter()
-        .filter(|token_chirho| !token_chirho.kind_chirho.is_trivia_chirho())
-        .collect::<Vec<_>>();
+    let tokens_chirho =
+        LexerChirho::unpreprocessed_chirho(source_chirho, FileIdChirho::SYNTHETIC_CHIRHO)
+            .lex_all_chirho()
+            .into_iter()
+            .filter(|token_chirho| !token_chirho.kind_chirho.is_trivia_chirho())
+            .collect::<Vec<_>>();
     let mut result_chirho = Vec::new();
     for (index_chirho, token_chirho) in tokens_chirho.iter().enumerate() {
         let offset_chirho = token_chirho.span_chirho.start_chirho().as_usize_chirho();

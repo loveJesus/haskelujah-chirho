@@ -17,6 +17,13 @@
 //! and so does the reading here ([`byte_order_mark_length_chirho`]).
 //! workflow: next-pipeline-chirho/sources-chirho/file-header-chirho
 
+use crate::line_marker_chirho::{
+    self, LineStartChirho, MarkerChirho, MarkerFaultChirho, UnreadChirho, is_space_chirho,
+    is_unsorted_chirho,
+};
+use crate::pragma_word_chirho::{
+    self, DECLARATION_PRAGMAS_CHIRHO, TWO_WORD_PRAGMAS_CHIRHO, is_pragma_name_byte_chirho,
+};
 use crate::{FlagErrorChirho, FlagErrorKindChirho, is_supported_extension_chirho};
 
 /// One option word of a header and the text it was read from, as byte offsets in the
@@ -46,74 +53,6 @@ pub fn byte_order_mark_length_chirho(text_chirho: &str) -> usize {
 /// The lexer's `$ascsymbol`.
 const SYMBOLS_CHIRHO: &str = "!#$%&*+./<=>?@\\^|-~:";
 
-/// The lexer's `twoWordPrags`, spelled as `clean_pragma` leaves them.
-const TWO_WORD_PRAGMAS_CHIRHO: &[(&str, &str)] = &[
-    ("inline", "conlike"),
-    ("notinline", "conlike"),
-    ("specialize", "inline"),
-    ("specialize", "notinline"),
-];
-
-/// The lexer's `oneWordPrags` without `column`: pragmas of declarations and expressions.
-const DECLARATION_PRAGMAS_CHIRHO: &[&str] = &[
-    "rules",
-    "inline",
-    "inlinable",
-    "inlineable",
-    "notinline",
-    "opaque",
-    "specialize",
-    "source",
-    "warning",
-    "deprecated",
-    "scc",
-    "unpack",
-    "nounpack",
-    "ann",
-    "minimal",
-    "overlaps",
-    "overlappable",
-    "overlapping",
-    "incoherent",
-    "ctype",
-    "complete",
-];
-
-/// The pragmas with rules of their own in a header: the lexer's `linePrags`,
-/// `fileHeaderPrags` and `column`.
-const HEADER_PRAGMAS_CHIRHO: &[&str] = &[
-    "line",
-    "column",
-    "options",
-    "options_ghc",
-    "options_haddock",
-    "language",
-    "include",
-];
-
-/// Haskell's `isSpace`, which is also the lexer's `$whitechar`.
-pub(crate) fn is_space_chirho(character_chirho: char) -> bool {
-    matches!(
-        character_chirho,
-        ' ' | '\t'..='\r'
-            | '\u{a0}'
-            | '\u{1680}'
-            | '\u{2000}'..='\u{200a}'
-            | '\u{202f}'
-            | '\u{205f}'
-            | '\u{3000}'
-    )
-}
-
-/// A character whose Unicode category this file would have to know.
-fn is_unsorted_chirho(character_chirho: char) -> bool {
-    !character_chirho.is_ascii() && !is_space_chirho(character_chirho)
-}
-
-fn is_pragma_name_byte_chirho(byte_chirho: u8) -> bool {
-    byte_chirho.is_ascii_alphanumeric() || byte_chirho == b'_'
-}
-
 fn error_chirho(
     kind_chirho: FlagErrorKindChirho,
     start_chirho: usize,
@@ -124,6 +63,17 @@ fn error_chirho(
         span_chirho: Some((start_chirho, end_chirho)),
         kind_chirho,
         message_chirho: message_chirho.to_owned(),
+    }
+}
+
+impl From<UnreadChirho> for FlagErrorChirho {
+    fn from(unread_chirho: UnreadChirho) -> Self {
+        error_chirho(
+            FlagErrorKindChirho::UnsupportedChirho,
+            unread_chirho.start_chirho,
+            unread_chirho.end_chirho,
+            unread_chirho.reason_chirho,
+        )
     }
 }
 
@@ -180,17 +130,6 @@ struct ScannerChirho<'a> {
 impl<'a> ScannerChirho<'a> {
     fn rest_chirho(&self) -> &'a str {
         &self.text_chirho[self.at_chirho..]
-    }
-
-    fn unsupported_chirho(&self, message_chirho: &str) -> FlagErrorChirho {
-        let end_chirho =
-            self.at_chirho + self.rest_chirho().chars().next().map_or(0, char::len_utf8);
-        error_chirho(
-            FlagErrorKindChirho::UnsupportedChirho,
-            self.at_chirho,
-            end_chirho,
-            message_chirho,
-        )
     }
 
     /// Alex's `^`: the character before this one is a line end, or there is none.
@@ -290,128 +229,39 @@ impl<'a> ScannerChirho<'a> {
         Ok(SkipChirho::NothingChirho)
     }
 
-    /// Blank text inside a line or column pragma. A comment there is not read yet.
+    /// Blank text inside a column pragma. A comment there is not read yet.
     fn skip_blanks_chirho(&mut self) -> Result<(), FlagErrorChirho> {
-        let rest_chirho = self.rest_chirho();
-        self.at_chirho += rest_chirho
-            .chars()
-            .take_while(|character_chirho| {
-                *character_chirho != '\n' && is_space_chirho(*character_chirho)
-            })
-            .map(char::len_utf8)
-            .sum::<usize>();
-        let rest_chirho = self.rest_chirho();
-        if rest_chirho.starts_with("{-") || rest_chirho.starts_with("--") {
-            return Err(self.unsupported_chirho("a comment inside a line pragma is not read yet"));
-        }
+        self.at_chirho = line_marker_chirho::skip_blanks_chirho(self.text_chirho, self.at_chirho)?;
         Ok(())
     }
 
-    /// The lexer's `@decimal` at an offset: digits with underscores between them. Gives
-    /// the offset after it.
-    fn decimal_chirho(&self, start_chirho: usize) -> Option<usize> {
-        let bytes_chirho = self.text_chirho.as_bytes();
-        let is_digit_chirho =
-            |at_chirho: usize| bytes_chirho.get(at_chirho).is_some_and(u8::is_ascii_digit);
-        if !is_digit_chirho(start_chirho) {
-            return None;
-        }
-        let mut at_chirho = start_chirho + 1;
-        loop {
-            let mut ahead_chirho = at_chirho;
-            while bytes_chirho.get(ahead_chirho) == Some(&b'_') {
-                ahead_chirho += 1;
+    /// Moves behind a marker that was read. False for one the lexer cannot read.
+    fn marker_chirho(
+        &mut self,
+        read_chirho: Result<MarkerChirho, MarkerFaultChirho>,
+    ) -> Result<bool, FlagErrorChirho> {
+        match read_chirho {
+            Ok(marker_chirho) => {
+                self.at_chirho = marker_chirho.end_chirho;
+                Ok(true)
             }
-            if !is_digit_chirho(ahead_chirho) {
-                return Some(at_chirho);
-            }
-            at_chirho = ahead_chirho + 1;
+            Err(MarkerFaultChirho::BrokenChirho) => Ok(false),
+            Err(MarkerFaultChirho::UnreadChirho(unread_chirho)) => Err(unread_chirho.into()),
         }
-    }
-
-    /// A line number and a file name in quotes, as line markers and `LINE` pragmas carry
-    /// them. False when they are not there, which the lexer cannot read.
-    fn number_and_name_chirho(&mut self) -> Result<bool, FlagErrorChirho> {
-        self.skip_blanks_chirho()?;
-        let Some(after_number_chirho) = self.decimal_chirho(self.at_chirho) else {
-            return Ok(false);
-        };
-        let after_chirho = &self.text_chirho[after_number_chirho..];
-        let blank_chirho: usize = after_chirho
-            .chars()
-            .take_while(|character_chirho| {
-                *character_chirho != '\n' && is_space_chirho(*character_chirho)
-            })
-            .map(char::len_utf8)
-            .sum();
-        let Some(name_chirho) = after_chirho[blank_chirho..].strip_prefix('"') else {
-            return Ok(false);
-        };
-        if blank_chirho == 0 {
-            return Ok(false);
-        }
-        let name_start_chirho = after_number_chirho + blank_chirho + 1;
-        // The name runs to the last quote of the stretch of printable characters.
-        let mut stretch_chirho = 0;
-        for character_chirho in name_chirho.chars() {
-            if character_chirho == ' ' || character_chirho.is_ascii_graphic() {
-                stretch_chirho += 1;
-                continue;
-            }
-            if is_unsorted_chirho(character_chirho) {
-                return Err(error_chirho(
-                    FlagErrorKindChirho::UnsupportedChirho,
-                    name_start_chirho + stretch_chirho,
-                    name_start_chirho + stretch_chirho + character_chirho.len_utf8(),
-                    "a file name outside ASCII in a line pragma is not read yet",
-                ));
-            }
-            break;
-        }
-        let Some(quote_chirho) = name_chirho[..stretch_chirho].rfind('"') else {
-            return Ok(false);
-        };
-        self.at_chirho = name_start_chirho + quote_chirho + 1;
-        Ok(true)
-    }
-
-    /// A line marker after its `#` or `#line`: the lexer's states `line_prag1` and
-    /// `line_prag1a`. The rest of the line belongs to it.
-    fn line_marker_chirho(&mut self) -> Result<bool, FlagErrorChirho> {
-        if !self.number_and_name_chirho()? {
-            return Ok(false);
-        }
-        let line_chirho = self.line_rest_chirho();
-        if line_chirho == "{-" {
-            return Err(self.unsupported_chirho("a comment that opens on a line marker"));
-        }
-        self.at_chirho += line_chirho.len();
-        Ok(true)
     }
 
     /// `{-# LINE` after its name: the lexer's states `line_prag2` and `line_prag2a`.
     fn line_pragma_chirho(&mut self) -> Result<bool, FlagErrorChirho> {
-        if !self.number_and_name_chirho()? {
-            return Ok(false);
-        }
-        self.skip_blanks_chirho()?;
-        let rest_chirho = self.rest_chirho();
-        // GHC takes `-}` as well, which older versions wrote.
-        let close_chirho = if rest_chirho.starts_with("#-}") {
-            3
-        } else if rest_chirho.starts_with("-}") {
-            2
-        } else {
-            return Ok(false);
-        };
-        self.at_chirho += close_chirho;
-        Ok(true)
+        let read_chirho = line_marker_chirho::line_pragma_chirho(self.text_chirho, self.at_chirho);
+        self.marker_chirho(read_chirho)
     }
 
     /// `{-# COLUMN` after its name: the lexer's state `column_prag`.
     fn column_pragma_chirho(&mut self) -> Result<bool, FlagErrorChirho> {
         self.skip_blanks_chirho()?;
-        let Some(after_number_chirho) = self.decimal_chirho(self.at_chirho) else {
+        let Some(after_number_chirho) =
+            line_marker_chirho::decimal_chirho(self.text_chirho, self.at_chirho)
+        else {
             return Ok(false);
         };
         let after_chirho =
@@ -438,38 +288,28 @@ impl<'a> ScannerChirho<'a> {
                 continue;
             }
             if self.at_line_start_chirho() {
-                // `followedByDigit`: one space may stand between the `#` and the digit.
-                let digit_follows_chirho =
-                    rest_chirho.strip_prefix('#').is_some_and(|after_chirho| {
-                        after_chirho
-                            .strip_prefix(' ')
-                            .unwrap_or(after_chirho)
-                            .starts_with(|character_chirho: char| character_chirho.is_ascii_digit())
-                    });
-                let marker_chirho = if rest_chirho.starts_with("#line") {
-                    Some(5)
-                } else if digit_follows_chirho {
-                    Some(1)
-                } else {
-                    None
-                };
-                if let Some(length_chirho) = marker_chirho {
-                    self.at_chirho += length_chirho;
-                    let read_chirho = self.line_marker_chirho()?;
-                    if nested_chirho {
-                        return Ok(true);
+                match line_marker_chirho::line_start_chirho(self.text_chirho, self.at_chirho, false)
+                {
+                    Ok(LineStartChirho::MarkerChirho(marker_chirho)) => {
+                        self.at_chirho = marker_chirho.end_chirho;
+                        if nested_chirho {
+                            return Ok(true);
+                        }
+                        continue;
                     }
-                    if !read_chirho {
-                        return Ok(false);
+                    Ok(LineStartChirho::SkippedChirho { end_chirho }) => {
+                        self.at_chirho = end_chirho;
+                        continue;
                     }
-                    continue;
-                }
-                let whole_line_chirho = ["#pragma", "#!", " #!"]
-                    .iter()
-                    .any(|start_chirho| rest_chirho.starts_with(start_chirho));
-                if whole_line_chirho && let Some(end_chirho) = rest_chirho.find('\n') {
-                    self.at_chirho += end_chirho + 1;
-                    continue;
+                    Ok(LineStartChirho::PlainChirho) => {}
+                    Err(MarkerFaultChirho::BrokenChirho) => {
+                        // The comment goes on behind the `#`; outside one the lexer stops.
+                        self.at_chirho += 1;
+                        return Ok(nested_chirho);
+                    }
+                    Err(MarkerFaultChirho::UnreadChirho(unread_chirho)) => {
+                        return Err(unread_chirho.into());
+                    }
                 }
             }
             match self.everywhere_chirho()? {
@@ -493,45 +333,16 @@ impl<'a> ScannerChirho<'a> {
         }
     }
 
-    /// One word of a pragma's name from an offset on, after any blank text, as
-    /// `clean_pragma` spells it, with the offset after it. `None` when no name is there.
+    /// One word of a pragma's name from an offset on, as `clean_pragma` spells it, with the
+    /// offset after it.
     fn pragma_name_chirho(
         &self,
         from_chirho: usize,
     ) -> Result<Option<(String, usize)>, FlagErrorChirho> {
-        let after_chirho = self.text_chirho[from_chirho..].trim_start_matches(is_space_chirho);
-        let start_chirho = self.text_chirho.len() - after_chirho.len();
-        let length_chirho = after_chirho
-            .bytes()
-            .take_while(|byte_chirho| is_pragma_name_byte_chirho(*byte_chirho))
-            .count();
-        if length_chirho == 0 {
-            return Ok(None);
-        }
-        let end_chirho = start_chirho + length_chirho;
-        let lower_chirho = after_chirho[..length_chirho].to_ascii_lowercase();
-        let name_chirho = match lower_chirho.as_str() {
-            "noinline" => "notinline".to_owned(),
-            "specialise" => "specialize".to_owned(),
-            "constructorlike" => "conlike".to_owned(),
-            _ => lower_chirho,
-        };
-        // A letter outside ASCII right after a known name would make it another name.
-        let known_chirho = HEADER_PRAGMAS_CHIRHO.contains(&name_chirho.as_str())
-            || DECLARATION_PRAGMAS_CHIRHO.contains(&name_chirho.as_str())
-            || name_chirho == "conlike";
-        if known_chirho
-            && let Some(next_chirho) = after_chirho[length_chirho..].chars().next()
-            && is_unsorted_chirho(next_chirho)
-        {
-            return Err(error_chirho(
-                FlagErrorKindChirho::UnsupportedChirho,
-                start_chirho,
-                end_chirho + next_chirho.len_utf8(),
-                "a pragma name followed by a character outside ASCII is not read yet",
-            ));
-        }
-        Ok(Some((name_chirho, end_chirho)))
+        Ok(pragma_word_chirho::pragma_name_chirho(
+            self.text_chirho,
+            from_chirho,
+        )?)
     }
 
     /// The pragma that opens here with `{-#`.

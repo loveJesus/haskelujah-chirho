@@ -805,7 +805,8 @@ impl ParserChirho<'_> {
             match token_chirho.kind_chirho {
                 RawTokenKindChirho::WhitespaceChirho
                 | RawTokenKindChirho::LineCommentChirho
-                | RawTokenKindChirho::BlockCommentChirho => {
+                | RawTokenKindChirho::BlockCommentChirho
+                | RawTokenKindChirho::LineMarkerChirho => {
                     if self.token_text_chirho(token_chirho).contains('\n') {
                         saw_newline_trivia_chirho = true;
                     }

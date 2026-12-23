@@ -85,7 +85,7 @@ fn read_exports_chirho() -> Result<PreludeExportsChirho, NextErrorChirho> {
         "libraries/base/src/Prelude.hs",
         "9.14.1",
     )?;
-    let tokens_chirho = LexerChirho::new_chirho(
+    let tokens_chirho = LexerChirho::unpreprocessed_chirho(
         SOURCE_CHIRHO,
         haskelujah_span_chirho::FileIdChirho::SYNTHETIC_CHIRHO,
     )

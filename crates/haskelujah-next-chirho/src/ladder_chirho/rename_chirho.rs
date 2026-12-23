@@ -37,7 +37,9 @@ pub(super) fn cap_typing_mode_chirho(rows_chirho: &mut [PlacedChirho]) {
                 .iter()
                 .any(|refusal_chirho| refusal_chirho == HSC_TYPING_MODE_CHIRHO)
             {
-                row_chirho.refusals_chirho.push(HSC_TYPING_MODE_CHIRHO.into());
+                row_chirho
+                    .refusals_chirho
+                    .push(HSC_TYPING_MODE_CHIRHO.into());
             }
         }
     }
@@ -50,7 +52,6 @@ const NOT_CHECKED_CHIRHO: &str = "the ladder does not run the type checker yet";
 // workflow: next-pipeline-chirho/library-ladder-chirho (name resolution)
 pub(super) fn rename_chirho(
     package_chirho: &str,
-    language_chirho: &[String],
     read_chirho: Option<ReadSourceChirho>,
     rows_chirho: &mut [PlacedChirho],
 ) {
@@ -82,16 +83,22 @@ pub(super) fn rename_chirho(
                     .position(|row_chirho| row_chirho.holds_chirho(byte_chirho))
             })
             .or_else(|| {
-                rows_chirho
-                    .iter()
-                    .position(|row_chirho| row_chirho.row_chirho.kind_chirho == RowKindChirho::HeaderChirho)
+                rows_chirho.iter().position(|row_chirho| {
+                    row_chirho.row_chirho.kind_chirho == RowKindChirho::HeaderChirho
+                })
             })
             .unwrap_or(0);
         for (index_chirho, row_chirho) in rows_chirho.iter_mut().enumerate() {
             if index_chirho == owner_chirho {
-                row_chirho.row_chirho.refusals_chirho.push(refusal_chirho.clone());
+                row_chirho
+                    .row_chirho
+                    .refusals_chirho
+                    .push(refusal_chirho.clone());
             } else {
-                row_chirho.row_chirho.waits_on_chirho.push(refusal_chirho.clone());
+                row_chirho
+                    .row_chirho
+                    .waits_on_chirho
+                    .push(refusal_chirho.clone());
             }
         }
     };
@@ -102,8 +109,8 @@ pub(super) fn rename_chirho(
         );
         return;
     }
-    let mut module_chirho = read_chirho.lowered_chirho.module_chirho;
-    module_chirho.extensions_chirho = language_chirho.to_vec();
+    // The reader set the module's language: the one the file's header was read to.
+    let module_chirho = read_chirho.lowered_chirho.module_chirho;
     match lower_module_with_policy_chirho(
         &module_chirho,
         UnitIdentityChirho::CompilerChirho,
@@ -115,7 +122,10 @@ pub(super) fn rename_chirho(
         Ok(_) => {
             for row_chirho in rows_chirho.iter_mut() {
                 row_chirho.row_chirho.level_chirho = LevelChirho::RenamedChirho;
-                row_chirho.row_chirho.refusals_chirho.push(NOT_CHECKED_CHIRHO.into());
+                row_chirho
+                    .row_chirho
+                    .refusals_chirho
+                    .push(NOT_CHECKED_CHIRHO.into());
             }
         }
         Err(error_chirho) => refuse_chirho(

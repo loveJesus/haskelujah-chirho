@@ -1,51 +1,51 @@
 library ladder: ghc-internal, ghc-prim and base of GHC 9.14.1 for aarch64-apple-darwin
-15808 rows in 533 modules
+14415 rows in 533 modules
 
                  unread   parsed  renamed    typed    coded
-all                4176    10066        0     1566        0
-ghc-internal       3864     8506        0     1566        0
+all                2311    10538        0     1566        0
+ghc-internal       2258     8961        0     1566        0
 ghc-prim              0        2        0        0        0
-base                312     1558        0        0        0
+base                 53     1575        0        0        0
 
-what holds rows back, 48 refusals in all, the 40 that hold the most:
+what holds rows back, 42 refusals in all, the 40 that hold the most:
  refused  waiting  refusal
-    1369     3860  parse error or unsupported pragma position; recovered syntax is never accepted by next [#]
-     402     4106  next does not model a LANGUAGE pragma placed after the module header
-     963     3314  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [NOINLINE]
-     100     3860  parse error or unsupported pragma position; recovered syntax is never accepted by next [module]
-     420     3047  MINIMAL/INLINE pragma has no supported class owner [INLINE]
-      46     2247  parse error or unsupported pragma position; recovered syntax is never accepted by next [..]
-      28     1951  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [OPTIONS_HADDOCK]
+     966     3516  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [NOINLINE]
+     437     3249  MINIMAL/INLINE pragma has no supported class owner [INLINE]
+     135     2152  next S0 does not yet implement this extension profile
     1566        0  no primitive is credited with code yet
-      91     1250  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [RULES]
-      93     1206  next S0 does not yet implement this extension profile
-      26     1156  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [OPTIONS_GHC]
-      33     1046  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [DEPRECATED]
-     138      704  the syntax tree keeps nothing of this declaration
-     208      633  name resolution has no unit for the package base yet
-      50      713  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [SPECIALISE]
-      45      678  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [INLINABLE]
-     234      451  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [LINE]
-      33      635  next does not implement this pragma [SOURCE]
-      77      591  parse error or unsupported pragma position; recovered syntax is never accepted by next [#)]
-      78      509  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [CTYPE]
-      24      550  next does not implement this pragma [UNPACK]
-       8      514  parse error or unsupported pragma position; recovered syntax is never accepted by next [|]
-      14      482  parse error or unsupported pragma position; recovered syntax is never accepted by next [)]
-      18      389  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [INLINEABLE]
-       9      383  parse error or unsupported pragma position; recovered syntax is never accepted by next [,]
-      13      308  parse error or unsupported pragma position; recovered syntax is never accepted by next [->]
-      11      263  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [COMPLETE]
-      17      181  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [SPECIALIZE]
-      11      170  parse error or unsupported pragma position; recovered syntax is never accepted by next [-]
-       5      154  parse error or unsupported pragma position; recovered syntax is never accepted by next [=>]
+      97     1406  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [RULES]
+      33     1052  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [DEPRECATED]
+     221      788  name resolution has no unit for the package base yet
+     148      853  the syntax tree keeps nothing of this declaration
+      68      863  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [SPECIALISE]
+      54      859  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [INLINABLE]
+      35      815  next does not implement this pragma [SOURCE]
+      77      598  parse error or unsupported pragma position; recovered syntax is never accepted by next [#)]
+      25      636  parse error or unsupported pragma position; recovered syntax is never accepted by next [->]
+      24      592  next does not implement this pragma [UNPACK]
+      78      516  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [CTYPE]
+       8      518  parse error or unsupported pragma position; recovered syntax is never accepted by next [|]
+      20      435  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [INLINEABLE]
+     190      252  the parser read this declaration and a neighbour as one
+      14      317  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [COMPLETE]
+       7      309  parse error or unsupported pragma position; recovered syntax is never accepted by next [=>]
+      14      230  parse error or unsupported pragma position; recovered syntax is never accepted by next [}]
+      13      221  parse error or unsupported pragma position; recovered syntax is never accepted by next [{]
+      93      107  parse error or unsupported pragma position; recovered syntax is never accepted by next [instance]
+      17      182  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [SPECIALIZE]
        7      152  parse error or unsupported pragma position; recovered syntax is never accepted by next [forall]
-       2      143  parse error or unsupported pragma position; recovered syntax is never accepted by next
-       2      114  the parser read this declaration and a neighbour as one
-       1      114  parse error or unsupported pragma position; recovered syntax is never accepted by next [type]
+       8      128  parse error or unsupported pragma position; recovered syntax is never accepted by next [.]
+      95       30  parse error or unsupported pragma position; recovered syntax is never accepted by next [type]
+      10      102  parse error or unsupported pragma position; recovered syntax is never accepted by next [-]
        3       93  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [WARNING]
+      12       59  imported module has no independently checked source interface
        1       69  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [INLINE[1]]
-       1       69  parse error or unsupported pragma position; recovered syntax is never accepted by next [<-]
-       1       69  parse error or unsupported pragma position; recovered syntax is never accepted by next [in]
        2       61  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [INLINE[2]]
-       1       47  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [HLINT]
+       3       56  parse error or unsupported pragma position; recovered syntax is never accepted by next [)]
+       1       52  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [HLINT]
+       3       25  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [NOINLINE[0]]
+       3       24  next does not yet elaborate this declaration
+       1       24  parse error or unsupported pragma position; recovered syntax is never accepted by next [,]
+       1       24  parse error or unsupported pragma position; recovered syntax is never accepted by next [<-]
+       1       23  next does not yet validate foreign exports
+       1       16  next does not yet check this pragma; ignored pragma bodies cannot establish acceptance [INLINE[0]]

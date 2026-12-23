@@ -147,6 +147,7 @@ fn map_token_kind_chirho(raw_chirho: RawTokenKindChirho, text_chirho: &str) -> T
         RawTokenKindChirho::BlockCommentChirho => TokenKindChirho::BlockCommentTriviaChirho,
         RawTokenKindChirho::DocCommentChirho => TokenKindChirho::DocCommentTriviaChirho,
         RawTokenKindChirho::PragmaChirho => TokenKindChirho::PragmaChirho,
+        RawTokenKindChirho::LineMarkerChirho => TokenKindChirho::LineMarkerTriviaChirho,
 
         // Layout
         RawTokenKindChirho::VirtualLeftBraceChirho => TokenKindChirho::VirtualLeftBraceChirho,

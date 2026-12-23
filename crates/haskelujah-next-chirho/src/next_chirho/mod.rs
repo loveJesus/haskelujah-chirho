@@ -25,6 +25,9 @@ pub use library_chirho::backend_chirho::generated_chirho;
 mod list_operators_tests_chirho;
 pub(crate) mod parse_chirho;
 #[cfg(test)]
+#[path = "tests_chirho/reader_tests_chirho.rs"]
+mod reader_tests_chirho;
+#[cfg(test)]
 #[path = "tests_chirho/scaling_tests_chirho.rs"]
 mod scaling_tests_chirho;
 #[cfg(test)]

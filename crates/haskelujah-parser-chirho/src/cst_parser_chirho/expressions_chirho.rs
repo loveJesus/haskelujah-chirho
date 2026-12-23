@@ -289,6 +289,7 @@ impl ParserChirho<'_> {
             if kind_chirho == RawTokenKindChirho::WhitespaceChirho
                 || kind_chirho == RawTokenKindChirho::LineCommentChirho
                 || kind_chirho == RawTokenKindChirho::BlockCommentChirho
+                || kind_chirho == RawTokenKindChirho::LineMarkerChirho
                 || kind_chirho == RawTokenKindChirho::VirtualLeftBraceChirho
                 || kind_chirho == RawTokenKindChirho::VirtualSemicolonChirho
             {

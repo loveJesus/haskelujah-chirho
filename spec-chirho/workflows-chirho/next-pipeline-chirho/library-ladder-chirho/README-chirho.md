@@ -11,7 +11,7 @@ GHC 9.14.1 accepts every line of these libraries. A declaration that stops short
 ```sh
 haskelujah library-ladder-chirho                         # the totals
 haskelujah library-ladder-chirho <directory>             # also writes the two kept files there
-haskelujah library-ladder-chirho <directory> <rows.tsv>  # also writes one line per declaration
+haskelujah library-ladder-chirho <directory> <rows.tsv>  # also writes one line per declaration, placed by the file and line its line markers give
 ```
 
 It needs no GHC and reads no file: the libraries are inside the compiler (see [the boot libraries](../sources-chirho/boot-libraries-chirho.md)). A run takes about a second.
