@@ -741,7 +741,7 @@ fn lower_magic_hash_constructor_pattern_and_unsafe_coerce_rhs_keeps_hash_var_chi
 
 #[test]
 fn lower_preprocessed_primitive_bytearray_unsafe_thaw_keeps_hash_var_chirho() {
-    let source_chirho = crate::test_fixtures_chirho::BYTEARRAY_PREPROCESSED_SOURCE_CHIRHO;
+    let source_chirho = crate::tests_chirho::test_fixtures_chirho::BYTEARRAY_PREPROCESSED_SOURCE_CHIRHO;
     let file_id_chirho = FileIdChirho::SYNTHETIC_CHIRHO;
     let parser_chirho =
         crate::cst_parser_chirho::ParserChirho::new_chirho(source_chirho, file_id_chirho);

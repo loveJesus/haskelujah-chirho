@@ -11,7 +11,7 @@ use haskelujah_ast_chirho::ty_chirho::{ConstraintChirho, TypeChirho};
 use super::test_support_chirho::{
     instance_head_shape_chirho, parse_and_lower_chirho, type_shape_chirho,
 };
-use crate::test_fixtures_chirho::CONTRAVARIANT_REP_SOURCE_CHIRHO;
+use crate::tests_chirho::test_fixtures_chirho::CONTRAVARIANT_REP_SOURCE_CHIRHO;
 
 #[test]
 fn lower_infix_instance_method_with_as_pattern_lhs_chirho() {

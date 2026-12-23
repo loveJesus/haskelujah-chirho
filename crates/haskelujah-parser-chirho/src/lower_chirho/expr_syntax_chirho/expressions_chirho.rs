@@ -14,7 +14,7 @@ use haskelujah_syntax_chirho::token_chirho::TokenKindChirho;
 use super::bindings_chirho::merge_local_fun_binds_chirho;
 use super::context_chirho::{is_expr_kind_chirho, is_pat_kind_chirho};
 use super::{ChildChirho, LowerCtxChirho};
-use crate::rec_stmt_chirho::transform_recursive_do_chirho;
+use crate::lower_chirho::rec_stmt_chirho::transform_recursive_do_chirho;
 
 impl LowerCtxChirho {
     // -----------------------------------------------------------------------

@@ -19,7 +19,7 @@ use haskelujah_syntax_chirho::token_chirho::TokenKindChirho;
 
 use super::bindings_chirho::merge_fun_binds_chirho;
 use super::{LowerCtxChirho, contexts_chirho};
-use crate::type_member_lowering_chirho::partition_class_members_chirho;
+use crate::lower_chirho::type_member_lowering_chirho::partition_class_members_chirho;
 
 #[path = "member_pragmas_chirho.rs"]
 mod member_pragmas_chirho;

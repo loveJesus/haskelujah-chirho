@@ -8,7 +8,7 @@ use haskelujah_ast_chirho::decl_chirho::DeclChirho;
 use super::test_support_chirho::{
     find_class_decl_chirho, find_class_method_chirho, parse_and_lower_chirho, type_shape_chirho,
 };
-use crate::test_fixtures_chirho::CONTRAVARIANT_REP_SOURCE_CHIRHO;
+use crate::tests_chirho::test_fixtures_chirho::CONTRAVARIANT_REP_SOURCE_CHIRHO;
 
 #[test]
 fn lower_class_kind_annotation_does_not_collect_kind_vars_chirho() {
