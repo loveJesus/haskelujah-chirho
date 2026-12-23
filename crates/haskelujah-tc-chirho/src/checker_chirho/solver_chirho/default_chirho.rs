@@ -682,7 +682,7 @@ impl TcMChirho<'_> {
     pub fn default_tys_chirho(self) -> Vec<ClassDefaultsChirho> {
         let declared_chirho = &self.gbl_chirho.tcg_default_chirho;
         if self.gbl_chirho.tcg_mod_chirho.unit_chirho == UnitIdChirho(INTERNAL_UNIT_CHIRHO.into()) {
-            return declared_chirho.clone();
+            return declared_chirho.to_vec();
         }
         let integer_chirho = ty_con_ty_chirho(TyConKeyChirho::IntegerKeyChirho);
         let double_chirho = ty_con_ty_chirho(TyConKeyChirho::DoubleKeyChirho);

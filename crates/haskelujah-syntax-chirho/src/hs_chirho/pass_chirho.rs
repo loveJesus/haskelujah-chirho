@@ -6,6 +6,10 @@
 //! node carries one of the types below. The parser fills all of them with nothing. GHC's
 //! third pass, the checked source, is a tree of its own here.
 //!
+//! The types that carry them write `<P as PassChirho>::…` in full: from `P::…` the standard
+//! derives make a bound of their own, and for a stage whose additions contain expressions
+//! that bound would need itself.
+//!
 //! Only the points that a stage fills are here. GHC has one for each constructor, most of
 //! them for tools that print a source back exactly.
 

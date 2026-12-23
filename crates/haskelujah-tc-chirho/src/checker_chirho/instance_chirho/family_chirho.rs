@@ -57,7 +57,7 @@ impl TcMChirho<'_> {
                     .new_ty_con_data_con_maybe_chirho()
                     .is_some_and(|data_con_chirho| {
                         self.gbl_chirho
-                            .tcg_scope_chirho
+                            .tcg_rn_chirho
                             .data_con_in_scope_chirho(data_con_chirho)
                     });
             if in_scope_chirho {

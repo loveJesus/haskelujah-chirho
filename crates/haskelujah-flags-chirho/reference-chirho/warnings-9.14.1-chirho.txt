@@ -1,0 +1,113 @@
+DuplicateExports duplicate-exports default,extra,all
+DuplicateConstraints duplicate-constraints 
+RedundantConstraints redundant-constraints 
+HiShadows hi-shadowing all
+ImplicitPrelude implicit-prelude 
+IncompletePatterns incomplete-patterns extra,all
+IncompleteUniPatterns incomplete-uni-patterns all
+IncompletePatternsRecUpd incomplete-record-updates all
+OverflowedLiterals overflowed-literals default,extra,all
+EmptyEnumerations empty-enumerations default,extra,all
+MissingFields missing-fields default,extra,all
+MissingImportList missing-import-lists 
+MissingMethods missing-methods default,extra,all
+MissingSignatures missing-signatures all
+MissingLocalSignatures missing-local-signatures 
+NameShadowing name-shadowing all
+OverlappingPatterns overlapping-patterns default,extra,all
+TypeDefaults type-defaults all
+Monomorphism monomorphism-restriction 
+UnusedTopBinds unused-top-binds extra,all
+UnusedLocalBinds unused-local-binds extra,all
+UnusedPatternBinds unused-pattern-binds extra,all
+UnusedImports unused-imports extra,all
+UnusedMatches unused-matches extra,all
+UnusedTypePatterns unused-type-patterns 
+UnusedForalls unused-foralls extra,all
+UnusedRecordWildcards unused-record-wildcards all
+RedundantBangPatterns redundant-bang-patterns 
+RedundantRecordWildcards redundant-record-wildcards all
+DeprecatedFlags deprecated-flags default,extra,all
+MissingMonadFailInstances missing-monadfail-instances 
+Semigroup semigroup 
+DodgyExports dodgy-exports extra,all
+DodgyImports dodgy-imports extra,all
+Orphans orphans all
+AutoOrphans auto-orphans 
+Identities identities 
+Tabs tabs default,extra,all
+UnrecognisedPragmas unrecognised-pragmas default,extra,all
+MisplacedPragmas misplaced-pragmas default,extra,all
+DodgyForeignImports dodgy-foreign-imports default,extra,all
+UnusedDoBind unused-do-bind all
+WrongDoBind wrong-do-bind default,extra,all
+AlternativeLayoutRuleTransitional alternative-layout-rule-transitional default,extra,all
+Unsafe unsafe 
+Safe safe 
+TrustworthySafe trustworthy-safe all
+MissedSpecs missed-specialisations,missed-specializations 
+AllMissedSpecs all-missed-specialisations,all-missed-specializations 
+UnsupportedCallingConventions unsupported-calling-conventions default,extra,all
+UnsupportedLlvmVersion unsupported-llvm-version default,extra,all
+MissedExtraSharedLib missed-extra-shared-lib default,extra,all
+InlineRuleShadowing inline-rule-shadowing default,extra,all
+TypedHoles typed-holes default,extra,all
+PartialTypeSignatures partial-type-signatures default,extra,all
+MissingExportedSignatures missing-exported-signatures 
+UntickedPromotedConstructors unticked-promoted-constructors 
+DerivingTypeable deriving-typeable all
+DeferredTypeErrors deferred-type-errors default,extra,all
+DeferredOutOfScopeVariables deferred-out-of-scope-variables default,extra,all
+NonCanonicalMonadInstances noncanonical-monad-instances default,extra,all
+NonCanonicalMonadFailInstances noncanonical-monadfail-instances 
+NonCanonicalMonoidInstances noncanonical-monoid-instances default,extra,all
+MissingPatternSynonymSignatures missing-pattern-synonym-signatures all
+UnrecognisedWarningFlags unrecognised-warning-flags default,extra,all
+SimplifiableClassConstraints simplifiable-class-constraints default,extra,all
+CPPUndef cpp-undef 
+UnbangedStrictPatterns unbanged-strict-patterns extra,all
+MissingHomeModules missing-home-modules 
+PartialFields partial-fields 
+MissingExportList missing-export-lists 
+InaccessibleCode inaccessible-code default,extra,all
+StarIsType star-is-type default,extra,all
+StarBinder star-binder default,extra,all
+ImplicitKindVars implicit-kind-vars 
+SpaceAfterBang missing-space-after-bang default,extra,all
+MissingDerivingStrategies missing-deriving-strategies 
+PrepositiveQualifiedModule prepositive-qualified-module 
+UnusedPackages unused-packages 
+InferredSafeImports inferred-safe-imports 
+MissingSafeHaskellMode missing-safe-haskell-mode 
+CompatUnqualifiedImports compat-unqualified-imports 
+DerivingDefaults deriving-defaults default,extra,all
+InvalidHaddock invalid-haddock 
+OperatorWhitespaceExtConflict operator-whitespace-ext-conflict default,extra,all
+OperatorWhitespace operator-whitespace 
+AmbiguousFields ambiguous-fields default,extra,all
+ImplicitLift implicit-lift 
+MissingKindSignatures missing-kind-signatures 
+MissingPolyKindSignatures missing-poly-kind-signatures 
+MissingExportedPatternSynonymSignatures missing-exported-pattern-synonym-signatures 
+RedundantStrictnessFlags redundant-strictness-flags 
+ForallIdentifier forall-identifier 
+UnicodeBidirectionalFormatCharacters unicode-bidirectional-format-characters default,extra,all
+GADTMonoLocalBinds gadt-mono-local-binds default,extra,all
+TypeEqualityOutOfScope type-equality-out-of-scope default,extra,all
+TypeEqualityRequiresOperators type-equality-requires-operators default,extra,all
+LoopySuperclassSolve loopy-superclass-solve 
+TermVariableCapture term-variable-capture 
+MissingRoleAnnotations missing-role-annotations 
+ImplicitRhsQuantification implicit-rhs-quantification default,extra,all
+IncompleteExportWarnings incomplete-export-warnings all
+IncompleteRecordSelectors incomplete-record-selectors all
+BadlyLevelledTypes badly-levelled-types default,extra,all
+InconsistentFlags inconsistent-flags default,extra,all
+DataKindsTC data-kinds-tc 
+DefaultedExceptionContext defaulted-exception-context 
+ViewPatternSignatures view-pattern-signatures default,extra,all
+UselessSpecialisations useless-specialisations,useless-specializations default,extra,all
+DeprecatedPragmas deprecated-pragmas default,extra,all
+RuleLhsEqualities rule-lhs-equalities default,extra,all
+UnusableUnpackPragmas unusable-unpack-pragmas default,extra,all
+PatternNamespaceSpecifier pattern-namespace-specifier compat

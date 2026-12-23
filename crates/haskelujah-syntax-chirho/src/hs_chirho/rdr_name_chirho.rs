@@ -3,6 +3,7 @@
 //! Names as a source writes them: GHC's `RdrName` (`compiler/GHC/Types/Name/Reader.hs`).
 
 use std::fmt;
+use std::hash::{Hash, Hasher};
 
 use super::builtin_chirho::WiredThingChirho;
 use super::name_chirho::{
@@ -10,7 +11,8 @@ use super::name_chirho::{
 };
 use super::symbol_chirho::SymbolChirho;
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+/// The exact name of a thing a module defines equals the thing's original name.
+#[derive(Clone, Copy)]
 pub enum RdrNameChirho {
     /// `x`.
     UnqualChirho(OccNameChirho),
@@ -22,7 +24,52 @@ pub enum RdrNameChirho {
     ExactChirho(NameChirho),
 }
 
+/// What two names must have in common to be equal: GHC's `Eq RdrName`, with `nukeExact`.
+#[derive(PartialEq, Eq, Hash)]
+#[allow(
+    clippy::enum_variant_names,
+    reason = "every variant carries the project's Chirho suffix"
+)]
+enum RdrNameKeyChirho {
+    UnqualChirho(OccNameChirho),
+    QualChirho(ModuleNameChirho, OccNameChirho),
+    OrigChirho(ModuleChirho, OccNameChirho),
+    LocalChirho(NameChirho),
+}
+
+impl PartialEq for RdrNameChirho {
+    fn eq(&self, other_chirho: &Self) -> bool {
+        self.key_chirho() == other_chirho.key_chirho()
+    }
+}
+
+impl Eq for RdrNameChirho {}
+
+impl Hash for RdrNameChirho {
+    fn hash<H: Hasher>(&self, state_chirho: &mut H) {
+        self.key_chirho().hash(state_chirho);
+    }
+}
+
 impl RdrNameChirho {
+    fn key_chirho(self) -> RdrNameKeyChirho {
+        match self {
+            Self::UnqualChirho(occ_chirho) => RdrNameKeyChirho::UnqualChirho(occ_chirho),
+            Self::QualChirho(module_chirho, occ_chirho) => {
+                RdrNameKeyChirho::QualChirho(module_chirho, occ_chirho)
+            }
+            Self::OrigChirho(module_chirho, occ_chirho) => {
+                RdrNameKeyChirho::OrigChirho(module_chirho, occ_chirho)
+            }
+            Self::ExactChirho(name_chirho) => match name_chirho.module_chirho() {
+                Some(module_chirho) => {
+                    RdrNameKeyChirho::OrigChirho(module_chirho, name_chirho.occ_chirho())
+                }
+                None => RdrNameKeyChirho::LocalChirho(name_chirho),
+            },
+        }
+    }
+
     pub fn unqual_chirho(
         space_chirho: NameSpaceChirho,
         text_chirho: impl Into<SymbolChirho>,
@@ -68,6 +115,69 @@ impl RdrNameChirho {
 
     pub fn is_qual_chirho(self) -> bool {
         matches!(self, Self::QualChirho(..))
+    }
+
+    /// `isSrcRdrName`: as a source writes it.
+    pub fn is_source_chirho(self) -> bool {
+        self.is_unqual_chirho() || self.is_qual_chirho()
+    }
+
+    /// `isExact_maybe`.
+    pub fn exact_chirho(self) -> Option<NameChirho> {
+        match self {
+            Self::ExactChirho(name_chirho) => Some(name_chirho),
+            _ => None,
+        }
+    }
+
+    /// `isOrig_maybe`.
+    pub fn orig_chirho(self) -> Option<(ModuleChirho, OccNameChirho)> {
+        match self {
+            Self::OrigChirho(module_chirho, occ_chirho) => Some((module_chirho, occ_chirho)),
+            _ => None,
+        }
+    }
+
+    /// The same name of a source, spelled in another space; no other sort of name moves.
+    fn moved_chirho(
+        self,
+        move_chirho: impl FnOnce(OccNameChirho) -> Option<OccNameChirho>,
+    ) -> Option<Self> {
+        match self {
+            Self::UnqualChirho(occ_chirho) => move_chirho(occ_chirho).map(Self::UnqualChirho),
+            Self::QualChirho(module_chirho, occ_chirho) => move_chirho(occ_chirho)
+                .map(|occ_chirho| Self::QualChirho(module_chirho, occ_chirho)),
+            Self::OrigChirho(..) | Self::ExactChirho(_) => None,
+        }
+    }
+
+    /// `demoteRdrName`: the name of a term, for one written among types.
+    pub fn demote_chirho(self) -> Option<Self> {
+        self.moved_chirho(|occ_chirho| {
+            let space_chirho = occ_chirho.space_chirho.demote_chirho()?;
+            Some(occ_chirho.in_space_chirho(space_chirho))
+        })
+    }
+
+    /// `demoteRdrNameTcCls`.
+    pub fn demote_tc_cls_chirho(self) -> Option<Self> {
+        self.moved_chirho(|occ_chirho| {
+            let space_chirho = occ_chirho.space_chirho.demote_tc_cls_chirho()?;
+            Some(occ_chirho.in_space_chirho(space_chirho))
+        })
+    }
+
+    /// `demoteRdrNameTv`.
+    pub fn demote_tv_chirho(self) -> Option<Self> {
+        self.moved_chirho(|occ_chirho| {
+            let space_chirho = occ_chirho.space_chirho.demote_tv_chirho()?;
+            Some(occ_chirho.in_space_chirho(space_chirho))
+        })
+    }
+
+    /// `promoteRdrName`.
+    pub fn promote_chirho(self) -> Option<Self> {
+        self.moved_chirho(OccNameChirho::promote_chirho)
     }
 
     pub fn is_data_con_chirho(self) -> bool {
@@ -175,5 +285,26 @@ impl fmt::Debug for RdrNameChirho {
             }
             Self::ExactChirho(name_chirho) => write!(f_chirho, "Exact({name_chirho:?})"),
         }
+    }
+}
+
+/// `WithUserRdr`: a name, and how the source wrote it.
+#[derive(Clone, Copy, Debug)]
+pub struct WithUserRdrChirho {
+    pub rdr_chirho: RdrNameChirho,
+    pub name_chirho: NameChirho,
+}
+
+impl WithUserRdrChirho {
+    pub fn new_chirho(rdr_chirho: RdrNameChirho, name_chirho: NameChirho) -> Self {
+        Self {
+            rdr_chirho,
+            name_chirho,
+        }
+    }
+
+    /// `noUserRdr`: for a name the source did not write.
+    pub fn generated_chirho(name_chirho: NameChirho) -> Self {
+        Self::new_chirho(RdrNameChirho::ExactChirho(name_chirho), name_chirho)
     }
 }

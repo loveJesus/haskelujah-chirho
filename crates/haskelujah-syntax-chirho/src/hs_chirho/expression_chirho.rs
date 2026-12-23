@@ -38,7 +38,7 @@ pub type FieldLabelChirho = SymbolChirho;
 /// `HsOverLit`: a literal that stands for a call, `1` for `fromInteger 1`.
 #[derive(Clone, Debug)]
 pub struct HsOverLitChirho<P: PassChirho> {
-    pub ext_chirho: P::XOverLitChirho,
+    pub ext_chirho: <P as PassChirho>::XOverLitChirho,
     pub value_chirho: OverLitValChirho,
 }
 
@@ -55,12 +55,12 @@ pub enum HsExprChirho<P: PassChirho> {
     HsAppChirho(LHsExprChirho<P>, LHsExprChirho<P>),
     HsAppTypeChirho(LHsExprChirho<P>, LHsWcTypeChirho<P>),
     OpAppChirho(
-        P::XOpAppChirho,
+        <P as PassChirho>::XOpAppChirho,
         LHsExprChirho<P>,
         LHsExprChirho<P>,
         LHsExprChirho<P>,
     ),
-    NegAppChirho(LHsExprChirho<P>, P::SyntaxChirho),
+    NegAppChirho(LHsExprChirho<P>, <P as PassChirho>::SyntaxChirho),
     HsParChirho(LHsExprChirho<P>),
     /// `(e op)`.
     SectionLChirho(LHsExprChirho<P>, LHsExprChirho<P>),
@@ -81,7 +81,7 @@ pub enum HsExprChirho<P: PassChirho> {
     HsDoChirho(HsDoFlavourChirho, LChirho<Vec<ExprLStmtChirho<P>>>),
     ExplicitListChirho(Vec<LHsExprChirho<P>>),
     RecordConChirho {
-        con_chirho: LChirho<P::ConLikeChirho>,
+        con_chirho: LChirho<<P as PassChirho>::ConLikeChirho>,
         fields_chirho: HsRecordBindsChirho<P>,
     },
     RecordUpdChirho {
@@ -94,14 +94,17 @@ pub enum HsExprChirho<P: PassChirho> {
     HsProjectionChirho(Vec<LChirho<FieldLabelChirho>>),
     ExprWithTySigChirho(LHsExprChirho<P>, LHsSigWcTypeChirho<P>),
     /// `[a ..]`, with `fromListN` when lists are overloaded.
-    ArithSeqChirho(Option<P::SyntaxChirho>, ArithSeqInfoChirho<P>),
-    HsTypedBracketChirho(P::XBracketChirho, LHsExprChirho<P>),
-    HsUntypedBracketChirho(P::XBracketChirho, HsQuoteChirho<P>),
-    HsTypedSpliceChirho(P::XSpliceChirho, LHsExprChirho<P>),
-    HsUntypedSpliceChirho(P::XSpliceChirho, HsUntypedSpliceChirho<P>),
+    ArithSeqChirho(
+        Option<<P as PassChirho>::SyntaxChirho>,
+        ArithSeqInfoChirho<P>,
+    ),
+    HsTypedBracketChirho(<P as PassChirho>::XBracketChirho, LHsExprChirho<P>),
+    HsUntypedBracketChirho(<P as PassChirho>::XBracketChirho, HsQuoteChirho<P>),
+    HsTypedSpliceChirho(<P as PassChirho>::XSpliceChirho, LHsExprChirho<P>),
+    HsUntypedSpliceChirho(<P as PassChirho>::XSpliceChirho, HsUntypedSpliceChirho<P>),
     /// `proc p -> c`.
     HsProcChirho(LPatChirho<P>, LHsCmdTopChirho<P>),
-    HsStaticChirho(P::XStaticChirho, LHsExprChirho<P>),
+    HsStaticChirho(<P as PassChirho>::XStaticChirho, LHsExprChirho<P>),
     /// `{-# SCC "name" #-} e`.
     HsPragSCCChirho(HsTextChirho, LHsExprChirho<P>),
     /// `type t` as an argument.
@@ -116,13 +119,16 @@ pub enum HsExprChirho<P: PassChirho> {
         LHsExprChirho<P>,
         LHsExprChirho<P>,
     ),
-    XExprChirho(P::XExprChirho),
+    XExprChirho(<P as PassChirho>::XExprChirho),
 }
 
 /// The fields of a record update, by their names or through their labels.
 #[derive(Clone, Debug)]
 pub enum LHsRecUpdFieldsChirho<P: PassChirho> {
-    RegularRecUpdFieldsChirho(P::XRecUpdLabelsChirho, Vec<LHsRecUpdFieldChirho<P>>),
+    RegularRecUpdFieldsChirho(
+        <P as PassChirho>::XRecUpdLabelsChirho,
+        Vec<LHsRecUpdFieldChirho<P>>,
+    ),
     OverloadedRecUpdFieldsChirho(Vec<LHsRecUpdProjChirho<P>>),
 }
 
@@ -145,7 +151,7 @@ pub enum HsCmdChirho<P: PassChirho> {
     },
     /// `(| e c1 ... cn |)`, or an operator between commands.
     HsCmdArrFormChirho(
-        P::XCmdArrFormChirho,
+        <P as PassChirho>::XCmdArrFormChirho,
         LHsExprChirho<P>,
         LexicalFixityChirho,
         Vec<LHsCmdTopChirho<P>>,
@@ -155,7 +161,7 @@ pub enum HsCmdChirho<P: PassChirho> {
     HsCmdParChirho(LHsCmdChirho<P>),
     HsCmdCaseChirho(LHsExprChirho<P>, MatchGroupChirho<P, LHsCmdChirho<P>>),
     HsCmdIfChirho(
-        P::SyntaxChirho,
+        <P as PassChirho>::SyntaxChirho,
         LHsExprChirho<P>,
         LHsCmdChirho<P>,
         LHsCmdChirho<P>,
@@ -175,7 +181,7 @@ pub enum HsArrAppTypeChirho {
 /// `HsCmdTop`: a command that is an argument of a form, or the body of a `proc`.
 #[derive(Clone, Debug)]
 pub struct HsCmdTopChirho<P: PassChirho> {
-    pub ext_chirho: P::XCmdTopChirho,
+    pub ext_chirho: <P as PassChirho>::XCmdTopChirho,
     pub command_chirho: LHsCmdChirho<P>,
 }
 pub type LHsCmdTopChirho<P> = LChirho<HsCmdTopChirho<P>>;
@@ -221,47 +227,47 @@ pub enum StmtChirho<P: PassChirho, Body> {
         /// What `return` was taken off the body, for `ApplicativeDo`: `Some(true)` for
         /// `return $ e`.
         stripped_chirho: Option<bool>,
-        return_chirho: P::SyntaxChirho,
+        return_chirho: <P as PassChirho>::SyntaxChirho,
     },
     BindStmtChirho {
         pattern_chirho: LPatChirho<P>,
         body_chirho: Body,
-        bind_chirho: P::SyntaxChirho,
+        bind_chirho: <P as PassChirho>::SyntaxChirho,
         /// `fail`, for a pattern that can fail.
-        fail_chirho: Option<P::SyntaxChirho>,
+        fail_chirho: Option<<P as PassChirho>::SyntaxChirho>,
     },
     BodyStmtChirho {
         body_chirho: Body,
-        then_chirho: P::SyntaxChirho,
-        guard_chirho: P::SyntaxChirho,
+        then_chirho: <P as PassChirho>::SyntaxChirho,
+        guard_chirho: <P as PassChirho>::SyntaxChirho,
     },
     LetStmtChirho(HsLocalBindsChirho<P>),
     /// The branches of a parallel comprehension.
     ParStmtChirho {
         blocks_chirho: Vec<ParStmtBlockChirho<P>>,
-        zip_chirho: P::SyntaxChirho,
-        bind_chirho: P::SyntaxChirho,
+        zip_chirho: <P as PassChirho>::SyntaxChirho,
+        bind_chirho: <P as PassChirho>::SyntaxChirho,
     },
     /// `then f by e` and `then group by e using f`.
     TransStmtChirho {
         form_chirho: TransFormChirho,
         statements_chirho: Vec<ExprLStmtChirho<P>>,
-        binders_chirho: Vec<(P::IdChirho, P::IdChirho)>,
+        binders_chirho: Vec<(<P as PassChirho>::IdChirho, <P as PassChirho>::IdChirho)>,
         using_chirho: LHsExprChirho<P>,
         by_chirho: Option<LHsExprChirho<P>>,
-        return_chirho: P::SyntaxChirho,
-        bind_chirho: P::SyntaxChirho,
-        fmap_chirho: P::SyntaxChirho,
+        return_chirho: <P as PassChirho>::SyntaxChirho,
+        bind_chirho: <P as PassChirho>::SyntaxChirho,
+        fmap_chirho: <P as PassChirho>::SyntaxChirho,
     },
     RecStmtChirho {
         statements_chirho: LChirho<Vec<LStmtChirho<P, Body>>>,
-        later_ids_chirho: Vec<P::IdChirho>,
-        rec_ids_chirho: Vec<P::IdChirho>,
-        bind_chirho: P::SyntaxChirho,
-        return_chirho: P::SyntaxChirho,
-        mfix_chirho: P::SyntaxChirho,
+        later_ids_chirho: Vec<<P as PassChirho>::IdChirho>,
+        rec_ids_chirho: Vec<<P as PassChirho>::IdChirho>,
+        bind_chirho: <P as PassChirho>::SyntaxChirho,
+        return_chirho: <P as PassChirho>::SyntaxChirho,
+        mfix_chirho: <P as PassChirho>::SyntaxChirho,
     },
-    XStmtChirho(P::XStmtChirho),
+    XStmtChirho(<P as PassChirho>::XStmtChirho),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -273,15 +279,15 @@ pub enum TransFormChirho {
 #[derive(Clone, Debug)]
 pub struct ParStmtBlockChirho<P: PassChirho> {
     pub statements_chirho: Vec<ExprLStmtChirho<P>>,
-    pub binders_chirho: Vec<P::IdChirho>,
-    pub return_chirho: P::SyntaxChirho,
+    pub binders_chirho: Vec<<P as PassChirho>::IdChirho>,
+    pub return_chirho: <P as PassChirho>::SyntaxChirho,
 }
 
 #[derive(Clone, Debug)]
 pub enum HsUntypedSpliceChirho<P: PassChirho> {
     HsUntypedSpliceExprChirho(LHsExprChirho<P>),
     HsQuasiQuoteChirho(LIdChirho<P>, LChirho<HsTextChirho>),
-    XUntypedSpliceChirho(P::XUntypedSpliceChirho),
+    XUntypedSpliceChirho(<P as PassChirho>::XUntypedSpliceChirho),
 }
 
 #[derive(Clone, Debug)]

@@ -18,6 +18,7 @@
 )]
 
 pub mod extension_chirho;
+pub mod warning_chirho;
 mod header_chirho;
 pub mod line_marker_chirho;
 pub mod pragma_word_chirho;

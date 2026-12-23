@@ -16,6 +16,7 @@ use crate::checker_chirho::things_chirho::ClassChirho;
 use crate::checker_chirho::types_chirho::{
     PredTypeChirho, SkolemInfoAnonChirho, TyVarChirho, TypeChirho,
 };
+use crate::rename_chirho::RnMessageChirho;
 
 /// `TcRnMessage`.
 #[derive(Clone, Debug)]
@@ -52,6 +53,8 @@ pub enum TcRnMessageChirho {
     BadlyLevelledChirho(NameChirho),
     /// `TcRnPragmaWarning`: an instance that was used has a deprecation.
     InstanceWarningChirho(ClassChirho, Vec<TypeChirho>),
+    /// Whatever the renamer reports.
+    RenamerChirho(Box<RnMessageChirho>),
 }
 
 impl TcRnMessageChirho {
@@ -74,6 +77,7 @@ impl TcRnMessageChirho {
             Self::InaccessibleCodeChirho(..) => 40564,
             Self::BadlyLevelledChirho(_) => 28914,
             Self::InstanceWarningChirho(..) => return None,
+            Self::RenamerChirho(message_chirho) => message_chirho.code_chirho(),
         })
     }
 }

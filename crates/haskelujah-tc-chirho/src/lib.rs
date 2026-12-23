@@ -10,6 +10,7 @@ pub const MAIN_ENTRY_CHIRHO: &str = "%next:checked-main-chirho";
 mod check_chirho;
 pub mod checker_chirho;
 mod interface_chirho;
+pub mod rename_chirho;
 pub use interface_chirho::project_interface_chirho;
 mod error_chirho;
 pub mod primitive_chirho;

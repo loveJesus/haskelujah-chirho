@@ -30,30 +30,34 @@ pub enum PatChirho<P: PassChirho> {
         arity_chirho: usize,
     },
     ConPatChirho {
-        con_chirho: LChirho<P::ConLikeChirho>,
+        con_chirho: LChirho<<P as PassChirho>::ConLikeChirho>,
         args_chirho: HsConPatDetailsChirho<P>,
     },
-    ViewPatChirho(P::XViewPatChirho, LHsExprChirho<P>, LPatChirho<P>),
-    SplicePatChirho(P::XSpliceChirho, HsUntypedSpliceChirho<P>),
+    ViewPatChirho(
+        <P as PassChirho>::XViewPatChirho,
+        LHsExprChirho<P>,
+        LPatChirho<P>,
+    ),
+    SplicePatChirho(<P as PassChirho>::XSpliceChirho, HsUntypedSpliceChirho<P>),
     LitPatChirho(HsLitChirho),
     /// An overloaded literal, `-` before it kept apart.
     NPatChirho {
         literal_chirho: LChirho<HsOverLitChirho<P>>,
-        negate_chirho: Option<P::SyntaxChirho>,
-        equal_chirho: P::SyntaxChirho,
+        negate_chirho: Option<<P as PassChirho>::SyntaxChirho>,
+        equal_chirho: <P as PassChirho>::SyntaxChirho,
     },
     NPlusKPatChirho {
         var_chirho: LIdChirho<P>,
         literal_chirho: LChirho<HsOverLitChirho<P>>,
-        greater_equal_chirho: P::SyntaxChirho,
-        minus_chirho: P::SyntaxChirho,
+        greater_equal_chirho: <P as PassChirho>::SyntaxChirho,
+        minus_chirho: <P as PassChirho>::SyntaxChirho,
     },
     SigPatChirho(LPatChirho<P>, HsPatSigTypeChirho<P>),
     /// `type t`.
     EmbTyPatChirho(HsTyPatChirho<P>),
     /// `@t`.
     InvisPatChirho(HsTyPatChirho<P>),
-    XPatChirho(P::XPatChirho),
+    XPatChirho(<P as PassChirho>::XPatChirho),
 }
 
 /// The fields of a record pattern, construction or update.

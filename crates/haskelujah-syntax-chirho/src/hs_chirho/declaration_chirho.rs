@@ -72,7 +72,7 @@ pub struct HsGroupChirho<P: PassChirho> {
 /// Declarations that depend on each other, with what belongs to them.
 #[derive(Clone, Debug)]
 pub struct TyClGroupChirho<P: PassChirho> {
-    pub ext_chirho: P::XTyClGroupChirho,
+    pub ext_chirho: <P as PassChirho>::XTyClGroupChirho,
     pub declarations_chirho: Vec<LTyClDeclChirho<P>>,
     pub roles_chirho: Vec<LChirho<RoleAnnotDeclChirho<P>>>,
     pub kind_signatures_chirho: Vec<LChirho<StandaloneKindSigChirho<P>>>,
@@ -97,14 +97,14 @@ pub enum SpliceDecorationChirho {
 pub enum TyClDeclChirho<P: PassChirho> {
     FamDeclChirho(FamilyDeclChirho<P>),
     SynDeclChirho {
-        ext_chirho: P::XTyClChirho,
+        ext_chirho: <P as PassChirho>::XTyClChirho,
         name_chirho: LIdChirho<P>,
         ty_vars_chirho: LHsQTyVarsChirho<P>,
         fixity_chirho: LexicalFixityChirho,
         rhs_chirho: LHsTypeChirho<P>,
     },
     DataDeclChirho {
-        ext_chirho: P::XTyClChirho,
+        ext_chirho: <P as PassChirho>::XTyClChirho,
         name_chirho: LIdChirho<P>,
         ty_vars_chirho: LHsQTyVarsChirho<P>,
         fixity_chirho: LexicalFixityChirho,
@@ -115,7 +115,7 @@ pub enum TyClDeclChirho<P: PassChirho> {
 
 #[derive(Clone, Debug)]
 pub struct ClassDeclChirho<P: PassChirho> {
-    pub ext_chirho: P::XTyClChirho,
+    pub ext_chirho: <P as PassChirho>::XTyClChirho,
     pub context_chirho: Option<LHsContextChirho<P>>,
     pub name_chirho: LIdChirho<P>,
     pub ty_vars_chirho: LHsQTyVarsChirho<P>,
@@ -266,7 +266,7 @@ pub enum HsConDeclGADTDetailsChirho<P: PassChirho> {
 /// `forall a b. F a b = rhs`.
 #[derive(Clone, Debug)]
 pub struct FamEqnChirho<P: PassChirho, Rhs> {
-    pub ext_chirho: P::XTyClChirho,
+    pub ext_chirho: <P as PassChirho>::XTyClChirho,
     pub tycon_chirho: LIdChirho<P>,
     pub binders_chirho: HsOuterFamEqnTyVarBndrsChirho<P>,
     pub patterns_chirho: Vec<LHsTypeArgChirho<P>>,
@@ -329,7 +329,7 @@ pub enum ForeignDeclChirho<P: PassChirho> {
 
 #[derive(Clone, Debug)]
 pub struct RuleDeclChirho<P: PassChirho> {
-    pub ext_chirho: P::XRuleChirho,
+    pub ext_chirho: <P as PassChirho>::XRuleChirho,
     pub name_chirho: LChirho<HsTextChirho>,
     pub activation_chirho: ActivationChirho,
     pub binders_chirho: RuleBndrsChirho<P>,

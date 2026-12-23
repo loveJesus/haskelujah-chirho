@@ -35,14 +35,14 @@ pub type TcResultChirho<T> = Result<T, FailedChirho>;
 #[derive(Clone, Copy)]
 pub struct TcMChirho<'a> {
     pub top_chirho: &'a TcTopEnvChirho,
-    pub gbl_chirho: &'a TcGblEnvChirho<'a>,
+    pub gbl_chirho: &'a TcGblEnvChirho,
     pub lcl_chirho: &'a TcLclEnvChirho<'a>,
 }
 
 impl<'a> TcMChirho<'a> {
     pub fn new_chirho(
         top_chirho: &'a TcTopEnvChirho,
-        gbl_chirho: &'a TcGblEnvChirho<'a>,
+        gbl_chirho: &'a TcGblEnvChirho,
         lcl_chirho: &'a TcLclEnvChirho<'a>,
     ) -> Self {
         Self {
@@ -79,6 +79,39 @@ impl<'a> TcMChirho<'a> {
         change_chirho(&mut lcl_chirho);
         action_chirho(TcMChirho {
             lcl_chirho: &lcl_chirho,
+            ..self
+        })
+    }
+
+    /// `updGblEnv`: runs the action in a changed global environment.
+    pub fn with_gbl_chirho<T>(
+        self,
+        change_chirho: impl FnOnce(&mut TcGblEnvChirho),
+        action_chirho: impl FnOnce(TcMChirho<'_>) -> T,
+    ) -> T {
+        let mut gbl_chirho = self.gbl_chirho.clone();
+        change_chirho(&mut gbl_chirho);
+        action_chirho(TcMChirho {
+            gbl_chirho: &gbl_chirho,
+            ..self
+        })
+    }
+
+    /// `setXOptM` and `unsetXOptM`.
+    pub fn with_xopt_chirho<T>(
+        self,
+        extension_chirho: ExtensionChirho,
+        is_on_chirho: bool,
+        action_chirho: impl FnOnce(TcMChirho<'_>) -> T,
+    ) -> T {
+        let mut top_chirho = self.top_chirho.clone();
+        if is_on_chirho {
+            top_chirho.extensions_chirho.insert_chirho(extension_chirho);
+        } else {
+            top_chirho.extensions_chirho.remove_chirho(extension_chirho);
+        }
+        action_chirho(TcMChirho {
+            top_chirho: &top_chirho,
             ..self
         })
     }

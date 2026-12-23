@@ -6,21 +6,24 @@
 
 use std::cell::RefCell;
 use std::collections::HashSet;
+use std::rc::Rc;
 
 use haskelujah_flags_chirho::extension_chirho::{ExtensionChirho, ExtensionSetChirho};
+use haskelujah_flags_chirho::warning_chirho::WarningFlagsChirho;
 use haskelujah_span_chirho::SpanChirho;
 use haskelujah_syntax_chirho::hs_chirho::{ModuleChirho, NameChirho};
 
 use super::message_chirho::MessagesChirho;
 use crate::checker_chirho::constraint_chirho::{ErrCtxtsChirho, WantedConstraintsChirho};
 use crate::checker_chirho::environment_chirho::{FamInstEnvChirho, InstEnvChirho, InstEnvsChirho};
-use crate::checker_chirho::things_chirho::{DataConChirho, FieldLabelChirho};
 use crate::checker_chirho::types_chirho::{TcLevelChirho, TypeChirho};
+use crate::rename_chirho::{RnGblEnvChirho, RnLclEnvChirho};
 
 /// The part of GHC's `DynFlags` that the checker's answers depend on.
 #[derive(Clone, Debug)]
 pub struct TcTopEnvChirho {
     pub extensions_chirho: ExtensionSetChirho,
+    pub warnings_chirho: WarningFlagsChirho,
     /// `-fdefer-type-errors`.
     pub defer_type_errors_chirho: bool,
     /// `-fdefer-typed-holes`.
@@ -29,6 +32,8 @@ pub struct TcTopEnvChirho {
     pub defer_out_of_scope_chirho: bool,
     /// `-XSafe` or `-XTrustworthy`.
     pub safe_haskell_chirho: bool,
+    /// `safeImportsOn`: a `safe` import may be written, since a mode of Safe Haskell is on.
+    pub safe_imports_chirho: bool,
     /// `-fsolve-constant-dicts`, on with optimisation.
     pub solve_constant_dicts_chirho: bool,
     /// `-fspecialise-incoherents`.
@@ -50,10 +55,12 @@ impl TcTopEnvChirho {
     pub fn new_chirho(extensions_chirho: ExtensionSetChirho) -> Self {
         Self {
             extensions_chirho,
+            warnings_chirho: WarningFlagsChirho::default(),
             defer_type_errors_chirho: false,
             defer_typed_holes_chirho: false,
             defer_out_of_scope_chirho: false,
             safe_haskell_chirho: false,
+            safe_imports_chirho: false,
             solve_constant_dicts_chirho: false,
             specialise_incoherents_chirho: true,
             givens_fuel_chirho: 3,
@@ -77,17 +84,6 @@ impl TcTopEnvChirho {
     }
 }
 
-/// What the solver asks of the names in scope at the top level.
-pub trait GlobalScopeChirho {
-    /// Whether the constructor can be written here, so that `Coercible` may look through its
-    /// newtype. A constructor that is used so counts as used.
-    fn data_con_in_scope_chirho(&self, con_chirho: DataConChirho) -> bool;
-
-    /// Whether the record field can be written here, so that `HasField` may select it. A
-    /// field that is used so counts as used.
-    fn field_in_scope_chirho(&self, label_chirho: &FieldLabelChirho) -> bool;
-}
-
 /// `ClassDefaults`: the types to try for a class.
 #[derive(Clone, Debug)]
 pub struct ClassDefaultsChirho {
@@ -95,19 +91,34 @@ pub struct ClassDefaultsChirho {
     pub cd_types_chirho: Vec<TypeChirho>,
 }
 
-/// `TcGblEnv`: the module being checked.
-pub struct TcGblEnvChirho<'a> {
+/// `TcGblEnv`: the module being checked. What is large in it is shared, so that a scope can
+/// have its own.
+#[derive(Clone)]
+pub struct TcGblEnvChirho {
     pub tcg_mod_chirho: ModuleChirho,
-    pub tcg_inst_env_chirho: InstEnvChirho,
-    pub tcg_fam_inst_env_chirho: FamInstEnvChirho,
+    pub tcg_inst_env_chirho: Rc<InstEnvChirho>,
+    pub tcg_fam_inst_env_chirho: Rc<FamInstEnvChirho>,
     /// `tcVisibleOrphanMods`: the modules below this one.
-    pub tcg_visible_chirho: HashSet<ModuleChirho>,
-    pub tcg_scope_chirho: &'a dyn GlobalScopeChirho,
+    pub tcg_visible_chirho: Rc<HashSet<ModuleChirho>>,
+    /// The names, which the renamer looks after.
+    pub tcg_rn_chirho: RnGblEnvChirho,
     /// `tcg_default`: from `default` declarations, here or imported.
-    pub tcg_default_chirho: Vec<ClassDefaultsChirho>,
+    pub tcg_default_chirho: Rc<Vec<ClassDefaultsChirho>>,
 }
 
-impl TcGblEnvChirho<'_> {
+impl TcGblEnvChirho {
+    /// The environment of a module before anything is known of it.
+    pub fn new_chirho(module_chirho: ModuleChirho, names_chirho: RnGblEnvChirho) -> Self {
+        Self {
+            tcg_mod_chirho: module_chirho,
+            tcg_inst_env_chirho: Rc::default(),
+            tcg_fam_inst_env_chirho: Rc::default(),
+            tcg_visible_chirho: Rc::default(),
+            tcg_rn_chirho: names_chirho,
+            tcg_default_chirho: Rc::default(),
+        }
+    }
+
     /// `tcGetInstEnvs`.
     pub fn inst_envs_chirho(&self) -> InstEnvsChirho<'_> {
         InstEnvsChirho {
@@ -127,6 +138,8 @@ pub struct TcLclEnvChirho<'a> {
     /// Whether the code is in a typed Template Haskell quotation (`TypedBrack` of
     /// `tcl_th_ctxt`), where representations need not be known.
     pub tcl_typed_bracket_chirho: bool,
+    /// The names in scope here.
+    pub tcl_rn_chirho: RnLclEnvChirho,
     /// Where new constraints go.
     pub tcl_lie_chirho: &'a RefCell<WantedConstraintsChirho>,
     /// Where messages go.
@@ -145,6 +158,7 @@ impl<'a> TcLclEnvChirho<'a> {
             tcl_in_gen_code_chirho: false,
             tcl_tclvl_chirho: TcLevelChirho::TOP_CHIRHO,
             tcl_typed_bracket_chirho: false,
+            tcl_rn_chirho: RnLclEnvChirho::default(),
             tcl_lie_chirho: lie_chirho,
             tcl_errs_chirho: errs_chirho,
         }

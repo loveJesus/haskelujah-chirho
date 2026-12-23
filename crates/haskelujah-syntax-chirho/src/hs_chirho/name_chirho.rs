@@ -85,6 +85,36 @@ impl NameSpaceChirho {
     pub fn is_value_level_chirho(self) -> bool {
         !self.is_type_level_chirho()
     }
+
+    /// `isTermVarOrFieldNameSpace`.
+    pub fn is_term_var_or_field_chirho(self) -> bool {
+        matches!(self, Self::VarNameChirho | Self::FldNameChirho { .. })
+    }
+
+    /// `demoteNameSpace`: the term-level space beside a type-level one.
+    pub fn demote_chirho(self) -> Option<Self> {
+        self.demote_tc_cls_chirho()
+            .or_else(|| self.demote_tv_chirho())
+    }
+
+    /// `demoteTcClsNameSpace`.
+    pub fn demote_tc_cls_chirho(self) -> Option<Self> {
+        self.is_tc_cls_chirho().then_some(Self::DataNameChirho)
+    }
+
+    /// `demoteTvNameSpace`.
+    pub fn demote_tv_chirho(self) -> Option<Self> {
+        self.is_tv_chirho().then_some(Self::VarNameChirho)
+    }
+
+    /// `promoteNameSpace`.
+    pub fn promote_chirho(self) -> Option<Self> {
+        match self {
+            Self::DataNameChirho => Some(Self::TcClsNameChirho),
+            Self::VarNameChirho => Some(Self::TvNameChirho),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -124,6 +154,35 @@ impl OccNameChirho {
         }
     }
 
+    /// `promoteOccName`: an operator of terms is a type constructor among types.
+    pub fn promote_chirho(self) -> Option<Self> {
+        let space_chirho = self.space_chirho.promote_chirho()?;
+        let is_operator_chirho =
+            space_chirho.is_tv_chirho() && is_var_symbol_chirho(&self.text_chirho);
+        Some(self.in_space_chirho(if is_operator_chirho {
+            NameSpaceChirho::TcClsNameChirho
+        } else {
+            space_chirho
+        }))
+    }
+
+    /// `mkRecFieldOccFS`, and `varToRecFieldOcc` of a variable: the field of the record
+    /// whose first constructor has this name.
+    pub fn field_chirho(con_chirho: SymbolChirho, text_chirho: SymbolChirho) -> Self {
+        Self::new_chirho(
+            NameSpaceChirho::FldNameChirho {
+                parent_chirho: con_chirho,
+            },
+            text_chirho,
+        )
+    }
+
+    /// `recFieldToVarOcc`.
+    #[must_use]
+    pub fn field_to_var_chirho(self) -> Self {
+        self.in_space_chirho(NameSpaceChirho::VarNameChirho)
+    }
+
     /// `isSymOcc`: written between operands without backquotes.
     pub fn is_symbol_chirho(self) -> bool {
         is_symbolic_text_chirho(&self.text_chirho)
@@ -144,6 +203,11 @@ pub fn is_symbolic_text_chirho(text_chirho: &str) -> bool {
         return "!#$%&*+./<=>?@\\^|~-:".contains(first_chirho);
     }
     !first_chirho.is_alphabetic() && !matches!(first_chirho, '\u{2018}'..='\u{201f}')
+}
+
+/// `isLexVarSym`: an operator that is no constructor.
+pub fn is_var_symbol_chirho(text_chirho: &str) -> bool {
+    is_symbolic_text_chirho(text_chirho) && !text_chirho.starts_with(':')
 }
 
 /// Whether GHC's own notation spells the name, so that no source can bind or hide it.
@@ -174,6 +238,9 @@ struct NameDataChirho {
 pub struct NameChirho(&'static NameDataChirho);
 
 static NEXT_UNIQUE_CHIRHO: AtomicU32 = AtomicU32::new(1);
+
+/// `unboundKey`: the unique that all names for things not in scope share.
+const UNBOUND_UNIQUE_CHIRHO: u32 = 0;
 
 /// `newUnique`.
 pub fn new_unique_chirho() -> u32 {
@@ -253,6 +320,38 @@ impl NameChirho {
             sort_chirho: NameSortChirho::SystemChirho,
             span_chirho,
         })
+    }
+
+    /// `mkUnboundName`: what a name that is not in scope is renamed to, so that the rest can
+    /// still be looked at. All of them are equal.
+    pub fn unbound_chirho(occ_chirho: OccNameChirho) -> Self {
+        leak_name_chirho(NameDataChirho {
+            unique_chirho: UNBOUND_UNIQUE_CHIRHO,
+            occ_chirho,
+            sort_chirho: NameSortChirho::InternalChirho,
+            span_chirho: SpanChirho::DUMMY_CHIRHO,
+        })
+    }
+
+    /// `isUnboundName`.
+    pub fn is_unbound_chirho(self) -> bool {
+        self.0.unique_chirho == UNBOUND_UNIQUE_CHIRHO
+    }
+
+    /// `externaliseName`: an internal name as one that the module defines.
+    #[must_use]
+    pub fn externalise_chirho(self, module_chirho: ModuleChirho) -> Self {
+        let name_chirho = leak_name_chirho(NameDataChirho {
+            unique_chirho: self.0.unique_chirho,
+            occ_chirho: self.0.occ_chirho,
+            sort_chirho: NameSortChirho::ExternalChirho(module_chirho),
+            span_chirho: self.0.span_chirho,
+        });
+        NAME_CACHE_CHIRHO
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert((module_chirho, self.0.occ_chirho), name_chirho);
+        name_chirho
     }
 
     /// `tidyNameOcc`: the same name, spelled otherwise. A system name becomes an internal

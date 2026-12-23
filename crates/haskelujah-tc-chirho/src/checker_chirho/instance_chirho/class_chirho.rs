@@ -339,7 +339,7 @@ impl TcMChirho<'_> {
             && !rep_con_chirho.is_new_ty_con_chirho()
             && data_cons_chirho.iter().all(|data_con_chirho| {
                 self.gbl_chirho
-                    .tcg_scope_chirho
+                    .tcg_rn_chirho
                     .data_con_in_scope_chirho(*data_con_chirho)
             });
         if !suits_chirho {
@@ -416,7 +416,7 @@ impl TcMChirho<'_> {
             })?;
         if !self
             .gbl_chirho
-            .tcg_scope_chirho
+            .tcg_rn_chirho
             .field_in_scope_chirho(label_chirho)
         {
             return None;

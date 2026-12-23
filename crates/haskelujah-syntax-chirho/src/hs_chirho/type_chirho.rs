@@ -64,12 +64,12 @@ pub enum HsTypeChirho<P: PassChirho> {
     /// `*` where it means `Type`.
     HsStarTyChirho,
     HsKindSigChirho(LHsTypeChirho<P>, LHsKindChirho<P>),
-    HsSpliceTyChirho(P::XSpliceChirho, HsUntypedSpliceChirho<P>),
+    HsSpliceTyChirho(<P as PassChirho>::XSpliceChirho, HsUntypedSpliceChirho<P>),
     HsExplicitListTyChirho(PromotionFlagChirho, Vec<LHsTypeChirho<P>>),
     HsExplicitTupleTyChirho(PromotionFlagChirho, Vec<LHsTypeChirho<P>>),
     HsTyLitChirho(HsTyLitChirho),
     HsWildCardTyChirho,
-    XHsTypeChirho(P::XTypeChirho),
+    XHsTypeChirho(<P as PassChirho>::XTypeChirho),
 }
 
 /// Whether parentheses that may hold constraints or types do so is not known until kinds
@@ -121,34 +121,34 @@ pub enum HsBndrVisChirho {
 /// `LHsQTyVars`: the binders of a type or class declaration.
 #[derive(Clone, Debug)]
 pub struct LHsQTyVarsChirho<P: PassChirho> {
-    pub ext_chirho: P::XQTvsChirho,
+    pub ext_chirho: <P as PassChirho>::XQTvsChirho,
     pub explicit_chirho: Vec<LHsTyVarBndrChirho<HsBndrVisChirho, P>>,
 }
 
 /// The variables an outermost `forall` binds, or, without one, those the body mentions.
 #[derive(Clone, Debug)]
 pub enum HsOuterTyVarBndrsChirho<Flag, P: PassChirho> {
-    HsOuterImplicitChirho(P::XOuterImplicitChirho),
+    HsOuterImplicitChirho(<P as PassChirho>::XOuterImplicitChirho),
     HsOuterExplicitChirho(Vec<LHsTyVarBndrChirho<Flag, P>>),
 }
 
 #[derive(Clone, Debug)]
 pub struct HsWildCardBndrsChirho<P: PassChirho, Thing> {
-    pub ext_chirho: P::XWildCardsChirho,
+    pub ext_chirho: <P as PassChirho>::XWildCardsChirho,
     pub body_chirho: Thing,
 }
 
 /// The type in `(p :: t)`, whose variables it may bind.
 #[derive(Clone, Debug)]
 pub struct HsPatSigTypeChirho<P: PassChirho> {
-    pub ext_chirho: P::XPatSigChirho,
+    pub ext_chirho: <P as PassChirho>::XPatSigChirho,
     pub body_chirho: LHsTypeChirho<P>,
 }
 
 /// The type in a pattern `@t` or `type t`.
 #[derive(Clone, Debug)]
 pub struct HsTyPatChirho<P: PassChirho> {
-    pub ext_chirho: P::XTyPatChirho,
+    pub ext_chirho: <P as PassChirho>::XTyPatChirho,
     pub body_chirho: LHsTypeChirho<P>,
 }
 
@@ -176,6 +176,6 @@ pub struct HsConDeclFieldChirho<P: PassChirho> {
 
 #[derive(Clone, Debug)]
 pub struct FieldOccChirho<P: PassChirho> {
-    pub ext_chirho: P::XFieldOccChirho,
+    pub ext_chirho: <P as PassChirho>::XFieldOccChirho,
     pub label_chirho: LIdChirho<P>,
 }

@@ -35,19 +35,19 @@ pub enum HsValBindsChirho<P: PassChirho> {
     /// As written.
     ValBindsChirho(LHsBindsChirho<P>, Vec<LSigChirho<P>>),
     /// In dependency order, after renaming.
-    XValBindsChirho(P::XValBindsChirho),
+    XValBindsChirho(<P as PassChirho>::XValBindsChirho),
 }
 
 #[derive(Clone, Debug)]
 pub enum HsBindChirho<P: PassChirho> {
     /// A function, or a variable without patterns: all its equations.
     FunBindChirho {
-        ext_chirho: P::XBindChirho,
+        ext_chirho: <P as PassChirho>::XBindChirho,
         id_chirho: LIdChirho<P>,
         matches_chirho: MatchGroupChirho<P, LHsExprChirho<P>>,
     },
     PatBindChirho {
-        ext_chirho: P::XBindChirho,
+        ext_chirho: <P as PassChirho>::XBindChirho,
         lhs_chirho: LPatChirho<P>,
         multiplicity_chirho: HsMultAnnChirho<LHsTypeChirho<P>>,
         rhs_chirho: GRHSsChirho<P, LHsExprChirho<P>>,
@@ -57,7 +57,7 @@ pub enum HsBindChirho<P: PassChirho> {
 
 #[derive(Clone, Debug)]
 pub struct PatSynBindChirho<P: PassChirho> {
-    pub ext_chirho: P::XBindChirho,
+    pub ext_chirho: <P as PassChirho>::XBindChirho,
     pub id_chirho: LIdChirho<P>,
     pub args_chirho: HsPatSynDetailsChirho<P>,
     pub definition_chirho: LPatChirho<P>,
@@ -105,7 +105,7 @@ pub enum SigChirho<P: PassChirho> {
     SpecSigChirho(LIdChirho<P>, Vec<LHsSigTypeChirho<P>>, InlinePragmaChirho),
     /// `{-# SPECIALISE forall x. f x True #-}`.
     SpecSigEChirho(
-        P::XSpecSigEChirho,
+        <P as PassChirho>::XSpecSigEChirho,
         RuleBndrsChirho<P>,
         LHsExprChirho<P>,
         InlinePragmaChirho,
