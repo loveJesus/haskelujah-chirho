@@ -278,10 +278,8 @@ impl GreenBuilderChirho {
         let (root_kind_chirho, children_chirho) = self.stack_chirho.pop().unwrap();
 
         // Happy path: root has exactly one node child.
-        if children_chirho.len() == 1 {
-            if let GreenElementChirho::NodeChirho(n_chirho) = &children_chirho[0] {
-                return Arc::clone(n_chirho);
-            }
+        if let [GreenElementChirho::NodeChirho(n_chirho)] = children_chirho.as_slice() {
+            return Arc::clone(n_chirho);
         }
 
         // Fallback: wrap whatever children exist into a root node.

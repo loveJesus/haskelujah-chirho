@@ -8,6 +8,7 @@
 
 pub mod cst_chirho;
 pub mod green_chirho;
+pub mod hs_chirho;
 pub mod token_chirho;
 
 use std::fs;
