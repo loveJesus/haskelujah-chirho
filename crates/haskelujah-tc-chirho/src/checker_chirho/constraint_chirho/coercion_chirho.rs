@@ -213,11 +213,11 @@ impl CoercionChirho {
     }
 
     /// `mkCoVarCo`.
-    pub fn co_var_chirho(var: IdChirho) -> Self {
+    pub fn co_var_chirho(var_chirho: IdChirho) -> Self {
         let holes_chirho = RewriterSetChirho::default();
         Self::UsesChirho(Rc::new(CoercionUsesChirho {
             holes_chirho,
-            co_vars_chirho: vec![var],
+            co_vars_chirho: vec![var_chirho],
         }))
     }
 
@@ -246,7 +246,7 @@ impl CoercionChirho {
         }
         let mut co_vars_chirho = own_chirho.co_vars_chirho.clone();
         co_vars_chirho.extend(others_chirho.co_vars_chirho.iter().copied());
-        co_vars_chirho.sort_unstable_by_key(|var| var.unique_chirho());
+        co_vars_chirho.sort_unstable_by_key(|var_chirho| var_chirho.unique_chirho());
         co_vars_chirho.dedup();
         Self::UsesChirho(Rc::new(CoercionUsesChirho {
             holes_chirho: own_chirho

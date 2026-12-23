@@ -73,7 +73,7 @@ impl TcSChirho<'_> {
                     && eq_can_rewrite_fr_chirho(role_chirho, other_role_chirho))
         };
         self.with_inerts_chirho(|inerts_chirho| {
-            let find = |lhs_chirho: CanEqLhsChirho, rhs_chirho: TypeChirho| {
+            let find_chirho = |lhs_chirho: CanEqLhsChirho, rhs_chirho: TypeChirho| {
                 inerts_chirho
                     .inert_cans_chirho
                     .find_eq_chirho(lhs_chirho)
@@ -84,8 +84,8 @@ impl TcSChirho<'_> {
                     })
                     .map(|other_chirho| other_chirho.eq_ev_chirho.clone())
             };
-            find(eq_chirho.eq_lhs_chirho, eq_chirho.eq_rhs_chirho).or_else(|| {
-                find(
+            find_chirho(eq_chirho.eq_lhs_chirho, eq_chirho.eq_rhs_chirho).or_else(|| {
+                find_chirho(
                     CanEqLhsChirho::new_chirho(eq_chirho.eq_rhs_chirho)?,
                     eq_chirho.eq_lhs_chirho.type_chirho(),
                 )
@@ -140,12 +140,12 @@ impl TcSChirho<'_> {
         {
             return Ok(());
         }
-        for (swapped_chirho, first, second_chirho) in [
+        for (swapped_chirho, first_chirho, second_chirho) in [
             (SwapFlagChirho::NotSwappedChirho, left_chirho, right_chirho),
             (SwapFlagChirho::IsSwappedChirho, right_chirho, left_chirho),
         ] {
             let Some((class_chirho, args_chirho)) =
-                box_eq_pred_chirho(rel_chirho, first, second_chirho)
+                box_eq_pred_chirho(rel_chirho, first_chirho, second_chirho)
             else {
                 return Ok(());
             };
@@ -161,7 +161,7 @@ impl TcSChirho<'_> {
                     &RewriterSetChirho::default(),
                     evidence_chirho,
                     swapped_chirho,
-                    ReductionChirho::refl_chirho(first),
+                    ReductionChirho::refl_chirho(first_chirho),
                     ReductionChirho::refl_chirho(second_chirho),
                 )
             } else {
@@ -256,13 +256,13 @@ impl TcSChirho<'_> {
         Ok(self.unify_fun_deps_chirho(
             evidence_chirho,
             EqRelChirho::NomEqChirho,
-            |tc_chirho, env| {
-                let env = UnifyEnvChirho {
-                    u_loc_chirho: env.u_loc_chirho.bump_depth_chirho(),
-                    ..env.clone()
+            |tc_chirho, env_chirho| {
+                let env_chirho = UnifyEnvChirho {
+                    u_loc_chirho: env_chirho.u_loc_chirho.bump_depth_chirho(),
+                    ..env_chirho.clone()
                 };
                 for (left_chirho, right_chirho) in equations_chirho.iter().rev() {
-                    tc_chirho.u_type_chirho(&env, *left_chirho, *right_chirho);
+                    tc_chirho.u_type_chirho(&env_chirho, *left_chirho, *right_chirho);
                 }
             },
         ))

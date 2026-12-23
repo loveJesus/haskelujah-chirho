@@ -412,8 +412,8 @@ impl TcMChirho<'_> {
         vars_chirho
             .iter_chirho()
             .filter(|var_chirho| var_chirho.is_promotable_meta_ty_var_chirho())
-            .fold(false, |any, var_chirho| {
-                self.promote_meta_ty_var_to_chirho(level_chirho, var_chirho) || any
+            .fold(false, |any_chirho, var_chirho| {
+                self.promote_meta_ty_var_to_chirho(level_chirho, var_chirho) || any_chirho
             })
     }
 }

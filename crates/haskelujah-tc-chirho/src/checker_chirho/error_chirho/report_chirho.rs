@@ -164,7 +164,7 @@ impl SolverReportChirho {
             Self::UserTypeErrorChirho(_) => 64725,
             Self::UnsatisfiableErrorChirho(_) => 22250,
             Self::ReportHoleErrorChirho(_) => 88464,
-            Self::CannotUnifyVariableChirho(_, reason) => reason.code_chirho(),
+            Self::CannotUnifyVariableChirho(_, reason_chirho) => reason_chirho.code_chirho(),
             Self::MismatchChirho(mismatch_chirho) => mismatch_chirho.code_chirho(),
             Self::FixedRuntimeRepErrorChirho(_) => 55287,
             Self::UnboundImplicitParamsChirho(_) => 91416,

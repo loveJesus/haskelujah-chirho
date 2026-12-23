@@ -183,7 +183,7 @@ impl EvExprChirho {
     /// `evExprCoercion_maybe`.
     pub fn coercion_maybe_chirho(&self) -> Option<CoercionChirho> {
         match self {
-            Self::VarChirho(var) => Some(CoercionChirho::co_var_chirho(*var)),
+            Self::VarChirho(var_chirho) => Some(CoercionChirho::co_var_chirho(*var_chirho)),
             Self::CoercionChirho(co_chirho) => Some(co_chirho.clone()),
             Self::CastChirho(term_chirho, co_chirho) => term_chirho
                 .coercion_maybe_chirho()
@@ -211,10 +211,10 @@ impl EvExprChirho {
             Self::TyAppChirho(term_chirho, _) | Self::TyLamChirho(_, term_chirho) => {
                 term_chirho.add_needed_chirho(needed_chirho)
             }
-            Self::LamChirho(var, body_chirho) => {
+            Self::LamChirho(var_chirho, body_chirho) => {
                 let mut inner_chirho = IdSetChirho::default();
                 body_chirho.add_needed_chirho(&mut inner_chirho);
-                inner_chirho.remove_chirho(*var);
+                inner_chirho.remove_chirho(*var_chirho);
                 needed_chirho.union_chirho(&inner_chirho);
             }
             Self::CoercionChirho(co_chirho) => {
@@ -339,12 +339,12 @@ impl EvTermChirho {
                             .eb_rhs_chirho
                             .add_needed_chirho(&mut inner_chirho)
                     });
-                    for var in function_chirho.et_given_chirho.iter().chain(
+                    for var_chirho in function_chirho.et_given_chirho.iter().chain(
                         binds_chirho
                             .iter()
                             .map(|bind_chirho| &bind_chirho.eb_lhs_chirho),
                     ) {
-                        inner_chirho.remove_chirho(*var);
+                        inner_chirho.remove_chirho(*var_chirho);
                     }
                     needed_chirho.union_chirho(&inner_chirho);
                 }
@@ -435,9 +435,9 @@ impl EvBindMapChirho {
     }
 
     /// `lookupEvBind`.
-    pub fn get_chirho(&self, var: EvVarChirho) -> Option<&EvBindChirho> {
+    pub fn get_chirho(&self, var_chirho: EvVarChirho) -> Option<&EvBindChirho> {
         self.binds_chirho
-            .get(self.places_chirho.get(&var.unique_chirho())?)
+            .get(self.places_chirho.get(&var_chirho.unique_chirho())?)
     }
 
     /// The binding of the variable with this unique.
@@ -446,8 +446,8 @@ impl EvBindMapChirho {
             .get(self.places_chirho.get(&unique_chirho)?)
     }
 
-    pub fn contains_chirho(&self, var: EvVarChirho) -> bool {
-        self.places_chirho.contains_key(&var.unique_chirho())
+    pub fn contains_chirho(&self, var_chirho: EvVarChirho) -> bool {
+        self.places_chirho.contains_key(&var_chirho.unique_chirho())
     }
 
     /// `evBindMapBinds`.
@@ -668,11 +668,11 @@ impl HsWrapperChirho {
         vars_chirho
             .iter()
             .rev()
-            .fold(body_chirho, |wrap_chirho, var| {
+            .fold(body_chirho, |wrap_chirho, var_chirho| {
                 Self::WpFunChirho(
                     Rc::default(),
                     Rc::new(wrap_chirho),
-                    ScaledChirho::new_chirho(var.mult_chirho(), var.type_chirho()),
+                    ScaledChirho::new_chirho(var_chirho.mult_chirho(), var_chirho.type_chirho()),
                 )
             })
     }
@@ -705,7 +705,7 @@ impl HsWrapperChirho {
         Self::ev_apps_chirho(
             vars_chirho
                 .iter()
-                .map(|var| EvExprChirho::VarChirho(*var).into()),
+                .map(|var_chirho| EvExprChirho::VarChirho(*var_chirho).into()),
         )
     }
 
@@ -720,8 +720,8 @@ impl HsWrapperChirho {
         vars_chirho
             .iter()
             .rev()
-            .fold(Self::WpHoleChirho, |wrap_chirho, var| {
-                Self::WpTyLamChirho(*var).after_chirho(wrap_chirho)
+            .fold(Self::WpHoleChirho, |wrap_chirho, var_chirho| {
+                Self::WpTyLamChirho(*var_chirho).after_chirho(wrap_chirho)
             })
     }
 
@@ -730,8 +730,8 @@ impl HsWrapperChirho {
         vars_chirho
             .iter()
             .rev()
-            .fold(Self::WpHoleChirho, |wrap_chirho, var| {
-                Self::WpEvLamChirho(*var).after_chirho(wrap_chirho)
+            .fold(Self::WpHoleChirho, |wrap_chirho, var_chirho| {
+                Self::WpEvLamChirho(*var_chirho).after_chirho(wrap_chirho)
             })
     }
 

@@ -450,7 +450,7 @@ fn call_stack_expr_chirho(
                 lookup_data_con_chirho(name_chirho(OccNameChirho::data_chirho("SrcLoc")))
                     .expect("GHC.Internal.Stack.Types has SrcLoc")
                     .ty_con_chirho();
-            let string = mk_ty_con_app_chirho(
+            let string_chirho = mk_ty_con_app_chirho(
                 ty_con_chirho(TyConKeyChirho::ListKeyChirho),
                 &[ty_con_ty_chirho(TyConKeyChirho::CharKeyChirho)],
             );
@@ -462,7 +462,7 @@ fn call_stack_expr_chirho(
             let text_chirho = called_chirho.text_chirho().chars().map(u32::from).collect();
             let site_chirho = EvExprChirho::id_app_chirho(
                 pair_chirho,
-                &[string, mk_ty_con_ty_chirho(src_loc_chirho)],
+                &[string_chirho, mk_ty_con_ty_chirho(src_loc_chirho)],
                 [
                     EvExprChirho::LitChirho(EvLitChirho::StringLitChirho(text_chirho)),
                     EvExprChirho::LitChirho(EvLitChirho::SrcLocLitChirho(*span_chirho)),

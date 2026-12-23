@@ -217,14 +217,14 @@ impl TcMChirho<'_> {
         right_chirho: TypeChirho,
     ) -> CoercionChirho {
         let deferred_chirho = RefCell::default();
-        let env = UnifyEnvChirho {
+        let env_chirho = UnifyEnvChirho {
             u_role_chirho: RoleChirho::NominalChirho,
             u_loc_chirho: self.ct_loc_chirho(origin_chirho, Some(t_or_k_chirho)),
             u_rewriters_chirho: RewriterSetChirho::default(),
             u_defer_chirho: &deferred_chirho,
             u_unified_chirho: None,
         };
-        let co_chirho = self.u_type_chirho(&env, left_chirho, right_chirho);
+        let co_chirho = self.u_type_chirho(&env_chirho, left_chirho, right_chirho);
         self.emit_simples_chirho(deferred_chirho.into_inner());
         co_chirho
     }
@@ -232,21 +232,22 @@ impl TcMChirho<'_> {
     /// `uType_defer`.
     fn u_type_defer_chirho(
         self,
-        env: &UnifyEnvChirho<'_>,
+        env_chirho: &UnifyEnvChirho<'_>,
         left_chirho: TypeChirho,
         right_chirho: TypeChirho,
     ) -> CoercionChirho {
         let evidence_chirho = self.new_wanted_with_chirho(
-            env.u_loc_chirho.clone(),
-            env.u_rewriters_chirho.clone(),
+            env_chirho.u_loc_chirho.clone(),
+            env_chirho.u_rewriters_chirho.clone(),
             mk_eq_pred_chirho(
-                EqRelChirho::of_role_chirho(env.u_role_chirho),
+                EqRelChirho::of_role_chirho(env_chirho.u_role_chirho),
                 left_chirho,
                 right_chirho,
             ),
         );
         let co_chirho = evidence_chirho.coercion_chirho();
-        env.u_defer_chirho
+        env_chirho
+            .u_defer_chirho
             .borrow_mut()
             .push(CtChirho::CNonCanonicalChirho(evidence_chirho));
         co_chirho
@@ -255,16 +256,16 @@ impl TcMChirho<'_> {
     /// `uType`.
     pub fn u_type_chirho(
         self,
-        env: &UnifyEnvChirho<'_>,
+        env_chirho: &UnifyEnvChirho<'_>,
         left_chirho: TypeChirho,
         right_chirho: TypeChirho,
     ) -> CoercionChirho {
         if left_chirho.same_chirho(right_chirho) {
             return CoercionChirho::ReflChirho;
         }
-        if env.u_role_chirho == RoleChirho::PhantomChirho {
+        if env_chirho.u_role_chirho == RoleChirho::PhantomChirho {
             // Any two types of one kind are equal here.
-            let kinds_chirho = env.for_kinds_chirho(left_chirho, right_chirho);
+            let kinds_chirho = env_chirho.for_kinds_chirho(left_chirho, right_chirho);
             return self
                 .u_type_chirho(
                     &kinds_chirho,
@@ -273,22 +274,29 @@ impl TcMChirho<'_> {
                 )
                 .and_chirho(&CoercionChirho::axiom_chirho());
         }
-        self.u_type_go_chirho(env, (left_chirho, right_chirho), left_chirho, right_chirho)
+        self.u_type_go_chirho(
+            env_chirho,
+            (left_chirho, right_chirho),
+            left_chirho,
+            right_chirho,
+        )
     }
 
     /// The loop of `uType`; the pair is what it began with.
     fn u_type_go_chirho(
         self,
-        env: &UnifyEnvChirho<'_>,
+        env_chirho: &UnifyEnvChirho<'_>,
         whole_chirho: (TypeChirho, TypeChirho),
         left_chirho: TypeChirho,
         right_chirho: TypeChirho,
     ) -> CoercionChirho {
         if let TypeNodeChirho::TyVarTyChirho(var_chirho) = left_chirho.node_chirho() {
             return match var_chirho.solution_chirho() {
-                Some(solution_chirho) => self.u_type_chirho(env, solution_chirho, whole_chirho.1),
+                Some(solution_chirho) => {
+                    self.u_type_chirho(env_chirho, solution_chirho, whole_chirho.1)
+                }
                 None => self.u_unfilled_var_chirho(
-                    env,
+                    env_chirho,
                     SwapFlagChirho::NotSwappedChirho,
                     var_chirho,
                     right_chirho,
@@ -297,9 +305,11 @@ impl TcMChirho<'_> {
         }
         if let TypeNodeChirho::TyVarTyChirho(var_chirho) = right_chirho.node_chirho() {
             return match var_chirho.solution_chirho() {
-                Some(solution_chirho) => self.u_type_chirho(env, whole_chirho.0, solution_chirho),
+                Some(solution_chirho) => {
+                    self.u_type_chirho(env_chirho, whole_chirho.0, solution_chirho)
+                }
                 None => self.u_unfilled_var_chirho(
-                    env,
+                    env_chirho,
                     SwapFlagChirho::IsSwappedChirho,
                     var_chirho,
                     left_chirho,
@@ -315,17 +325,17 @@ impl TcMChirho<'_> {
             return CoercionChirho::ReflChirho;
         }
         if let Some(expanded_chirho) = core_view_chirho(left_chirho) {
-            return self.u_type_go_chirho(env, whole_chirho, expanded_chirho, right_chirho);
+            return self.u_type_go_chirho(env_chirho, whole_chirho, expanded_chirho, right_chirho);
         }
         if let Some(expanded_chirho) = core_view_chirho(right_chirho) {
-            return self.u_type_go_chirho(env, whole_chirho, left_chirho, expanded_chirho);
+            return self.u_type_go_chirho(env_chirho, whole_chirho, left_chirho, expanded_chirho);
         }
-        let role_chirho = env.u_role_chirho;
+        let role_chirho = env_chirho.u_role_chirho;
         let defer_chirho = || {
             if eq_type_chirho(left_chirho, right_chirho) {
                 CoercionChirho::ReflChirho
             } else {
-                self.u_type_defer_chirho(env, whole_chirho.0, whole_chirho.1)
+                self.u_type_defer_chirho(env_chirho, whole_chirho.0, whole_chirho.1)
             }
         };
         match (left_chirho.node_chirho(), right_chirho.node_chirho()) {
@@ -344,12 +354,12 @@ impl TcMChirho<'_> {
                 },
             ) if ft_af_chirho.is_visible_chirho() && ft_af_chirho == right_af_chirho => {
                 let mult_chirho = self.u_type_chirho(
-                    &env.with_role_chirho(RoleChirho::NominalChirho),
+                    &env_chirho.with_role_chirho(RoleChirho::NominalChirho),
                     ft_mult_chirho,
                     right_mult_chirho,
                 );
-                let arg_chirho = self.u_type_chirho(env, ft_arg_chirho, right_arg_chirho);
-                let res_chirho = self.u_type_chirho(env, ft_res_chirho, right_res_chirho);
+                let arg_chirho = self.u_type_chirho(env_chirho, ft_arg_chirho, right_arg_chirho);
+                let res_chirho = self.u_type_chirho(env_chirho, ft_res_chirho, right_res_chirho);
                 mult_chirho.and_chirho(&arg_chirho).and_chirho(&res_chirho)
             }
             (TypeNodeChirho::TyConAppChirho(con_chirho, _), _)
@@ -375,7 +385,7 @@ impl TcMChirho<'_> {
                     .zip(visible_chirho)
                     .zip(con_chirho.ty_con_roles_x_chirho(role_chirho))
                     .fold(CoercionChirho::ReflChirho, |co_chirho, (((left_chirho, right_chirho), visible_chirho), role_chirho)| {
-                        co_chirho.and_chirho(&self.u_type_chirho(&env.for_argument_chirho(visible_chirho, role_chirho), *left_chirho, *right_chirho))
+                        co_chirho.and_chirho(&self.u_type_chirho(&env_chirho.for_argument_chirho(visible_chirho, role_chirho), *left_chirho, *right_chirho))
                     })
             }
             (
@@ -388,7 +398,7 @@ impl TcMChirho<'_> {
                 TypeNodeChirho::AppTyChirho(..) | TypeNodeChirho::TyConAppChirho(..),
             ) => {
                 let visible_chirho = is_next_arg_visible_chirho(function_chirho);
-                self.u_type_app_chirho(env, visible_chirho, left_chirho, right_chirho)
+                self.u_type_app_chirho(env_chirho, visible_chirho, left_chirho, right_chirho)
                     .unwrap_or_else(defer_chirho)
             }
             (
@@ -397,7 +407,7 @@ impl TcMChirho<'_> {
             ) if !args_chirho.is_empty() => {
                 let visible_chirho =
                     is_next_ty_con_arg_visible_chirho(con_chirho, args_chirho.len() - 1);
-                self.u_type_app_chirho(env, visible_chirho, left_chirho, right_chirho)
+                self.u_type_app_chirho(env_chirho, visible_chirho, left_chirho, right_chirho)
                     .unwrap_or_else(defer_chirho)
             }
             _ => defer_chirho(),
@@ -407,7 +417,7 @@ impl TcMChirho<'_> {
     /// `go_app`: the arguments first, then the functions.
     fn u_type_app_chirho(
         self,
-        env: &UnifyEnvChirho<'_>,
+        env_chirho: &UnifyEnvChirho<'_>,
         visible_chirho: bool,
         left_chirho: TypeChirho,
         right_chirho: TypeChirho,
@@ -421,12 +431,12 @@ impl TcMChirho<'_> {
             _ => visible_chirho,
         };
         let argument_chirho = self.u_type_chirho(
-            &env.for_argument_chirho(visible_chirho, env.u_role_chirho),
+            &env_chirho.for_argument_chirho(visible_chirho, env_chirho.u_role_chirho),
             left_arg_chirho,
             right_arg_chirho,
         );
         Some(
-            self.u_type_chirho(env, left_fun_chirho, right_fun_chirho)
+            self.u_type_chirho(env_chirho, left_fun_chirho, right_fun_chirho)
                 .and_chirho(&argument_chirho),
         )
     }
@@ -434,34 +444,39 @@ impl TcMChirho<'_> {
     /// `uUnfilledVar`.
     fn u_unfilled_var_chirho(
         self,
-        env: &UnifyEnvChirho<'_>,
+        env_chirho: &UnifyEnvChirho<'_>,
         swapped_chirho: SwapFlagChirho,
         var_chirho: TyVarChirho,
         ty_chirho: TypeChirho,
     ) -> CoercionChirho {
-        if env.u_role_chirho != RoleChirho::NominalChirho {
+        if env_chirho.u_role_chirho != RoleChirho::NominalChirho {
             let (left_chirho, right_chirho) =
                 swapped_chirho.un_swap_chirho(mk_ty_var_ty_chirho(var_chirho), ty_chirho);
             if eq_type_chirho(left_chirho, right_chirho) {
                 return CoercionChirho::ReflChirho;
             }
-            return self.u_type_defer_chirho(env, left_chirho, right_chirho);
+            return self.u_type_defer_chirho(env_chirho, left_chirho, right_chirho);
         }
         let ty_chirho = zonk_tc_type_chirho(ty_chirho);
         match get_ty_var_maybe_chirho(ty_chirho) {
             Some(other_chirho) if other_chirho == var_chirho => CoercionChirho::ReflChirho,
             Some(other_chirho) if swap_over_ty_vars_chirho(false, var_chirho, other_chirho) => {
                 let var_chirho = mk_ty_var_ty_chirho(zonk_ty_var_kind_chirho(var_chirho));
-                self.u_solve_var_chirho(env, swapped_chirho.flip_chirho(), other_chirho, var_chirho)
+                self.u_solve_var_chirho(
+                    env_chirho,
+                    swapped_chirho.flip_chirho(),
+                    other_chirho,
+                    var_chirho,
+                )
             }
-            _ => self.u_solve_var_chirho(env, swapped_chirho, var_chirho, ty_chirho),
+            _ => self.u_solve_var_chirho(env_chirho, swapped_chirho, var_chirho, ty_chirho),
         }
     }
 
     /// `uUnfilledVar2`.
     fn u_solve_var_chirho(
         self,
-        env: &UnifyEnvChirho<'_>,
+        env_chirho: &UnifyEnvChirho<'_>,
         swapped_chirho: SwapFlagChirho,
         var_chirho: TyVarChirho,
         ty_chirho: TypeChirho,
@@ -475,25 +490,28 @@ impl TcMChirho<'_> {
             ty_chirho,
         );
         if check_chirho == SimpleUnifyResultChirho::SucCanUnifyChirho {
-            let before_chirho = env.u_defer_chirho.borrow().len();
+            let before_chirho = env_chirho.u_defer_chirho.borrow().len();
             let (left_kind_chirho, right_kind_chirho) = swapped_chirho
                 .un_swap_chirho(var_chirho.kind_chirho(), type_kind_chirho(ty_chirho));
             let kinds_chirho = self.u_type_chirho(
-                &env.for_kinds_chirho(left_chirho, right_chirho),
+                &env_chirho.for_kinds_chirho(left_chirho, right_chirho),
                 left_kind_chirho,
                 right_kind_chirho,
             );
             if kinds_chirho.is_refl_chirho() {
                 write_meta_ty_var_chirho(var_chirho, ty_chirho);
-                if let Some(unified_chirho) = env.u_unified_chirho {
+                if let Some(unified_chirho) = env_chirho.u_unified_chirho {
                     unified_chirho.borrow_mut().push(var_chirho);
                 }
                 return CoercionChirho::ReflChirho;
             }
             // The kinds are not equal yet; the new equality asks for that again.
-            env.u_defer_chirho.borrow_mut().truncate(before_chirho);
+            env_chirho
+                .u_defer_chirho
+                .borrow_mut()
+                .truncate(before_chirho);
         }
-        self.u_type_defer_chirho(env, left_chirho, right_chirho)
+        self.u_type_defer_chirho(env_chirho, left_chirho, right_chirho)
     }
 
     /// `matchExpectedFunKind`: the kind as one of a function of `arity` arguments.
@@ -561,8 +579,11 @@ fn snoc_view_chirho(ty_chirho: TypeChirho) -> Option<(TypeChirho, TypeChirho)> {
             Some((function_chirho, argument_chirho))
         }
         TypeNodeChirho::TyConAppChirho(con_chirho, args_chirho) => {
-            let (last, before_chirho) = args_chirho.split_last()?;
-            Some((mk_ty_con_app_chirho(con_chirho, before_chirho), *last))
+            let (last_chirho, before_chirho) = args_chirho.split_last()?;
+            Some((
+                mk_ty_con_app_chirho(con_chirho, before_chirho),
+                *last_chirho,
+            ))
         }
         _ => None,
     }

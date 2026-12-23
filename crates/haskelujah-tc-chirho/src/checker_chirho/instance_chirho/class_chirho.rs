@@ -399,7 +399,7 @@ impl TcMChirho<'_> {
         else {
             return None;
         };
-        let field = is_str_lit_ty_chirho(field_ty_chirho)?;
+        let field_chirho = is_str_lit_ty_chirho(field_ty_chirho)?;
         let (con_chirho, con_args_chirho) = tc_split_ty_con_app_maybe_chirho(record_ty_chirho)?;
         let (rep_con_chirho, _) = self.lookup_data_fam_inst_chirho(con_chirho, con_args_chirho);
         let label_chirho = rep_con_chirho
@@ -412,7 +412,7 @@ impl TcMChirho<'_> {
                     .text_chirho()
                     .chars()
                     .map(u32::from)
-                    .eq(field.iter().copied())
+                    .eq(field_chirho.iter().copied())
             })?;
         if !self
             .gbl_chirho
@@ -557,7 +557,7 @@ fn match_typeable_chirho(
         ),
     ]
     .into_iter()
-    .find(|(sort, _)| eq_type_chirho(kind_chirho, ty_con_ty_chirho(*sort)));
+    .find(|(sort_chirho, _)| eq_type_chirho(kind_chirho, ty_con_ty_chirho(*sort_chirho)));
     if let Some((_, known_chirho)) = literal_class_chirho {
         let known_chirho = ty_con_chirho(known_chirho)
             .ty_con_class_maybe_chirho()

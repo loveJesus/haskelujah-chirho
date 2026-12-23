@@ -140,13 +140,13 @@ fn find_redundant_givens_chirho(implication_chirho: &ImplicationChirho) -> Vec<E
                 .contains_chirho(*given_chirho)
             || (in_instance_decl_chirho && is_improving_chirho(*given_chirho))
     };
-    let unused: Vec<EvVarChirho> = givens_chirho
+    let unused_chirho: Vec<EvVarChirho> = givens_chirho
         .iter()
         .copied()
         .filter(|given_chirho| !is_used_chirho(given_chirho))
         .collect();
-    if !unused.is_empty() || in_instance_decl_chirho {
-        return unused;
+    if !unused_chirho.is_empty() || in_instance_decl_chirho {
+        return unused_chirho;
     }
     let minimal_chirho = mk_minimal_by_scs_chirho(
         |given_chirho: &EvVarChirho| given_chirho.type_chirho(),

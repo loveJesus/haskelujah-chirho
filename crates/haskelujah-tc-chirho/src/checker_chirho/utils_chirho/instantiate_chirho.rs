@@ -62,7 +62,7 @@ impl TcMChirho<'_> {
         if vars_chirho.is_empty() && theta_chirho.is_empty() {
             return (HsWrapperChirho::WpHoleChirho, sigma_chirho);
         }
-        let (_, first, body_chirho) = self.instantiate_sigma_chirho(
+        let (_, first_chirho, body_chirho) = self.instantiate_sigma_chirho(
             origin_chirho,
             &Vec::new(),
             &vars_chirho,
@@ -70,7 +70,7 @@ impl TcMChirho<'_> {
             body_chirho,
         );
         let (second_chirho, rho_chirho) = self.top_instantiate_chirho(origin_chirho, body_chirho);
-        (second_chirho.after_chirho(first), rho_chirho)
+        (second_chirho.after_chirho(first_chirho), rho_chirho)
     }
 
     /// `instantiateSigma`.

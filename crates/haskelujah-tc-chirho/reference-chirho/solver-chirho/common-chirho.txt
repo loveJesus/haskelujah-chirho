@@ -1,0 +1,47 @@
+-- For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. — John 3:16 (KJV)
+
+-- Cases for the constraint solver. SolverOracleChirho.hs runs them with GHC's solver, the test
+-- in solver_chirho/tests_chirho with ours, and both print the same lines. A line may be:
+--
+--   exists x :: kind       a new type variable to solve for; without a kind, a Type
+--   want constraint        a constraint to solve; its evidence is printed
+--   skolem forall a. c =>  what is indented below may use a and c, as under a signature
+--   signature ...          the same, and a constraint it does not need is reported
+--   match ...              the same, as under a match on a constructor
+--   unify t with u         the types are to be equal
+--   sub t <= u             a value of type t is used at type u
+--   infer mode t           the type of a binding without a signature, from what is below
+--   partial c => t         the same, with a signature that says this much of the context
+--   extended c => t        the same, and the signature leaves room for more
+--   ambiguous t            whether a value of type t can be used at all
+--   fixed t                the kind of t is to say how its values are represented
+--   rigid t                the same, without any equality to be solved for it
+--   apply n t              a value of type t is applied to n arguments
+--   lambda n t             a function with n binders has type t
+--   lambda ?n              its type is to be found
+--   hole x t               x, which is not in scope, is used at type t
+--
+-- An answer gives the number of the line within its case.
+
+import Prelude
+import Control.Exception.Context
+import Data.Char
+import Data.Coerce
+import Data.Functor.Compose
+import Data.Functor.Const
+import Data.Functor.Identity
+import Data.Kind
+import Data.Ord
+import Data.Proxy
+import Data.Type.Bool
+import Data.Type.Equality
+import Data.Typeable
+import Foreign.Ptr
+import GHC.Exts
+import GHC.Records
+import GHC.Stack
+import GHC.TypeError
+import GHC.TypeLits
+import Data.String
+import DeclsChirho
+with GHC2024 AllowAmbiguousTypes MagicHash DuplicateRecordFields FunctionalDependencies ImplicitParams ImpredicativeTypes NoStarIsType QuantifiedConstraints TypeFamilies UndecidableInstances

@@ -1,0 +1,330 @@
+-- For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. — John 3:16 (KJV)
+
+-- Written by SolverOracleChirho.hs with GHC's solver from the cases of the same name.
+
+# the identity
+yChirho := ?Type
+xChirho := t
+inferred forall t. t -> t
+
+# a constrained function
+xChirho := t
+evidence <Eq t>
+inferred forall t. Eq t => t -> t -> Bool
+
+# only what is needed
+xChirho := t
+evidence $p1Ord(<Ord t>)
+evidence <Ord t>
+evidence {Eq [a]}($p1Ord(<Ord t>))
+inferred forall t. Ord t => t -> Bool
+
+# the monomorphism restriction
+xChirho := Integer
+evidence {Num Integer}
+inferred Integer
+warning GHC-18042 at 3
+
+# the monomorphism restriction and a variable without constraints
+xChirho := Integer
+yChirho := t
+evidence {Num Integer}
+inferred forall t. Integer -> t
+warning GHC-18042 at 4
+
+# a variable of the outside
+yChirho := Int
+xChirho := t
+evidence {Show (a, b)}(<Show t>, {Show Int})
+inferred forall t. Show t => t -> Int
+
+# nothing left to say of a solved constraint
+xChirho := t
+zChirho := [Int]
+evidence {Show [a]}({Show Int})
+inferred forall t. [t]
+
+# an error in a binding
+xChirho := t
+evidence <Show (t -> t)>
+inferred forall t. Show (t -> t) => t
+
+# what grows by a functional dependency
+cChirho := t
+eChirho := t
+evidence <CollectsChirho t t>
+evidence <Show t>
+inferred forall t t. CollectsChirho t t => Show t => t
+
+# a family in a binding
+xChirho := t
+yChirho := StuckChirho t
+inferred forall t. t -> StuckChirho t
+
+# defaults before a binding
+xChirho := Integer
+evidence {Num Integer}
+inferred Integer
+warning GHC-18042 at 3
+
+# below a scope in a binding
+xChirho := t
+evidence {Show (a, b)}(<Show aChirho>, <Show t>)
+inferred forall t. Show t => t -> t
+
+# below an equality in a binding
+xChirho := t
+evidence {Show (a, b)}({Show Int}, <Show t>)
+inferred forall t. Show t => t -> t
+
+# a use at one type
+
+# a use at another type
+error GHC-83865 at 1
+
+# too little is known
+error GHC-83865 at 1
+
+# contexts
+error GHC-39999 at 2
+
+# below an arrow
+error GHC-83865 at 1
+
+# below an arrow, deeply
+error GHC-83865 at 3
+
+# the order of binders
+
+# a variable at a use
+xChirho := Int
+
+# arguments of a function
+arguments [Int, Bool] result Char
+arguments [Int] result Bool -> Char
+arguments [] result ?(TYPE ?RuntimeRep) -> ?(TYPE ?RuntimeRep)
+arguments [?(TYPE ?RuntimeRep)] result ?(TYPE ?RuntimeRep) -> ?(TYPE ?RuntimeRep)
+arguments [?(TYPE ?RuntimeRep), ?Type] result ?(TYPE ?RuntimeRep)
+error GHC-39999 at 5
+
+# arguments of a function that is not known
+xChirho := ?(TYPE ?RuntimeRep) %?Multiplicity -> ?(TYPE ?RuntimeRep) %?Multiplicity -> ?(TYPE ?RuntimeRep)
+arguments [?(TYPE ?RuntimeRep), ?(TYPE ?RuntimeRep)] result ?(TYPE ?RuntimeRep)
+fChirho := FUN ?Multiplicity ?(TYPE ?RuntimeRep)
+arguments [?(TYPE ?RuntimeRep)] result Int
+
+# arguments of what is no function
+arguments [?Type] result ?Type
+arguments [Int, ?Type, ?Type] result ?Type
+error GHC-83865 at 1
+error GHC-83865 at 2
+
+# arguments of a family
+arguments [Int] result Bool
+arguments [?Type] result ?Type
+error GHC-83865 at 3
+
+# arguments that a later argument gives
+arguments [?(TYPE ?RuntimeRep) %?Multiplicity -> ?(TYPE ?RuntimeRep) %?Multiplicity -> ?(TYPE ?RuntimeRep), ?(TYPE ?RuntimeRep), ?(TYPE ?RuntimeRep)] result ?(TYPE ?RuntimeRep)
+
+# binders of a lambda
+arguments [Int, Bool] result Char
+arguments [Int] result Bool -> Char
+arguments [aChirho, aChirho, bChirho, bChirho] result aChirho
+arguments [aChirho, aChirho] result aChirho
+arguments [aChirho] result aChirho -> aChirho
+
+# binders of a lambda, deeply
+arguments [Int, aChirho] result aChirho -> aChirho
+arguments [] result Int -> aChirho -> aChirho
+
+# binders of a lambda that is no function
+arguments [?Type] result ?Type
+arguments [Int, ?Type, ?Type] result ?Type
+error GHC-83865 at 1
+error GHC-83865 at 2
+
+# binders of a lambda of an unknown type
+xChirho := ?(TYPE ?RuntimeRep) %?Multiplicity -> ?(TYPE ?RuntimeRep) %?Multiplicity -> ?(TYPE ?RuntimeRep)
+arguments [?(TYPE ?RuntimeRep), ?(TYPE ?RuntimeRep)] result ?(TYPE ?RuntimeRep)
+
+# binders of a lambda whose type is to be found
+arguments [?(TYPE ?RuntimeRep), ?(TYPE ?RuntimeRep)] result ?(TYPE ?RuntimeRep)
+found ?(TYPE ?RuntimeRep) %?Multiplicity -> ?(TYPE ?RuntimeRep) %?Multiplicity -> ?(TYPE ?RuntimeRep)
+arguments [] result ?(TYPE ?RuntimeRep)
+found ?(TYPE ?RuntimeRep)
+
+# binders of a lambda with visible types
+arguments [aChirho, aChirho] result aChirho
+arguments [aChirho] result aChirho -> aChirho
+
+# binders of a lambda below a family
+arguments [Int] result Bool
+
+# a hole
+xChirho := ?Type
+evidence <Num ?Type>
+error GHC-88464 at 2
+error GHC-88464 at 4
+error GHC-88464 at 5
+
+# a hole beside other errors
+evidence <Show (Int -> Int)>
+error GHC-88464 at 1
+
+# holes put off
+warning GHC-88464 at 1
+warning GHC-88464 at 2
+
+# a type that can be used
+
+# a type that cannot be used
+error GHC-39999 at 1
+error GHC-39999 at 2
+error GHC-39999 at 3
+
+# a family in a type that cannot be used
+error GHC-83865 at 1
+
+# a context that contradicts itself
+
+# a signature with a part of its context
+aChirho := t
+evidence <Eq t>
+inferred forall t. Eq t => t -> Bool
+
+# a signature with too small a part of its context
+aChirho := t
+evidence <Eq t>
+evidence <Show t>
+inferred forall t. Eq t => t -> Bool
+error GHC-39999 at 4
+
+# a signature that leaves room for more
+aChirho := t
+evidence <Eq t>
+evidence <Show t>
+evidence <Ord t>
+inferred forall t. Eq t => Show t => Ord t => t -> Bool
+
+# a signature that says what is not needed
+aChirho := t
+inferred forall t. t -> t
+
+# a kind of any sort in a binding
+xChirho := t
+inferred forall t. Proxy t -> t -> t
+kChirho := k
+yChirho := t
+inferred forall k t. Proxy t
+
+# a kind of any sort in a binding without polymorphic kinds
+kChirho := Type
+yChirho := t
+inferred forall t. Proxy t
+
+# representations in a binding
+rChirho := BoxedRep Lifted
+xChirho := t
+inferred forall t. t -> t
+lChirho := Lifted
+yChirho := t
+inferred forall t. Proxy t
+
+# a multiplicity in a binding
+aChirho := t
+bChirho := t
+mChirho := Many
+inferred forall t t. t -> t
+
+# an equality in a binding
+xChirho := t
+yChirho := StuckChirho t
+evidence Eq#(co)
+evidence MkCoercible(co)
+inferred forall t. Coercible (StuckChirho t) t => t -> StuckChirho t
+
+# the monomorphism restriction and an equality
+xChirho := ?Type
+yChirho := ElemChirho ?Type
+evidence Eq#(co)
+evidence <Show (ElemChirho ?Type)>
+inferred ?Type -> ElemChirho ?Type
+error GHC-39999 at 5
+
+# the monomorphism restriction and a functional dependency
+xChirho := ?Type
+yChirho := ?Type
+zChirho := ?Type
+evidence <CollectsChirho ?Type ?Type>
+evidence <Show ?Type>
+inferred (?Type, ?Type, ?Type)
+error GHC-39999 at 5
+error GHC-39999 at 6
+
+# a binding below an equality of the outside
+xChirho := t
+evidence <Show t>
+evidence {Show [a]}(<Show bChirho>)
+inferred forall t. Show t => aChirho -> t
+error GHC-39999 at 5
+
+# a binding within a binding
+xChirho := t
+zChirho := t
+evidence <Show t>
+yChirho := t
+evidence <Eq t>
+evidence <Eq t>
+inferred forall t. Eq t => t -> t
+inferred forall t t. Show t => Eq t => t -> t
+
+# a use of a function at another, deeply
+xChirho := Int -> ?(TYPE ?RuntimeRep) -> ?(TYPE ?RuntimeRep)
+yChirho := ?Type
+error GHC-46956 at 4
+error GHC-25897 at 7
+
+# linear functions, deeply
+mChirho := One
+error GHC-83865 at 1
+error GHC-83865 at 2
+
+# a use at a type that is found later
+xChirho := Int -> Int
+
+# a use at a type with visible binders
+error GHC-83865 at 2
+
+# an equality of families in a binding
+xChirho := t
+yChirho := t
+evidence Eq#(co)
+evidence <Show (StuckChirho t)>
+inferred forall t t. ~ (StuckChirho t) (StuckChirho t) => Show (StuckChirho t) => (t, t)
+
+# an equality of a class in a binding
+xChirho := ElemChirho t
+yChirho := t
+evidence <HoldsChirho (ElemChirho t) t>
+evidence <CollectsChirho t (ElemChirho t)>
+inferred forall t. HoldsChirho (ElemChirho t) t => CollectsChirho t (ElemChirho t) => (ElemChirho t, t)
+
+# a signature that leaves room for all
+xChirho := t
+evidence <Show t>
+inferred forall t. Show t => t -> t
+
+# a signature with a synonym of its context
+aChirho := t
+evidence $p1Ord(<Ord t>)
+evidence {Num Int}
+inferred forall t. Ord t => ~ (StuckChirho t) Int => t -> Int
+
+# a binding with a skolem's kind
+xChirho := t
+inferred forall t. Proxy aChirho -> Proxy t
+yChirho := ?kChirho
+evidence <Typeable ?kChirho>
+inferred Proxy aChirho -> Proxy ?kChirho
+error GHC-39999 at 6

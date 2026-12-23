@@ -311,12 +311,12 @@ impl TcSChirho<'_> {
                 let unified_chirho = self.wrap_unifier_chirho(
                     evidence_chirho,
                     EqRelChirho::NomEqChirho,
-                    |tc_chirho, env| {
+                    |tc_chirho, env_chirho| {
                         let arg_env_chirho = UnifyEnvChirho {
-                            u_loc_chirho: env
+                            u_loc_chirho: env_chirho
                                 .u_loc_chirho
                                 .adjust_chirho(is_next_arg_visible_chirho(left_fun_chirho), false),
-                            ..env.clone()
+                            ..env_chirho.clone()
                         };
                         let arg_co_chirho = tc_chirho.u_type_chirho(
                             &arg_env_chirho,
@@ -324,7 +324,7 @@ impl TcSChirho<'_> {
                             right_arg_chirho,
                         );
                         let fun_co_chirho =
-                            tc_chirho.u_type_chirho(env, left_fun_chirho, right_fun_chirho);
+                            tc_chirho.u_type_chirho(env_chirho, left_fun_chirho, right_fun_chirho);
                         fun_co_chirho.and_chirho(&arg_co_chirho)
                     },
                 );
@@ -425,8 +425,10 @@ impl TcSChirho<'_> {
         };
         match evidence_chirho {
             CtEvidenceChirho::CtWantedChirho(wanted_chirho) => {
-                let unified_chirho =
-                    self.wrap_unifier_chirho(evidence_chirho, rel_chirho, |tc_chirho, env| {
+                let unified_chirho = self.wrap_unifier_chirho(
+                    evidence_chirho,
+                    rel_chirho,
+                    |tc_chirho, env_chirho| {
                         let binders_chirho = con_chirho.ty_con_binders_chirho();
                         let parts_chirho: Vec<CoercionChirho> = roles_chirho()
                             .zip(pairs_chirho())
@@ -434,22 +436,23 @@ impl TcSChirho<'_> {
                             .map(
                                 |(place_chirho, (u_role_chirho, (left_chirho, right_chirho)))| {
                                     let u_loc_chirho = match binders_chirho.get(place_chirho) {
-                                        Some(binder_chirho) => {
-                                            env.u_loc_chirho.ty_con_binder_chirho(*binder_chirho)
-                                        }
-                                        None => env.u_loc_chirho.clone(),
+                                        Some(binder_chirho) => env_chirho
+                                            .u_loc_chirho
+                                            .ty_con_binder_chirho(*binder_chirho),
+                                        None => env_chirho.u_loc_chirho.clone(),
                                     };
-                                    let env = UnifyEnvChirho {
+                                    let env_chirho = UnifyEnvChirho {
                                         u_role_chirho,
                                         u_loc_chirho,
-                                        ..env.clone()
+                                        ..env_chirho.clone()
                                     };
-                                    tc_chirho.u_type_chirho(&env, left_chirho, right_chirho)
+                                    tc_chirho.u_type_chirho(&env_chirho, left_chirho, right_chirho)
                                 },
                             )
                             .collect();
                         CoercionChirho::all_chirho(&parts_chirho)
-                    });
+                    },
+                );
                 self.set_wanted_eq_chirho(
                     wanted_chirho.ctev_dest_chirho,
                     unified_chirho.result_chirho,
@@ -487,28 +490,31 @@ impl TcSChirho<'_> {
         let rels_chirho = [EqRelChirho::NomEqChirho, rel_chirho, rel_chirho];
         match evidence_chirho {
             CtEvidenceChirho::CtWantedChirho(wanted_chirho) => {
-                let unified_chirho =
-                    self.wrap_unifier_chirho(evidence_chirho, rel_chirho, |tc_chirho, env| {
+                let unified_chirho = self.wrap_unifier_chirho(
+                    evidence_chirho,
+                    rel_chirho,
+                    |tc_chirho, env_chirho| {
                         let mut all_parts_chirho = CoercionChirho::ReflChirho;
                         for place_chirho in 0..3 {
-                            let env = UnifyEnvChirho {
+                            let env_chirho = UnifyEnvChirho {
                                 u_role_chirho: rels_chirho[place_chirho].role_chirho(),
                                 u_loc_chirho: if place_chirho == 0 {
-                                    env.u_loc_chirho.to_invisible_chirho()
+                                    env_chirho.u_loc_chirho.to_invisible_chirho()
                                 } else {
-                                    env.u_loc_chirho.clone()
+                                    env_chirho.u_loc_chirho.clone()
                                 },
-                                ..env.clone()
+                                ..env_chirho.clone()
                             };
                             let part_chirho = tc_chirho.u_type_chirho(
-                                &env,
+                                &env_chirho,
                                 left_chirho[place_chirho],
                                 right_chirho[place_chirho],
                             );
                             all_parts_chirho = all_parts_chirho.and_chirho(&part_chirho);
                         }
                         all_parts_chirho
-                    });
+                    },
+                );
                 self.set_wanted_eq_chirho(
                     wanted_chirho.ctev_dest_chirho,
                     unified_chirho.result_chirho,
@@ -573,13 +579,13 @@ impl TcSChirho<'_> {
                 tcs_chirho.unify_for_all_body_chirho(
                     evidence_chirho,
                     rel_chirho,
-                    |tc_chirho, env| {
+                    |tc_chirho, env_chirho| {
                         let mut other_subst_chirho =
                             SubstChirho::empty_chirho(subst_chirho.in_scope_chirho.clone());
                         let mut kinds_chirho = CoercionChirho::ReflChirho;
                         let kind_env_chirho = UnifyEnvChirho {
                             u_role_chirho: RoleChirho::NominalChirho,
-                            ..env.clone()
+                            ..env_chirho.clone()
                         };
                         for (skolem_chirho, binder_chirho) in
                             skolems_chirho.iter().zip(&other_binders_chirho)
@@ -598,7 +604,7 @@ impl TcSChirho<'_> {
                             kinds_chirho = kinds_chirho.and_chirho(&kind_co_chirho);
                         }
                         let body_chirho = tc_chirho.u_type_chirho(
-                            env,
+                            env_chirho,
                             phi_chirho,
                             other_subst_chirho.subst_ty_unchecked_chirho(other_phi_chirho),
                         );
@@ -635,7 +641,7 @@ impl TcSChirho<'_> {
     /// `canEqSoftFailure`: it may be solved later on.
     fn eq_soft_failure_chirho(
         self,
-        reason: CtIrredReasonChirho,
+        reason_chirho: CtIrredReasonChirho,
         evidence_chirho: &CtEvidenceChirho,
         left_chirho: TypeChirho,
         right_chirho: TypeChirho,
@@ -651,7 +657,7 @@ impl TcSChirho<'_> {
             left_chirho,
             right_chirho,
         );
-        self.finish_with_irred_chirho(reason, evidence_chirho)
+        self.finish_with_irred_chirho(reason_chirho, evidence_chirho)
     }
 
     /// `canEqHardFailure`: it never will be.

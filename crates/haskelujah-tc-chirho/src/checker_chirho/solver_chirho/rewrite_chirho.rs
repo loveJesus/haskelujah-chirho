@@ -280,11 +280,11 @@ impl RewriterChirho<'_, '_> {
 
     /// `rewrite_reduction`.
     fn onwards_chirho(self, reduction_chirho: &ReductionChirho) -> TcResultChirho<ReductionChirho> {
-        let next = Self {
+        let next_chirho = Self {
             depth_chirho: self.depth_chirho + 1,
             ..self
         };
-        Ok(next
+        Ok(next_chirho
             .one_chirho(reduction_chirho.rd_type_chirho)?
             .after_chirho(&reduction_chirho.rd_co_chirho))
     }
@@ -298,7 +298,7 @@ impl RewriterChirho<'_, '_> {
         if args_chirho.is_empty() {
             return Ok(function_chirho);
         }
-        if let Some((con_chirho, first)) =
+        if let Some((con_chirho, first_chirho)) =
             tc_split_ty_con_app_maybe_chirho(function_chirho.rd_type_chirho)
         {
             let (co_chirho, rest_chirho) = match self.eq_rel_chirho {
@@ -306,11 +306,11 @@ impl RewriterChirho<'_, '_> {
                 EqRelChirho::ReprEqChirho => self.args_chirho(
                     con_chirho
                         .ty_con_roles_x_chirho(RoleChirho::RepresentationalChirho)
-                        .skip(first.len()),
+                        .skip(first_chirho.len()),
                     args_chirho,
                 )?,
             };
-            let mut all_args_chirho = first.to_vec();
+            let mut all_args_chirho = first_chirho.to_vec();
             all_args_chirho.extend(rest_chirho);
             return Ok(ReductionChirho::new_chirho(
                 function_chirho.rd_co_chirho.and_chirho(&co_chirho),
@@ -406,12 +406,15 @@ impl RewriterChirho<'_, '_> {
         use_cache_chirho: bool,
         reduction_chirho: &ReductionChirho,
     ) -> TcResultChirho<ReductionChirho> {
-        let last = self.onwards_chirho(reduction_chirho)?;
+        let last_chirho = self.onwards_chirho(reduction_chirho)?;
         if use_cache_chirho && self.eq_rel_chirho == EqRelChirho::NomEqChirho {
-            self.tcs_chirho
-                .extend_fam_app_cache_chirho(family_chirho, args_chirho, last.clone());
+            self.tcs_chirho.extend_fam_app_cache_chirho(
+                family_chirho,
+                args_chirho,
+                last_chirho.clone(),
+            );
         }
-        Ok(last)
+        Ok(last_chirho)
     }
 
     /// `try_to_reduce`.

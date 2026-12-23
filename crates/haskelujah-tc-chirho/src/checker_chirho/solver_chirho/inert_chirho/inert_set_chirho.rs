@@ -9,7 +9,7 @@ use std::rc::Rc;
 
 use haskelujah_span_chirho::{ByteOffsetChirho, FileIdChirho};
 
-use super::app_map_chirho::{DictMapChirho, FunEqMapChirho};
+use super::app_map_chirho::{DictMapChirho, FunEqMapChirho, OrderChirho};
 use crate::checker_chirho::constraint_chirho::{
     CtChirho, CtEvidenceChirho, CtFlavourChirho, CtLocChirho, CtOriginChirho, DictCtChirho,
     EqCtChirho, IrredCtChirho, QcInstChirho, ReductionChirho, SwapFlagChirho,
@@ -24,8 +24,87 @@ use crate::checker_chirho::types_chirho::{
     get_ty_var_maybe_chirho, tc_split_ty_con_app_maybe_chirho,
 };
 
-/// `InertEqs`: the equalities of each variable on the left.
-pub type InertEqsChirho = Rc<TyVarEnvChirho<Vec<EqCtChirho>>>;
+/// `InertEqs`: the equalities of each variable on the left, in the order of `DVarEnv`.
+#[derive(Clone, Default)]
+pub struct InertEqsChirho {
+    by_var_chirho: Rc<TyVarEnvChirho<(i32, Vec<EqCtChirho>)>>,
+    order_chirho: OrderChirho,
+}
+
+impl InertEqsChirho {
+    /// `findTyEqs`.
+    fn get_chirho(&self, var_chirho: TyVarChirho) -> Option<&Vec<EqCtChirho>> {
+        self.by_var_chirho
+            .get_chirho(var_chirho)
+            .map(|(_, own_chirho)| own_chirho)
+    }
+
+    /// `foldTyEqs` with a list.
+    fn iter_chirho(&self) -> impl Iterator<Item = &EqCtChirho> {
+        let mut own_chirho: Vec<_> = self.by_var_chirho.values_chirho().collect();
+        own_chirho.sort_by_key(|(place_chirho, _)| self.order_chirho.rank_chirho(*place_chirho));
+        own_chirho
+            .into_iter()
+            .flat_map(|(_, own_chirho)| own_chirho)
+    }
+
+    /// `addTyEq`: the variable keeps its place.
+    fn add_chirho(&mut self, var_chirho: TyVarChirho, eq_chirho: EqCtChirho) {
+        let by_var_chirho = Rc::make_mut(&mut self.by_var_chirho);
+        let (place_chirho, mut own_chirho) = by_var_chirho
+            .remove_chirho(var_chirho)
+            .unwrap_or_else(|| (self.order_chirho.newest_chirho(), Vec::new()));
+        own_chirho.insert(0, eq_chirho);
+        by_var_chirho.insert_chirho(var_chirho, (place_chirho, own_chirho));
+    }
+
+    /// Changes the equalities of a variable, which comes last after that.
+    fn change_chirho(
+        &mut self,
+        var_chirho: TyVarChirho,
+        change_chirho: impl FnOnce(Vec<EqCtChirho>) -> Option<Vec<EqCtChirho>>,
+    ) {
+        let by_var_chirho = Rc::make_mut(&mut self.by_var_chirho);
+        let own_chirho = by_var_chirho.remove_chirho(var_chirho);
+        if let Some(own_chirho) = own_chirho.and_then(|(_, own_chirho)| change_chirho(own_chirho)) {
+            by_var_chirho
+                .insert_chirho(var_chirho, (self.order_chirho.newest_chirho(), own_chirho));
+        }
+    }
+
+    /// `partitionInertEqs`, which turns the order around.
+    pub fn partition_chirho(
+        &mut self,
+        wanted_chirho: impl Fn(&EqCtChirho) -> bool,
+    ) -> Vec<EqCtChirho> {
+        let taken_chirho: Vec<EqCtChirho> = self
+            .iter_chirho()
+            .filter(|eq_chirho| wanted_chirho(eq_chirho))
+            .cloned()
+            .collect();
+        self.order_chirho.turn_chirho();
+        if taken_chirho.is_empty() {
+            return taken_chirho;
+        }
+        let by_var_chirho = Rc::make_mut(&mut self.by_var_chirho);
+        let vars_chirho: Vec<TyVarChirho> = by_var_chirho
+            .iter_chirho()
+            .filter(|(_, (_, own_chirho))| own_chirho.iter().any(&wanted_chirho))
+            .map(|(var_chirho, _)| var_chirho)
+            .collect();
+        for var_chirho in vars_chirho {
+            let Some((place_chirho, mut own_chirho)) = by_var_chirho.remove_chirho(var_chirho)
+            else {
+                continue;
+            };
+            own_chirho.retain(|eq_chirho| !wanted_chirho(eq_chirho));
+            if !own_chirho.is_empty() {
+                by_var_chirho.insert_chirho(var_chirho, (place_chirho, own_chirho));
+            }
+        }
+        taken_chirho
+    }
+}
 
 /// `InertSet`. A copy shares its parts with the original until one of them changes.
 #[derive(Clone)]
@@ -66,7 +145,7 @@ impl InertCansChirho {
     /// `emptyInertCans`.
     pub fn new_chirho(inert_given_eq_lvl_chirho: TcLevelChirho) -> Self {
         Self {
-            inert_eqs_chirho: Rc::default(),
+            inert_eqs_chirho: InertEqsChirho::default(),
             inert_funeqs_chirho: FunEqMapChirho::default(),
             inert_dicts_chirho: DictMapChirho::default(),
             inert_qcis_chirho: Rc::default(),
@@ -85,10 +164,7 @@ impl InertCansChirho {
         );
         match eq_chirho.eq_lhs_chirho {
             CanEqLhsChirho::TyVarLhsChirho(var_chirho) => {
-                let eqs_chirho = Rc::make_mut(&mut self.inert_eqs_chirho);
-                let mut own_chirho = eqs_chirho.remove_chirho(var_chirho).unwrap_or_default();
-                own_chirho.insert(0, eq_chirho);
-                eqs_chirho.insert_chirho(var_chirho, own_chirho);
+                self.inert_eqs_chirho.add_chirho(var_chirho, eq_chirho);
             }
             CanEqLhsChirho::TyFamLhsChirho(con_chirho, args_chirho) => {
                 self.inert_funeqs_chirho
@@ -116,7 +192,7 @@ impl InertCansChirho {
 
     /// `foldTyEqs` with a list.
     pub fn ty_eqs_chirho(&self) -> impl Iterator<Item = &EqCtChirho> {
-        self.inert_eqs_chirho.values_chirho().flatten()
+        self.inert_eqs_chirho.iter_chirho()
     }
 
     /// `foldFunEqs` with a list.
@@ -134,12 +210,8 @@ impl InertCansChirho {
         };
         match eq_chirho.eq_lhs_chirho {
             CanEqLhsChirho::TyVarLhsChirho(var_chirho) => {
-                let eqs_chirho = Rc::make_mut(&mut self.inert_eqs_chirho);
-                if let Some(own_chirho) =
-                    eqs_chirho.remove_chirho(var_chirho).and_then(others_chirho)
-                {
-                    eqs_chirho.insert_chirho(var_chirho, own_chirho);
-                }
+                self.inert_eqs_chirho
+                    .change_chirho(var_chirho, others_chirho);
             }
             CanEqLhsChirho::TyFamLhsChirho(con_chirho, args_chirho) => {
                 self.inert_funeqs_chirho

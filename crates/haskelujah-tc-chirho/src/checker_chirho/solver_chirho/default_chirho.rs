@@ -279,7 +279,9 @@ impl TcSChirho<'_> {
                 let unified_chirho = self.wrap_unifier_x_chirho(
                     ct_chirho.evidence_chirho(),
                     EqRelChirho::NomEqChirho,
-                    |tc_chirho, env| tc_chirho.u_type_chirho(env, left_chirho, right_chirho),
+                    |tc_chirho, env_chirho| {
+                        tc_chirho.u_type_chirho(env_chirho, left_chirho, right_chirho)
+                    },
                 );
                 let solved_chirho = unified_chirho.deferred_chirho.is_empty();
                 if solved_chirho {
@@ -418,7 +420,7 @@ impl TcSChirho<'_> {
         }
         unary_chirho.sort_by_key(|(var_chirho, ..)| var_chirho.unique_chirho());
         unary_chirho
-            .chunk_by(|(first, ..), (second_chirho, ..)| first == second_chirho)
+            .chunk_by(|(first_chirho, ..), (second_chirho, ..)| first_chirho == second_chirho)
             .filter(|group_chirho| {
                 let var_chirho = group_chirho[0].0;
                 let mut classes_chirho = group_chirho

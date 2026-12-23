@@ -295,7 +295,7 @@ impl TcMChirho<'_> {
             self.new_meta_ty_vars_x_chirho(&mut subst_chirho, &binder_vars_chirho(&binders_chirho));
         let arguments_chirho = subst_chirho.subst_scaled_tys_chirho(&arguments_chirho);
         let ids_chirho = self.new_sys_local_ids_chirho("di", &arguments_chirho);
-        let first = self.inst_call_chirho(
+        let first_chirho = self.inst_call_chirho(
             origin_chirho,
             &mk_ty_var_tys_chirho(&new_chirho),
             &subst_chirho.subst_tys_chirho(&theta_chirho),
@@ -303,7 +303,7 @@ impl TcMChirho<'_> {
         let (second_chirho, rho_chirho) =
             self.deeply_instantiate_chirho(origin_chirho, subst_chirho, rho_chirho);
         (
-            HsWrapperChirho::eta_chirho(&ids_chirho, second_chirho.after_chirho(first)),
+            HsWrapperChirho::eta_chirho(&ids_chirho, second_chirho.after_chirho(first_chirho)),
             mk_scaled_function_tys_chirho(&arguments_chirho, rho_chirho),
         )
     }

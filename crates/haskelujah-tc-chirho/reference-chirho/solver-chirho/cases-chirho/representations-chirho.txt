@@ -1,0 +1,252 @@
+-- For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. — John 3:16 (KJV)
+
+-- Representations: coercions, and types that are known at run time.
+
+# a quantified equality
+skolem forall fChirho gChirho. (forall aChirho. Coercible (fChirho aChirho) (gChirho aChirho)) =>
+  want Coercible (fChirho Int) (gChirho Int)
+  want Coercible [fChirho Int] [gChirho Int]
+
+# a newtype
+want Coercible (Down Int) Int
+want Coercible [Down Int] [Int]
+want Coercible (Down Int -> Bool) (Int -> Identity Bool)
+
+# a newtype within a newtype
+want Coercible (Compose Maybe [] Int) (Maybe [Identity Int])
+
+# representations that differ
+want Coercible Int Bool
+want Coercible [Int] [Bool]
+
+# a coercion of a given
+skolem forall aChirho bChirho. Coercible aChirho bChirho =>
+  want Coercible bChirho aChirho
+  want Coercible [aChirho] (Identity [bChirho])
+
+# a coercion and a class
+skolem forall aChirho bChirho. (Coercible aChirho bChirho, Show aChirho) =>
+  want Show bChirho
+
+# a coercion of a variable
+exists xChirho
+want Coercible xChirho Int
+
+# a phantom and a nominal argument
+want Coercible (Const Int Bool) (Const Int Char)
+want Coercible (Ptr Int) (Ptr Bool)
+want Coercible (Proxy Int) (Proxy Bool)
+
+# a coercion of functions of types
+skolem forall (fChirho :: Type -> Type) aChirho bChirho. Coercible aChirho bChirho =>
+  want Coercible (fChirho aChirho) (fChirho bChirho)
+  want Coercible (fChirho aChirho) (fChirho aChirho)
+
+# a superclass that is a coercion
+skolem forall aChirho bChirho. SameChirho aChirho bChirho =>
+  want Coercible [aChirho] [bChirho]
+want SameChirho Int (Down Int)
+
+# types that are known at run time
+want Typeable Int
+want Typeable (Maybe [Int])
+want Typeable (Int -> Bool)
+want Typeable 'True
+want Typeable (Proxy 3)
+want Typeable "text"
+
+# types that are known if their parts are
+skolem forall aChirho. Typeable aChirho =>
+  want Typeable [aChirho]
+skolem forall aChirho.
+  want Typeable [aChirho]
+
+# polytypes are not known
+want Typeable (forall aChirho. aChirho -> aChirho)
+
+# a newtype whose constructor is hidden
+want Coercible TyCon TyCon
+
+# a function rewritten to an application
+skolem forall (fChirho :: Type -> Type) aChirho. (fChirho ~ Either Bool, Show aChirho) =>
+  want Show (fChirho aChirho)
+  want fChirho Int ~ Either Bool Int
+  want Coercible (fChirho Int) (Either Bool Int)
+
+# a family that gives a function
+exists fChirho :: Type -> Type
+want Show (FunChirho Int Bool)
+want FunChirho Int Bool ~ fChirho Bool
+want Coercible (FunChirho Int Int) (Maybe Int)
+want Show (FunChirho Bool Int)
+
+# given applications
+skolem forall (fChirho :: Type -> Type) (gChirho :: Type -> Type) aChirho. fChirho aChirho ~ gChirho Int =>
+  want aChirho ~ Int
+  want Show aChirho
+  want Coercible (fChirho aChirho) (gChirho Int)
+
+# a quantified coercion
+skolem forall (fChirho :: Type -> Type) (gChirho :: Type -> Type). (forall aChirho. Coercible (fChirho aChirho) (gChirho aChirho)) =>
+  want Coercible (fChirho Int) (gChirho Int)
+  want Coercible (gChirho Int) (fChirho Int)
+  want Coercible (fChirho Int) (gChirho Bool)
+
+# a quantified coercion with a context
+skolem forall (fChirho :: Type -> Type). (forall aChirho bChirho. Coercible aChirho bChirho => Coercible (fChirho aChirho) (fChirho bChirho)) =>
+  want Coercible (fChirho Int) (fChirho AgeChirho)
+  want Coercible (fChirho [Int]) (fChirho [AgeChirho])
+  want Coercible (fChirho Int) (fChirho Bool)
+
+# a constraint seen before in another kind
+exists kChirho
+exists xChirho :: kChirho
+want Typeable xChirho
+exists yChirho :: kChirho
+want Typeable yChirho
+unify kChirho with Type
+unify xChirho with Int
+unify yChirho with Bool
+
+# which constructor
+want DataToTag Bool
+want DataToTag (Maybe Int)
+want DataToTag Int
+want DataToTag (Int -> Int)
+skolem forall aChirho.
+  want DataToTag aChirho
+
+# types that are known at run time, of every form
+want Typeable (Proxy "a")
+want Typeable 3
+want Typeable 'c'
+want Typeable (Int -> Bool)
+want Typeable 'True
+want Typeable (Proxy :: Type -> Type)
+want Typeable Eq
+want Typeable (Eq Int)
+want Typeable (Proxy 'Nothing)
+want Typeable (ElemChirho [Int])
+want Typeable (StuckChirho Int)
+want Typeable (Int, Bool)
+want Typeable Type
+want Typeable Int#
+
+# types that are known at run time, applied
+skolem forall kChirho (fChirho :: kChirho -> Type) (aChirho :: kChirho). (Typeable fChirho, Typeable aChirho) =>
+  want Typeable (fChirho aChirho)
+  want Typeable kChirho
+  want Typeable (Maybe (fChirho aChirho))
+
+# newtypes made of themselves
+want Coercible (FixChirho Maybe) (Maybe (FixChirho Maybe))
+want Coercible (FixChirho Maybe) (FixChirho Maybe)
+want Coercible (Maybe (Maybe (FixChirho Maybe))) (FixChirho Maybe)
+
+# a newtype of nothing but itself
+want Coercible EndlessChirho Int
+
+# newtypes made of themselves that differ
+want Coercible (FixChirho Maybe) (FixChirho [])
+
+# a coercion below a variable
+skolem forall (fChirho :: Type -> Type) aChirho bChirho. Coercible aChirho bChirho =>
+  want Coercible (fChirho aChirho) (fChirho bChirho)
+  want Coercible [aChirho] [bChirho]
+  want Coercible (TreeChirho aChirho) (TreeChirho bChirho)
+
+# coercions that a given rewrites
+skolem forall aChirho bChirho. (Coercible aChirho (TreeChirho bChirho), Coercible bChirho Int) =>
+  want Coercible aChirho (TreeChirho Int)
+  want Coercible (TreeChirho AgeChirho) aChirho
+  want Coercible [aChirho] [TreeChirho bChirho]
+
+# a given coercion between newtypes
+skolem forall aChirho bChirho. Coercible (Down aChirho) (Down bChirho) =>
+  want Coercible aChirho bChirho
+  want Coercible [Down aChirho] [bChirho]
+
+# a given coercion between data types
+skolem forall aChirho bChirho. Coercible (TreeChirho aChirho) (TreeChirho bChirho) =>
+  want Coercible aChirho bChirho
+
+# a coercion with a family below
+want Coercible [ElemChirho [AgeChirho]] [Int]
+want Coercible (ElemChirho [AgeChirho]) Int
+skolem forall aChirho.
+  want Coercible (StuckChirho aChirho) Int
+
+# a coercion of a skolem
+skolem forall aChirho.
+  want Coercible aChirho Int
+  want Coercible [aChirho] [Maybe aChirho]
+
+# a coercion of types with binders
+want Coercible (forall aChirho. aChirho -> AgeChirho) (forall aChirho. aChirho -> Int)
+want Coercible (forall aChirho. aChirho -> AgeChirho) (forall aChirho. aChirho -> Bool)
+
+# a coercion of a variable that is found later
+exists xChirho
+want Coercible [xChirho] [Int]
+want Num xChirho
+unify xChirho with AgeChirho
+
+# a coercion of literals
+want Coercible (Proxy 3) (Proxy 4)
+want Coercible (Const Int 3) (Const AgeChirho 4)
+
+# what cannot be satisfied, within a context
+skolem forall aChirho bChirho. (Show aChirho, Unsatisfiable ('Text "never")) =>
+  want Show bChirho
+  want aChirho ~ bChirho
+  want Coercible aChirho bChirho
+
+# a representation that is known
+fixed Int
+fixed Int#
+fixed (Int -> Int)
+rigid Int
+rigid Int#
+
+# a representation that is not known
+skolem forall (rChirho :: RuntimeRep) (aChirho :: TYPE rChirho).
+  fixed aChirho
+  rigid aChirho
+
+# a representation that is known by a given
+skolem forall (rChirho :: RuntimeRep) (aChirho :: TYPE rChirho). rChirho ~ LiftedRep =>
+  fixed aChirho
+  rigid aChirho
+
+# a representation that is to be found
+exists rChirho :: RuntimeRep
+exists aChirho :: TYPE rChirho
+fixed aChirho
+exists sChirho :: RuntimeRep
+exists bChirho :: TYPE sChirho
+fixed bChirho
+unify bChirho with Int#
+
+# a representation that a family gives
+skolem forall (aChirho :: TYPE (If 'True IntRep LiftedRep)).
+  fixed aChirho
+  rigid aChirho
+
+# an equality wanted twice
+skolem forall aChirho.
+  want StuckChirho aChirho ~ Int
+  want StuckChirho aChirho ~ Int
+  want Int ~ StuckChirho aChirho
+  want Coercible (StuckChirho aChirho) Int
+
+# a given equality that rewrites given coercions
+skolem forall (fChirho :: Type -> Type) aChirho bChirho. (Coercible aChirho bChirho, Coercible bChirho (fChirho Int)) =>
+  skolem (fChirho ~ Maybe) =>
+    want Coercible aChirho (Maybe Int)
+    want Coercible [bChirho] [Maybe AgeChirho]
+  skolem (bChirho ~ Int) =>
+    want Coercible aChirho Int
+
+# which of many constructors
+want DataToTag GeneralCategory
+want DataToTag TypeRep

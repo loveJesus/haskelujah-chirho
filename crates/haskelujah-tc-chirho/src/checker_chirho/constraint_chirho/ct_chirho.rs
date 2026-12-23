@@ -53,7 +53,7 @@ impl WantedCtChirho {
     /// `wantedCtEvEvId`.
     pub fn ev_id_chirho(&self) -> EvVarChirho {
         match self.ctev_dest_chirho {
-            TcEvDestChirho::EvVarDestChirho(var) => var,
+            TcEvDestChirho::EvVarDestChirho(var_chirho) => var_chirho,
             TcEvDestChirho::HoleDestChirho(hole_chirho) => hole_chirho.co_var_chirho(),
         }
     }
@@ -173,8 +173,8 @@ impl CtEvidenceChirho {
             Self::CtWantedChirho(wanted_chirho) => {
                 wanted_chirho.ctev_pred_chirho = pred_chirho;
                 wanted_chirho.ctev_dest_chirho = match wanted_chirho.ctev_dest_chirho {
-                    TcEvDestChirho::EvVarDestChirho(var) => {
-                        TcEvDestChirho::EvVarDestChirho(var.set_type_chirho(pred_chirho))
+                    TcEvDestChirho::EvVarDestChirho(var_chirho) => {
+                        TcEvDestChirho::EvVarDestChirho(var_chirho.set_type_chirho(pred_chirho))
                     }
                     TcEvDestChirho::HoleDestChirho(hole_chirho) => {
                         TcEvDestChirho::HoleDestChirho(hole_chirho.set_type_chirho(pred_chirho))
@@ -338,10 +338,10 @@ impl CtChirho {
     pub fn givens_chirho(loc_chirho: &CtLocChirho, vars_chirho: &[EvVarChirho]) -> Vec<Self> {
         vars_chirho
             .iter()
-            .map(|var| {
+            .map(|var_chirho| {
                 Self::CNonCanonicalChirho(CtEvidenceChirho::CtGivenChirho(GivenCtChirho {
-                    ctev_pred_chirho: var.type_chirho(),
-                    ctev_evar_chirho: *var,
+                    ctev_pred_chirho: var_chirho.type_chirho(),
+                    ctev_evar_chirho: *var_chirho,
                     ctev_loc_chirho: loc_chirho.clone(),
                 }))
             })
@@ -451,7 +451,7 @@ impl CtChirho {
 
 impl fmt::Debug for CtChirho {
     fn fmt(&self, f_chirho: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let sort = match self {
+        let sort_chirho = match self {
             Self::CDictCanChirho(ct_chirho) if ct_chirho.di_pend_sc_chirho > 0 => "CDictCan(psc)",
             Self::CDictCanChirho(_) => "CDictCan",
             Self::CIrredCanChirho(ct_chirho) => {
@@ -465,7 +465,7 @@ impl fmt::Debug for CtChirho {
             Self::CQuantCanChirho(_) => "CQuantCan",
             Self::CNonCanonicalChirho(_) => "CNonCanonical",
         };
-        write!(f_chirho, "{:?} ({sort})", self.evidence_chirho())
+        write!(f_chirho, "{:?} ({sort_chirho})", self.evidence_chirho())
     }
 }
 

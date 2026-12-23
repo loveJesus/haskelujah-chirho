@@ -202,9 +202,10 @@ impl InertCansChirho {
             spec_chirho,
             new_fr_chirho,
         };
-        let dicts_chirho = self
-            .inert_dicts_chirho
-            .take_if_chirho(|dict_chirho| kick_chirho.takes_dict_chirho(dict_chirho));
+        let dicts_chirho = self.inert_dicts_chirho.partition_chirho(
+            |dict_chirho| kick_chirho.takes_dict_chirho(dict_chirho),
+            |dict_chirho| (dict_chirho, None),
+        );
         let irreds_chirho = take_from_chirho(&mut self.inert_irreds_chirho, |irred_chirho| {
             kick_chirho.takes_irred_chirho(irred_chirho)
         });
@@ -221,10 +222,22 @@ impl InertCansChirho {
         } else {
             Vec::new()
         };
-        let ty_eqs_chirho =
-            self.take_ty_eqs_chirho(|eq_chirho| kick_chirho.takes_eq_chirho(eq_chirho));
-        let fun_eqs_chirho =
-            self.take_fun_eqs_chirho(|eq_chirho| kick_chirho.takes_eq_chirho(eq_chirho));
+        let ty_eqs_chirho = self
+            .inert_eqs_chirho
+            .partition_chirho(|eq_chirho| kick_chirho.takes_eq_chirho(eq_chirho));
+        let fun_eqs_chirho = self.inert_funeqs_chirho.partition_chirho(
+            |own_chirho| {
+                own_chirho
+                    .iter()
+                    .any(|eq_chirho| kick_chirho.takes_eq_chirho(eq_chirho))
+            },
+            |own_chirho| {
+                let (out_chirho, kept_chirho): (Vec<_>, Vec<_>) = own_chirho
+                    .into_iter()
+                    .partition(|eq_chirho| kick_chirho.takes_eq_chirho(eq_chirho));
+                (out_chirho, (!kept_chirho.is_empty()).then_some(kept_chirho))
+            },
+        );
         dicts_chirho
             .into_iter()
             .map(CtChirho::CDictCanChirho)
@@ -235,55 +248,9 @@ impl InertCansChirho {
             .chain(
                 ty_eqs_chirho
                     .into_iter()
-                    .chain(fun_eqs_chirho)
+                    .chain(fun_eqs_chirho.into_iter().flatten())
                     .map(CtChirho::CEqCanChirho),
             )
             .collect()
-    }
-
-    /// `partitionInertEqs`.
-    pub fn take_ty_eqs_chirho(
-        &mut self,
-        wanted_chirho: impl Fn(&EqCtChirho) -> bool,
-    ) -> Vec<EqCtChirho> {
-        let vars_chirho: Vec<_> = self
-            .inert_eqs_chirho
-            .iter_chirho()
-            .filter(|(_, own_chirho)| own_chirho.iter().any(&wanted_chirho))
-            .map(|(var_chirho, _)| var_chirho)
-            .collect();
-        if vars_chirho.is_empty() {
-            return Vec::new();
-        }
-        let eqs_chirho = Rc::make_mut(&mut self.inert_eqs_chirho);
-        let mut taken_chirho = Vec::new();
-        for var_chirho in vars_chirho {
-            let own_chirho = eqs_chirho.remove_chirho(var_chirho).unwrap_or_default();
-            let (mut out_chirho, kept_chirho): (Vec<_>, Vec<_>) =
-                own_chirho.into_iter().partition(&wanted_chirho);
-            taken_chirho.append(&mut out_chirho);
-            if !kept_chirho.is_empty() {
-                eqs_chirho.insert_chirho(var_chirho, kept_chirho);
-            }
-        }
-        taken_chirho
-    }
-
-    /// `partitionFunEqs`.
-    fn take_fun_eqs_chirho(
-        &mut self,
-        wanted_chirho: impl Fn(&EqCtChirho) -> bool,
-    ) -> Vec<EqCtChirho> {
-        if !self.fun_eqs_chirho().any(&wanted_chirho) {
-            return Vec::new();
-        }
-        let mut taken_chirho = Vec::new();
-        self.inert_funeqs_chirho.change_each_chirho(|own_chirho| {
-            let (mut out_chirho, kept_chirho): (Vec<_>, Vec<_>) =
-                own_chirho.iter().cloned().partition(&wanted_chirho);
-            taken_chirho.append(&mut out_chirho);
-            (!kept_chirho.is_empty()).then_some(kept_chirho)
-        });
-        taken_chirho
     }
 }

@@ -145,7 +145,7 @@ impl TcMChirho<'_> {
         ty_chirho: TypeChirho,
     ) -> (HsWrapperChirho, Vec<ScaledChirho>, TypeChirho) {
         if !is_rho_ty_chirho(ty_chirho) {
-            let (first, rho_chirho) = self.top_instantiate_chirho(origin_chirho, ty_chirho);
+            let (first_chirho, rho_chirho) = self.top_instantiate_chirho(origin_chirho, ty_chirho);
             let (second_chirho, args_chirho, res_chirho) = self.match_actual_fun_tys_go_chirho(
                 herald_chirho,
                 origin_chirho,
@@ -153,12 +153,16 @@ impl TcMChirho<'_> {
                 wanted_chirho,
                 rho_chirho,
             );
-            return (second_chirho.after_chirho(first), args_chirho, res_chirho);
+            return (
+                second_chirho.after_chirho(first_chirho),
+                args_chirho,
+                res_chirho,
+            );
         }
         if wanted_chirho == 0 {
             return (HsWrapperChirho::WpHoleChirho, Vec::new(), ty_chirho);
         }
-        let (first, arg_chirho, rest_chirho) =
+        let (first_chirho, arg_chirho, rest_chirho) =
             self.match_actual_fun_ty_chirho(herald_chirho, None, call_chirho, ty_chirho);
         let (inner_chirho, mut args_chirho, res_chirho) = self.match_actual_fun_tys_go_chirho(
             herald_chirho,
@@ -170,7 +174,11 @@ impl TcMChirho<'_> {
         args_chirho.insert(0, arg_chirho);
         let function_chirho =
             HsWrapperChirho::fun_chirho(HsWrapperChirho::WpHoleChirho, inner_chirho, arg_chirho);
-        (function_chirho.after_chirho(first), args_chirho, res_chirho)
+        (
+            function_chirho.after_chirho(first_chirho),
+            args_chirho,
+            res_chirho,
+        )
     }
 
     /// `matchExpectedFunTys`: runs the action with the types of `arity` visible arguments and

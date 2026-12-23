@@ -1,0 +1,681 @@
+-- For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. — John 3:16 (KJV)
+
+-- Equalities: variables, kinds, families, numbers, functional dependencies.
+
+# a class at an unknown kind
+exists kChirho
+exists xChirho :: kChirho
+want OfKindChirho xChirho
+unify xChirho with Maybe
+
+# two variables become one
+exists xChirho
+exists yChirho
+unify xChirho with yChirho
+unify yChirho with [Int]
+
+# a variable within itself
+exists xChirho
+unify xChirho with [xChirho]
+
+# a variable within itself, by way of another
+exists xChirho
+exists yChirho
+unify xChirho with [yChirho]
+unify yChirho with Maybe xChirho
+
+# different constructors
+unify Int with Bool
+
+# different constructors inside
+exists xChirho
+unify (xChirho, Int) with (Bool, Char)
+
+# an application
+exists fChirho :: Type -> Type
+exists xChirho
+unify fChirho xChirho with Either Int Bool
+
+# an application to the wrong number
+exists fChirho :: Type -> Type
+unify fChirho with Either
+
+# a skolem is not a type
+skolem forall aChirho.
+  unify aChirho with Int
+
+# two skolems
+skolem forall aChirho bChirho.
+  unify (aChirho, bChirho) with (bChirho, aChirho)
+
+# a skolem would escape
+exists xChirho
+skolem forall aChirho.
+  unify xChirho with aChirho
+
+# a skolem would escape inside a type
+exists xChirho
+skolem forall aChirho.
+  unify xChirho with Maybe aChirho
+
+# a variable of the inside may be a skolem
+skolem forall aChirho.
+  exists xChirho
+  unify xChirho with aChirho
+  want Show xChirho
+
+# a variable of the outside, no equalities in between
+exists xChirho
+skolem forall aChirho. Show aChirho =>
+  unify xChirho with Int
+
+# a variable of the outside, below an equality
+exists xChirho
+match forall aChirho. (aChirho ~ Int) =>
+  unify xChirho with Bool
+
+# solved outside, needed below an equality
+exists xChirho
+match forall aChirho. (aChirho ~ Int) =>
+  unify xChirho with aChirho
+unify xChirho with Int
+
+# below an equality between its own variables
+exists xChirho
+match forall aChirho bChirho. (aChirho ~ Int, bChirho ~ Bool) =>
+  unify xChirho with [Char]
+
+# a given equality
+skolem forall aChirho. (aChirho ~ Int) =>
+  want Eq aChirho
+  unify aChirho with Int
+
+# a given equality of lists
+skolem forall aChirho bChirho. ([aChirho] ~ [bChirho], Show bChirho) =>
+  want Show aChirho
+
+# a given equality of applications
+skolem forall (fChirho :: Type -> Type) (gChirho :: Type -> Type) aChirho bChirho. (fChirho aChirho ~ gChirho bChirho, Show bChirho, Functor gChirho) =>
+  want Show aChirho
+  want Functor fChirho
+
+# givens in a chain
+skolem forall aChirho bChirho cChirho dChirho. (aChirho ~ bChirho, cChirho ~ bChirho, cChirho ~ dChirho, Eq dChirho) =>
+  want Eq aChirho
+  unify aChirho with dChirho
+
+# givens that contradict each other
+match forall aChirho. (Int ~ Bool) =>
+  want Show aChirho
+
+# a match that cannot be
+skolem forall aChirho. (aChirho ~ Int) =>
+  match forall bChirho. (aChirho ~ Bool, Show bChirho) =>
+    want Show bChirho
+
+# a given within itself
+match forall aChirho. (aChirho ~ [aChirho]) =>
+  want Show aChirho
+
+# equality dictionaries
+exists xChirho
+want xChirho ~ Int
+want Int ~~ Int
+skolem forall aChirho bChirho. (aChirho ~~ bChirho) =>
+  want aChirho ~ bChirho
+
+# equality between kinds
+exists kChirho
+exists xChirho :: kChirho
+want xChirho ~~ Maybe
+
+# different kinds
+want Int ~~ Maybe
+
+# a given that says what the kind is
+match forall kChirho (aChirho :: kChirho). (aChirho ~~ Int) =>
+  want aChirho ~~ Int
+
+# a given that says what the kind is, used at another kind
+match forall kChirho (aChirho :: kChirho) (bChirho :: Type). (aChirho ~~ bChirho, Show bChirho) =>
+  want aChirho ~~ bChirho
+
+# a kind that has to be found first
+exists kChirho
+exists xChirho :: kChirho
+exists yChirho
+want xChirho ~~ yChirho
+want xChirho ~~ Int
+
+# types with binders
+unify forall aChirho. aChirho -> aChirho with forall bChirho. bChirho -> bChirho
+unify forall aChirho. aChirho -> aChirho with forall bChirho. bChirho -> Int
+
+# binders and variables outside
+exists xChirho
+unify forall aChirho. (aChirho, xChirho) with forall bChirho. (bChirho, Int)
+
+# a binder would escape
+exists xChirho
+unify forall aChirho. (aChirho, xChirho) with forall bChirho. (bChirho, bChirho)
+
+# a polytype for a variable
+exists xChirho
+unify xChirho with forall aChirho. aChirho -> aChirho
+
+# a family that reduces
+exists xChirho
+unify xChirho with ElemChirho [Int]
+want Eq (ElemChirho [Bool])
+
+# a family of a variable that is solved later
+exists xChirho
+exists yChirho
+unify yChirho with ElemChirho xChirho
+unify xChirho with [Char]
+
+# a family that is stuck
+exists xChirho
+unify ElemChirho xChirho with Int
+
+# a family of a skolem
+skolem forall aChirho.
+  want Eq (StuckChirho aChirho)
+  unify StuckChirho aChirho with Int
+
+# a given for a family
+skolem forall aChirho. (StuckChirho aChirho ~ Int) =>
+  want Eq (StuckChirho aChirho)
+  unify [StuckChirho aChirho] with [Int]
+
+# givens for one family
+skolem forall aChirho bChirho. (StuckChirho aChirho ~ bChirho, StuckChirho aChirho ~ Int) =>
+  unify bChirho with Int
+
+# a given below a family
+skolem forall aChirho bChirho. (aChirho ~ [bChirho], ElemChirho aChirho ~ Char) =>
+  unify bChirho with Char
+
+# a given family within itself
+match forall aChirho. (aChirho ~ [StuckChirho aChirho], Show (StuckChirho aChirho)) =>
+  want Show aChirho
+
+# a wanted family within itself
+exists xChirho
+unify xChirho with [StuckChirho xChirho]
+
+# a closed family
+exists xChirho
+unify xChirho with IsListChirho [Int]
+skolem forall aChirho.
+  unify IsListChirho aChirho with 'False
+
+# a family without an end
+want Eq (LoopChirho [Int])
+
+# a family that grows
+want Eq (GrowChirho [Int])
+
+# an inverse
+exists xChirho
+unify WrapChirho xChirho with Maybe Bool
+
+# an inverse between two
+exists xChirho
+exists yChirho
+unify WrapChirho xChirho with WrapChirho yChirho
+unify yChirho with Int
+
+# an inverse of nothing
+exists xChirho
+unify WrapChirho xChirho with Char
+
+# families over a skolem function
+skolem forall fChirho aChirho. (ApplyChirho fChirho aChirho ~ Int) =>
+  unify ApplyChirho fChirho aChirho with Int
+unify ApplyChirho Maybe Int with [Int]
+
+# a family of constraints
+want AllChirho Show [Int]
+skolem forall aChirho. AllChirho Show [aChirho] =>
+  want Show aChirho
+
+# arithmetic
+exists nChirho :: Natural
+exists mChirho :: Natural
+unify nChirho with 2 + 3
+unify mChirho + 3 with 10
+want KnownNat (nChirho * mChirho)
+
+# arithmetic that does not work
+exists nChirho :: Natural
+unify nChirho + 3 with 1
+
+# arithmetic of skolems
+skolem forall nChirho. KnownNat nChirho =>
+  want KnownNat nChirho
+  want KnownNat (nChirho + 1)
+  unify nChirho + 0 with nChirho
+
+# comparisons
+want 2 <= 3
+want 3 <= 2
+exists oChirho :: Ordering
+unify oChirho with CmpSymbol "a" "b"
+
+# a functional dependency on an instance
+exists eChirho
+want CollectsChirho eChirho [Int]
+
+# a functional dependency that does not fit
+want CollectsChirho Bool [Int]
+
+# a functional dependency between two constraints
+exists xChirho
+exists yChirho
+skolem forall cChirho. CollectsChirho Int cChirho =>
+  exists zChirho
+  want CollectsChirho zChirho cChirho
+want CollectsChirho xChirho [yChirho]
+unify yChirho with Char
+
+# a functional dependency of a given and one that does not fit
+skolem forall cChirho. CollectsChirho Int cChirho =>
+  want CollectsChirho Bool cChirho
+
+# functional dependencies between unsolved constraints
+exists xChirho
+exists yChirho
+exists cChirho
+want CollectsChirho xChirho cChirho
+want CollectsChirho yChirho cChirho
+unify xChirho with Char
+
+# dependencies both ways, below lists
+exists xChirho
+exists yChirho
+want BothWaysChirho [[Int]] xChirho
+want BothWaysChirho yChirho [Bool]
+
+# a dependency on two parameters
+exists xChirho
+exists yChirho
+want PartlyChirho Int Char xChirho
+want PartlyChirho Int yChirho (Maybe Bool)
+
+# a superclass that is an equality
+skolem forall eChirho cChirho. HoldsChirho eChirho cChirho =>
+  unify ElemChirho cChirho with eChirho
+want HoldsChirho Int [Int]
+exists xChirho
+want HoldsChirho xChirho [Bool]
+
+# a superclass that is a family
+skolem forall cChirho. (SortedChirho cChirho, ElemChirho cChirho ~ Int) =>
+  want Ord (ElemChirho cChirho)
+want SortedChirho [Int]
+
+# superclasses without an end
+skolem forall aChirho. RoundChirho aChirho =>
+  want RoundChirho (StuckChirho aChirho)
+  want RoundChirho (StuckChirho (StuckChirho aChirho))
+
+# what follows from what cannot be satisfied
+skolem forall aChirho. Unsatisfiable ('Text "no") =>
+  want Show aChirho
+  unify aChirho with Int
+
+# an error beside others
+want Show (Int -> Int)
+want TypeError ('Text "no")
+unify Int with Bool
+
+# an unneeded equality
+signature forall aChirho. (aChirho ~ Int, Show aChirho) =>
+  want Show Int
+
+# linear functions
+with LinearTypes
+unify (Int %1 -> Int) with (Int -> Int)
+
+# an error hides what follows from it
+exists xChirho
+unify xChirho with Bool
+want Num xChirho
+unify xChirho with Int
+
+# an insoluble equality hides classes
+unify Int with Bool
+want Num Bool
+
+# an equality that waits hides nothing
+skolem forall aChirho bChirho.
+  unify StuckChirho aChirho with StuckChirho bChirho
+  want Show bChirho
+
+# one skolem, several places
+skolem forall aChirho.
+  unify aChirho with Int
+  unify aChirho with Bool
+  unify [aChirho] with [Char]
+
+# not deducible from equalities
+skolem forall aChirho bChirho. (StuckChirho aChirho ~ bChirho) =>
+  unify bChirho with Int
+
+# errors put off
+with -fdefer-type-errors
+want Num Bool
+unify Int with Bool
+want Eq Int
+
+# characters in types
+exists cChirho :: Char
+unify cChirho with NatToChar 97
+
+# a multiplicity
+with LinearTypes
+exists mChirho :: Multiplicity
+unify Int %mChirho -> Int with Int %1 -> Int
+
+# a representation nobody determines
+exists rChirho :: RuntimeRep
+exists xChirho :: TYPE rChirho
+unify xChirho with Int
+exists sChirho :: RuntimeRep
+exists yChirho :: TYPE sChirho
+
+# one of several constraints for the same variable
+exists xChirho
+want Num xChirho
+want Num xChirho
+want Show xChirho
+unify xChirho with Int
+
+# a constraint of a class found later
+exists cChirho :: Type -> Constraint
+exists aChirho
+want cChirho aChirho
+want cChirho aChirho
+unify cChirho with Show
+unify aChirho with Int
+
+# constraints of variable classes that agree later
+skolem forall (cChirho :: Type -> Constraint). cChirho Int =>
+  exists aChirho
+  exists bChirho
+  want cChirho aChirho
+  want cChirho bChirho
+  unify aChirho with bChirho
+  unify bChirho with Int
+
+# a given that rewrites what is known already
+skolem forall (cChirho :: Type -> Constraint) (fChirho :: Type -> Type) aChirho bChirho. (Show aChirho, cChirho aChirho, forall xChirho. Show xChirho => Show (fChirho xChirho), ElemChirho aChirho ~ Int, HoldsChirho aChirho [bChirho]) =>
+  want Show bChirho
+  want cChirho bChirho
+  want Show (fChirho bChirho)
+  want ElemChirho bChirho ~ Int
+
+# a given that rewrites from within
+skolem forall (cChirho :: Type -> Constraint) (fChirho :: Type -> Type) aChirho. (Show (fChirho aChirho), cChirho Bool, Ord aChirho) =>
+  skolem (aChirho ~ Int, fChirho ~ Maybe) =>
+    want Show (Maybe Int)
+    want Show (fChirho Int)
+    want cChirho aChirho
+  skolem (cChirho ~ Show) =>
+    want Show Bool
+
+# given functions
+skolem forall aChirho bChirho. (aChirho -> Int) ~ (Bool -> bChirho) =>
+  want aChirho ~ Bool
+  want Show bChirho
+
+# wanted applications
+exists xChirho
+exists yChirho
+skolem forall (fChirho :: Type -> Type) (gChirho :: Type -> Type).
+  want fChirho xChirho ~ fChirho Int
+  want fChirho [yChirho] ~ fChirho [Bool]
+  want fChirho xChirho ~ gChirho xChirho
+  want fChirho Int ~ Maybe Int
+
+# given arithmetic
+skolem forall (aChirho :: Natural) (bChirho :: Natural) (cChirho :: Natural) (dChirho :: Natural). (aChirho + 1 ~ 3, bChirho + 2 ~ dChirho, cChirho + 2 ~ dChirho) =>
+  want aChirho ~ 2
+  want bChirho ~ cChirho
+  want KnownNat aChirho
+
+# given arithmetic, one that is taken in later
+skolem forall (aChirho :: Natural) (bChirho :: Natural). aChirho * 2 ~ bChirho =>
+  skolem (bChirho ~ 6) =>
+    want aChirho ~ 3
+  skolem (aChirho ~ 6) =>
+    want bChirho ~ 12
+
+# wanted arithmetic, twice
+skolem forall (cChirho :: Natural).
+  exists xChirho :: Natural
+  exists yChirho :: Natural
+  want xChirho + 2 ~ cChirho
+  want yChirho + 2 ~ cChirho
+
+# given symbols
+skolem forall (aChirho :: Symbol) (bChirho :: Symbol). (AppendSymbol aChirho "z" ~ "xyz", AppendSymbol "x" bChirho ~ "xy") =>
+  want aChirho ~ "xy"
+  want bChirho ~ "y"
+
+# other families of the compiler
+exists aChirho
+want aChirho ~ Proxy (CmpSymbol "a" "b")
+exists bChirho
+want bChirho ~ Proxy (ConsSymbol 'a' "bc")
+exists cChirho
+want cChirho ~ Proxy (UnconsSymbol "ab")
+exists dChirho
+want dChirho ~ Proxy (CharToNat 'a')
+exists eChirho
+want eChirho ~ Proxy (NatToChar 98)
+exists fChirho
+want fChirho ~ Proxy (Div 17 5)
+exists gChirho
+want gChirho ~ Proxy (Mod 17 5)
+exists hChirho
+want hChirho ~ Proxy (Log2 1000)
+exists iChirho
+want iChirho ~ Proxy (2 ^ 10)
+exists jChirho
+want jChirho ~ Proxy (Div 17 0)
+
+# a closed family with a known inverse
+exists xChirho
+want SwapChirho xChirho ~ Bool
+exists yChirho
+want SwapChirho yChirho ~ [Int]
+exists zChirho
+want SwapChirho zChirho ~ Char
+
+# an inverse between two that are stuck
+exists xChirho
+exists yChirho
+skolem forall rChirho.
+  want WrapChirho xChirho ~ rChirho
+  want WrapChirho yChirho ~ rChirho
+
+# a variable below its own family
+exists xChirho
+unify xChirho with StuckChirho xChirho
+
+# a variable below its own family, deeper
+exists xChirho
+unify xChirho with StuckChirho [xChirho]
+want Show xChirho
+
+# a variable and its family in a given
+skolem forall aChirho. aChirho ~ StuckChirho aChirho =>
+  want Show aChirho
+
+# a variable below a family below itself
+exists xChirho
+unify xChirho with [StuckChirho xChirho]
+
+# two families
+skolem forall aChirho.
+  exists xChirho
+  want StuckChirho xChirho ~ ApplyChirho Maybe aChirho
+  want StuckChirho xChirho ~ StuckChirho [aChirho]
+  want StuckChirho aChirho ~ StuckChirho xChirho
+
+# types with binders that differ
+unify (forall aChirho bChirho. aChirho -> bChirho -> aChirho) with (forall aChirho. aChirho -> aChirho)
+unify (forall aChirho. aChirho -> Int) with (forall aChirho. aChirho -> Bool)
+unify (forall aChirho. aChirho -> aChirho) with (Int -> Int)
+
+# types with binders and dependent ones
+with RequiredTypeArguments
+unify (forall aChirho. aChirho -> aChirho) with (forall aChirho -> aChirho -> aChirho)
+unify (forall aChirho -> aChirho -> aChirho) with (forall bChirho -> bChirho -> bChirho)
+
+# a given of types with binders
+skolem forall bChirho. (forall aChirho. aChirho -> bChirho) ~ (forall aChirho. aChirho -> Int) =>
+  want bChirho ~ Int
+  want (forall aChirho. aChirho -> bChirho) ~ (forall aChirho. aChirho -> Int)
+
+# types with binders that hide a family
+unify (forall aChirho. aChirho -> ElemChirho [Int]) with (forall aChirho. aChirho -> Int)
+want (forall aChirho. ElemChirho [aChirho] -> aChirho) ~ (forall bChirho. bChirho -> bChirho)
+
+# contexts within types
+unify (Eq Int => Int) with (Eq Int => Int)
+unify (Eq Int => Int) with (Ord Int => Int)
+unify (Eq Int => Int) with (Int -> Int)
+
+# a quantified equality of families
+skolem forall (fChirho :: Type -> Type) cChirho. (forall aChirho. cChirho aChirho => StuckChirho (fChirho aChirho) ~ aChirho, cChirho Int) =>
+  want StuckChirho (fChirho Int) ~ Int
+
+# too few rounds
+with -fconstraint-solver-iterations=1
+exists xChirho
+exists yChirho
+want GuardedChirho (Maybe xChirho)
+skolem forall aChirho. Show aChirho =>
+  want yChirho ~ Int
+  want Show yChirho
+
+# too shallow a depth
+with -freduction-depth=5
+want Show [[[[[[[Int]]]]]]]
+want LoopChirho [Int] ~ Int
+
+# superclasses of a given, with little fuel
+with -fgivens-expansion-fuel=1
+skolem forall aChirho. RoundChirho aChirho =>
+  want RoundChirho (StuckChirho aChirho)
+  want RoundChirho (StuckChirho (StuckChirho aChirho))
+  want RoundChirho (StuckChirho (StuckChirho (StuckChirho aChirho)))
+  want RoundChirho (StuckChirho (StuckChirho (StuckChirho (StuckChirho aChirho))))
+
+# polytypes for variables
+exists xChirho
+want xChirho ~ (forall aChirho. aChirho -> aChirho)
+exists fChirho :: Type -> Type
+want fChirho Int ~ (forall aChirho. aChirho)
+want Show (forall aChirho. aChirho -> aChirho)
+want Maybe (forall aChirho. aChirho) ~ Maybe (forall bChirho. bChirho)
+
+# different kinds, found later
+exists kChirho
+exists xChirho :: kChirho
+want xChirho ~~ Maybe
+exists lChirho
+exists yChirho :: lChirho
+want yChirho ~~ Int
+unify lChirho with (Type -> Type)
+
+# different kinds of givens
+skolem forall kChirho lChirho (aChirho :: kChirho) (bChirho :: lChirho). aChirho ~~ bChirho =>
+  want aChirho ~~ bChirho
+  want bChirho ~~ aChirho
+  want kChirho ~ lChirho
+  want Proxy aChirho ~~ Proxy bChirho
+
+# a skolem and its kind
+skolem forall kChirho (aChirho :: kChirho). kChirho ~ Type =>
+  exists xChirho
+  want Proxy aChirho ~~ Proxy xChirho
+
+# equalities of kinds that cannot be
+want 'True ~~ Int
+want Maybe ~~ Int
+want 3 ~~ "a"
+
+# errors of two scopes with one cause
+exists xChirho
+skolem forall aChirho.
+  unify xChirho with aChirho
+skolem forall bChirho.
+  unify xChirho with bChirho
+unify xChirho with Int
+
+# several uses of one variable that cannot be
+exists xChirho
+unify xChirho with Int
+unify xChirho with Bool
+unify xChirho with Char
+want Show (xChirho -> xChirho)
+
+# numbers with a class of two parameters
+exists xChirho
+want Num xChirho
+want CollectsChirho xChirho [Int]
+exists yChirho
+want Num yChirho
+want BothWaysChirho yChirho Bool
+
+# numbers that are equal to a family
+exists xChirho
+want Num xChirho
+want Show (ElemChirho xChirho)
+exists yChirho
+want Num (ElemChirho yChirho)
+
+# an equality that others lean on
+skolem forall aChirho bChirho.
+  want StuckChirho aChirho ~ Int
+  want StuckChirho aChirho ~ bChirho
+  want Show (StuckChirho aChirho)
+  want Num (StuckChirho aChirho -> Int)
+  want StuckChirho aChirho ~ Bool
+
+# an equality that others lean on, solved in the end
+exists xChirho
+exists yChirho
+want ElemChirho xChirho ~ Char
+want Maybe (ElemChirho xChirho) ~ Maybe yChirho
+want Show (ElemChirho xChirho)
+want ElemChirho xChirho ~ Char
+unify xChirho with Word
+
+# an equality given twice
+skolem forall aChirho. (StuckChirho aChirho ~ Int, Int ~ StuckChirho aChirho) =>
+  want StuckChirho aChirho ~ Int
+  skolem StuckChirho aChirho ~ Int =>
+    want Show (StuckChirho aChirho)
+
+# a given equality that rewrites a quantified given
+skolem forall (fChirho :: Type -> Type). (forall xChirho. Show xChirho => Show (fChirho xChirho)) =>
+  skolem fChirho ~ Maybe =>
+    want Show (fChirho Int)
+  skolem forall (gChirho :: Type -> Type). fChirho ~ gChirho =>
+    want Show (gChirho Bool)
+
+# givens whose kinds differ
+skolem forall kChirho (aChirho :: kChirho) (bChirho :: Type). bChirho ~~ aChirho =>
+  want aChirho ~~ bChirho
+  want Proxy bChirho ~~ Proxy aChirho
+  want kChirho ~ Type
+
+# families of functions and applications
+skolem forall (fChirho :: Type -> Type).
+  unify StuckChirho (Int -> Bool) with StuckChirho (fChirho Int)
+  unify StuckChirho (forall aChirho. aChirho) with StuckChirho (fChirho (fChirho Int))

@@ -98,13 +98,13 @@ impl CtLocChirho {
     pub fn given_chirho(
         level_chirho: TcLevelChirho,
         info_chirho: &'static SkolemInfoAnonChirho,
-        env: &CtLocEnvChirho,
+        env_chirho: &CtLocEnvChirho,
     ) -> Self {
         Self {
             ctl_origin_chirho: Rc::new(CtOriginChirho::GivenOriginChirho(info_chirho)),
             ctl_env_chirho: CtLocEnvChirho {
                 ctl_tclvl_chirho: level_chirho,
-                ..env.clone()
+                ..env_chirho.clone()
             },
             ctl_t_or_k_chirho: None,
             ctl_depth_chirho: 0,

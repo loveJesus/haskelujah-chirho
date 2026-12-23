@@ -6,7 +6,7 @@
 //! workflow: next-pipeline-chirho/front-end-chirho/constraint-solver-chirho
 
 use haskelujah_span_chirho::SpanChirho;
-use haskelujah_syntax_chirho::hs_chirho::NameChirho;
+use haskelujah_syntax_chirho::hs_chirho::{NameChirho, WarningTxtChirho};
 
 use crate::checker_chirho::constraint_chirho::{
     ErrCtxtsChirho, FixedRuntimeRepOriginChirho, WantedConstraintsChirho,
@@ -52,13 +52,13 @@ pub enum TcRnMessageChirho {
     /// `TcRnBadlyLevelled`, for a variable that would have to be lifted into a quotation.
     BadlyLevelledChirho(NameChirho),
     /// `TcRnPragmaWarning`: an instance that was used has a deprecation.
-    InstanceWarningChirho(ClassChirho, Vec<TypeChirho>),
+    InstanceWarningChirho(ClassChirho, Vec<TypeChirho>, &'static WarningTxtChirho),
     /// Whatever the renamer reports.
     RenamerChirho(Box<RnMessageChirho>),
 }
 
 impl TcRnMessageChirho {
-    /// The number GHC prints as `[GHC-nnnnn]`; a deprecation has none.
+    /// The number GHC prints as `[GHC-nnnnn]`.
     pub fn code_chirho(&self) -> Option<u32> {
         Some(match self {
             Self::SolverDepthErrorChirho(..) => 40404,
@@ -76,7 +76,10 @@ impl TcRnMessageChirho {
             Self::RedundantConstraintsChirho(..) => 30606,
             Self::InaccessibleCodeChirho(..) => 40564,
             Self::BadlyLevelledChirho(_) => 28914,
-            Self::InstanceWarningChirho(..) => return None,
+            Self::InstanceWarningChirho(_, _, warning_chirho) => match warning_chirho {
+                WarningTxtChirho::WarningTxtChirho { .. } => 63394,
+                WarningTxtChirho::DeprecatedTxtChirho(_) => 68441,
+            },
             Self::RenamerChirho(message_chirho) => message_chirho.code_chirho(),
         })
     }

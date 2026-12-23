@@ -61,7 +61,7 @@ pub struct TcSEnvChirho<'a> {
 #[derive(Clone, Copy)]
 pub struct TcSChirho<'a> {
     pub tc_chirho: TcMChirho<'a>,
-    env: &'a TcSEnvChirho<'a>,
+    env_chirho: &'a TcSEnvChirho<'a>,
 }
 
 /// Why a constraint is not worked on any further: what `StopOrContinue` has beside
@@ -100,7 +100,7 @@ impl TcMChirho<'_> {
         inerts_chirho: &RefCell<InertSetChirho>,
         action_chirho: impl FnOnce(TcSChirho<'_>) -> T,
     ) -> T {
-        let env = TcSEnvChirho {
+        let env_chirho = TcSEnvChirho {
             ev_binds_chirho: ev_binds_chirho.clone(),
             unified_chirho: &Cell::new(0),
             unif_level_chirho: &Cell::new(None),
@@ -110,7 +110,7 @@ impl TcMChirho<'_> {
         };
         let result_chirho = action_chirho(TcSChirho {
             tc_chirho: self,
-            env: &env,
+            env_chirho: &env_chirho,
         });
         if !mode_chirho.resumable_chirho {
             restore_ty_var_cycles_chirho(&inerts_chirho.borrow());
@@ -200,12 +200,12 @@ fn restore_ty_var_cycles_chirho(inerts_chirho: &InertSetChirho) {
 impl<'a> TcSChirho<'a> {
     fn with_env_chirho<T>(
         self,
-        env: TcSEnvChirho<'_>,
+        env_chirho: TcSEnvChirho<'_>,
         action_chirho: impl FnOnce(TcSChirho<'_>) -> T,
     ) -> T {
         action_chirho(TcSChirho {
             tc_chirho: self.tc_chirho,
-            env: &env,
+            env_chirho: &env_chirho,
         })
     }
 
@@ -218,7 +218,7 @@ impl<'a> TcSChirho<'a> {
         self.with_env_chirho(
             TcSEnvChirho {
                 ev_binds_chirho: ev_binds_chirho.clone(),
-                ..self.env.clone()
+                ..self.env_chirho.clone()
             },
             action_chirho,
         )
@@ -233,7 +233,7 @@ impl<'a> TcSChirho<'a> {
         self.with_env_chirho(
             TcSEnvChirho {
                 mode_chirho,
-                ..self.env.clone()
+                ..self.env_chirho.clone()
             },
             action_chirho,
         )
@@ -248,7 +248,7 @@ impl<'a> TcSChirho<'a> {
         self.tc_chirho.set_level_chirho(level_chirho, |tc_chirho| {
             action_chirho(TcSChirho {
                 tc_chirho,
-                env: self.env,
+                env_chirho: self.env_chirho,
             })
         })
     }
@@ -263,7 +263,7 @@ impl<'a> TcSChirho<'a> {
             .set_src_span_chirho(span_chirho, |tc_chirho| {
                 action_chirho(TcSChirho {
                     tc_chirho,
-                    env: self.env,
+                    env_chirho: self.env_chirho,
                 })
             })
     }
@@ -289,7 +289,7 @@ impl<'a> TcSChirho<'a> {
         action_chirho: impl FnOnce(TcSChirho<'_>) -> T,
     ) -> T {
         let inerts_chirho = {
-            let outer_chirho = self.env.inerts_chirho.borrow();
+            let outer_chirho = self.env_chirho.inerts_chirho.borrow();
             let mut nested_chirho = outer_chirho.clone();
             nested_chirho.inert_cans_chirho = outer_chirho.inert_givens_chirho.clone();
             nested_chirho.inert_cans_chirho.inert_given_eqs_chirho = false;
@@ -298,13 +298,13 @@ impl<'a> TcSChirho<'a> {
                 .push(Rc::default());
             RefCell::new(nested_chirho)
         };
-        let env = TcSEnvChirho {
+        let env_chirho = TcSEnvChirho {
             ev_binds_chirho: ev_binds_chirho.clone(),
             inerts_chirho: &inerts_chirho,
             work_list_chirho: &RefCell::default(),
-            ..self.env.clone()
+            ..self.env_chirho.clone()
         };
-        let result_chirho = self.with_env_chirho(env, |tcs_chirho| {
+        let result_chirho = self.with_env_chirho(env_chirho, |tcs_chirho| {
             tcs_chirho.set_level_chirho(level_chirho, action_chirho)
         });
         restore_ty_var_cycles_chirho(&inerts_chirho.borrow());
@@ -313,14 +313,14 @@ impl<'a> TcSChirho<'a> {
 
     /// `nestTcS`: of what is inert at the end only the solved dictionaries stay.
     pub fn nest_chirho<T>(self, action_chirho: impl FnOnce(TcSChirho<'_>) -> T) -> T {
-        let inerts_chirho = RefCell::new(self.env.inerts_chirho.borrow().clone());
-        let env = TcSEnvChirho {
+        let inerts_chirho = RefCell::new(self.env_chirho.inerts_chirho.borrow().clone());
+        let env_chirho = TcSEnvChirho {
             inerts_chirho: &inerts_chirho,
             work_list_chirho: &RefCell::default(),
-            ..self.env.clone()
+            ..self.env_chirho.clone()
         };
-        let result_chirho = self.with_env_chirho(env, action_chirho);
-        self.env
+        let result_chirho = self.with_env_chirho(env_chirho, action_chirho);
+        self.env_chirho
             .inerts_chirho
             .borrow_mut()
             .absorb_chirho(inerts_chirho.into_inner());
@@ -334,27 +334,29 @@ impl<'a> TcSChirho<'a> {
         action_chirho: impl FnOnce(TcSChirho<'_>) -> TcResultChirho<bool>,
     ) -> TcResultChirho<bool> {
         let inerts_chirho = {
-            let mut nested_chirho = self.env.inerts_chirho.borrow().clone();
+            let mut nested_chirho = self.env_chirho.inerts_chirho.borrow().clone();
             nested_chirho.inert_cans_chirho = InertCansChirho::new_chirho(
                 nested_chirho.inert_cans_chirho.inert_given_eq_lvl_chirho,
             );
             RefCell::new(nested_chirho)
         };
-        let ev_binds_chirho = self.env.ev_binds_chirho.fresh_chirho();
-        let env = TcSEnvChirho {
+        let ev_binds_chirho = self.env_chirho.ev_binds_chirho.fresh_chirho();
+        let env_chirho = TcSEnvChirho {
             ev_binds_chirho: ev_binds_chirho.clone(),
             inerts_chirho: &inerts_chirho,
             work_list_chirho: &RefCell::default(),
             mode_chirho: TcSModeChirho {
                 skip_overlappable_chirho: true,
-                ..self.env.mode_chirho
+                ..self.env_chirho.mode_chirho
             },
-            ..self.env.clone()
+            ..self.env_chirho.clone()
         };
-        let solved_chirho = self.with_env_chirho(env, action_chirho)?;
+        let solved_chirho = self.with_env_chirho(env_chirho, action_chirho)?;
         if solved_chirho {
-            self.env.ev_binds_chirho.absorb_chirho(&ev_binds_chirho);
-            self.env
+            self.env_chirho
+                .ev_binds_chirho
+                .absorb_chirho(&ev_binds_chirho);
+            self.env_chirho
                 .inerts_chirho
                 .borrow_mut()
                 .absorb_chirho(inerts_chirho.into_inner());
@@ -364,12 +366,12 @@ impl<'a> TcSChirho<'a> {
 
     /// `getTcSMode`.
     pub fn mode_chirho(self) -> TcSModeChirho {
-        self.env.mode_chirho
+        self.env_chirho.mode_chirho
     }
 
     /// `tryEarlyAbortTcS`.
     pub fn try_early_abort_chirho(self) -> TcResultChirho<()> {
-        if self.env.mode_chirho.early_abort_chirho {
+        if self.env_chirho.mode_chirho.early_abort_chirho {
             Err(FailedChirho)
         } else {
             Ok(())
@@ -383,12 +385,12 @@ impl<'a> TcSChirho<'a> {
 
     /// `getTcEvBindsVar`.
     pub fn ev_binds_chirho(self) -> &'a EvBindsVarChirho {
-        &self.env.ev_binds_chirho
+        &self.env_chirho.ev_binds_chirho
     }
 
     /// Looks at the inert set. What it gives must not work on the set again.
     pub fn with_inerts_chirho<T>(self, look_chirho: impl FnOnce(&InertSetChirho) -> T) -> T {
-        look_chirho(&self.env.inerts_chirho.borrow())
+        look_chirho(&self.env_chirho.inerts_chirho.borrow())
     }
 
     /// `updInertSet`.
@@ -396,7 +398,7 @@ impl<'a> TcSChirho<'a> {
         self,
         change_chirho: impl FnOnce(&mut InertSetChirho) -> T,
     ) -> T {
-        change_chirho(&mut self.env.inerts_chirho.borrow_mut())
+        change_chirho(&mut self.env_chirho.inerts_chirho.borrow_mut())
     }
 
     /// `updInertCans` and `updRetInertCans`.
@@ -411,7 +413,7 @@ impl<'a> TcSChirho<'a> {
         self,
         change_chirho: impl FnOnce(&mut WorkListChirho) -> T,
     ) -> T {
-        change_chirho(&mut self.env.work_list_chirho.borrow_mut())
+        change_chirho(&mut self.env_chirho.work_list_chirho.borrow_mut())
     }
 
     /// `emitWork`.
@@ -437,9 +439,9 @@ impl<'a> TcSChirho<'a> {
 
     /// Adds to the count that `reportUnifications` reads.
     pub fn count_unified_chirho(self, count_chirho: usize) {
-        self.env
+        self.env_chirho
             .unified_chirho
-            .set(self.env.unified_chirho.get() + count_chirho);
+            .set(self.env_chirho.unified_chirho.get() + count_chirho);
     }
 
     /// `reportUnifications`: how many variables the action unified.
@@ -448,11 +450,11 @@ impl<'a> TcSChirho<'a> {
         action_chirho: impl FnOnce(TcSChirho<'_>) -> T,
     ) -> (usize, T) {
         let unified_chirho = Cell::new(0);
-        let env = TcSEnvChirho {
+        let env_chirho = TcSEnvChirho {
             unified_chirho: &unified_chirho,
-            ..self.env.clone()
+            ..self.env_chirho.clone()
         };
-        let result_chirho = self.with_env_chirho(env, action_chirho);
+        let result_chirho = self.with_env_chirho(env_chirho, action_chirho);
         self.count_unified_chirho(unified_chirho.get());
         (unified_chirho.get(), result_chirho)
     }
@@ -460,13 +462,13 @@ impl<'a> TcSChirho<'a> {
     /// `resetUnificationFlag`: whether a variable of this level was unified from inside
     /// since it was asked last.
     pub fn reset_unification_flag_chirho(self) -> bool {
-        match self.env.unif_level_chirho.get() {
+        match self.env_chirho.unif_level_chirho.get() {
             Some(level_chirho)
                 if !self
                     .level_chirho()
                     .strictly_deeper_than_chirho(level_chirho) =>
             {
-                self.env.unif_level_chirho.set(None);
+                self.env_chirho.unif_level_chirho.set(None);
                 true
             }
             _ => false,
@@ -475,11 +477,11 @@ impl<'a> TcSChirho<'a> {
 
     /// `setUnificationFlag`.
     fn set_unification_flag_chirho(self, level_chirho: TcLevelChirho) {
-        let known_chirho = self.env.unif_level_chirho.get();
+        let known_chirho = self.env_chirho.unif_level_chirho.get();
         if !known_chirho
             .is_some_and(|known_chirho| level_chirho.deeper_than_or_same_chirho(known_chirho))
         {
-            self.env.unif_level_chirho.set(Some(level_chirho));
+            self.env_chirho.unif_level_chirho.set(Some(level_chirho));
         }
     }
 
@@ -522,9 +524,9 @@ impl<'a> TcSChirho<'a> {
         else {
             return;
         };
-        let set = TyVarSetChirho::from(vars_chirho);
+        let set_chirho = TyVarSetChirho::from(vars_chirho);
         self.kick_out_rewritable_chirho(
-            KickOutSpecChirho::KoAfterUnifyChirho(&set),
+            KickOutSpecChirho::KoAfterUnifyChirho(&set_chirho),
             (CtFlavourChirho::GivenChirho, EqRelChirho::NomEqChirho),
         );
         if self
