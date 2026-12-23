@@ -623,7 +623,7 @@ fn lex_magic_hash_identifier_before_plain_rparen_inside_unboxed_tuple_stays_sing
 
 #[test]
 fn lex_preprocessed_primitive_bytearray_unsafe_thaw_arr_hash_stays_single_token_chirho() {
-    let source_chirho = crate::test_fixtures_chirho::BYTEARRAY_PREPROCESSED_SOURCE_CHIRHO;
+    let source_chirho = crate::tests_chirho::test_fixtures_chirho::BYTEARRAY_PREPROCESSED_SOURCE_CHIRHO;
     let declaration_offset_chirho = source_chirho
         .find("unsafeThawByteArray (ByteArray arr#)")
         .expect("expected unsafeThawByteArray declaration");

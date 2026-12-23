@@ -801,7 +801,7 @@ data HolderChirho = HolderChirho { fieldChirho :: forall typeChirho -> Proxy typ
 #[test]
 fn lower_real_th_datatype_remaining_sites_have_no_placeholder_exprs_chirho() {
     let module_chirho =
-        parse_and_lower_chirho(crate::test_fixtures_chirho::TH_DATATYPE_PREPROCESSED_SOURCE_CHIRHO);
+        parse_and_lower_chirho(crate::tests_chirho::test_fixtures_chirho::TH_DATATYPE_PREPROCESSED_SOURCE_CHIRHO);
     let mut placeholder_paths_chirho = Vec::new();
     for fun_name_chirho in ["mkExtraFunArgForalls", "freeVariablesWellScoped", "unify'"] {
         let decl_chirho = find_fun_decl_chirho(&module_chirho, fun_name_chirho);

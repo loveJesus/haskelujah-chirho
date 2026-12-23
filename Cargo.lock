@@ -1989,6 +1989,7 @@ dependencies = [
  "haskelujah-span",
  "haskelujah-syntax",
  "haskelujah-test-harness",
+ "num-bigint",
  "proptest",
 ]
 

@@ -10,18 +10,13 @@
 //! for quick module-name extraction without full parsing.
 
 pub mod cst_parser_chirho;
+pub mod ghc_chirho;
 pub mod layout_chirho;
 pub mod lexer_chirho;
 pub mod lower_chirho;
 pub mod pragma_chirho;
 #[cfg(test)]
-mod proptest_chirho;
-mod rec_stmt_chirho;
-#[cfg(test)]
-mod test_fixtures_chirho;
-mod type_member_lowering_chirho;
-#[cfg(test)]
-mod type_namespace_tests_chirho;
+mod tests_chirho;
 
 use haskelujah_diagnostics_chirho::{DiagnosticBundleChirho, DiagnosticChirho, ErrorCodeChirho};
 use haskelujah_span_chirho::{ByteOffsetChirho, SpanChirho};
@@ -143,48 +138,5 @@ fn parse_module_header_line_chirho(
             )
             .into())
         }
-    }
-}
-
-#[cfg(test)]
-mod tests_chirho {
-    use super::{DEFAULT_MODULE_NAME_CHIRHO, scan_module_header_chirho};
-    use haskelujah_span_chirho::SourceMapChirho;
-    use haskelujah_syntax_chirho::SourceFileChirho;
-
-    #[test]
-    fn parses_explicit_module_header_chirho() {
-        let mut source_map_chirho = SourceMapChirho::new_chirho();
-        let source_file_chirho = SourceFileChirho::from_source_map_chirho(
-            &mut source_map_chirho,
-            "SampleChirho.hs",
-            "module SampleChirho where\nvalueChirho = 1\n",
-        );
-
-        let parsed_module_chirho = scan_module_header_chirho(source_file_chirho)
-            .expect("parser should accept a valid module header");
-
-        assert_eq!(
-            parsed_module_chirho.module_header_chirho.module_name_chirho,
-            "SampleChirho"
-        );
-    }
-
-    #[test]
-    fn defaults_to_main_when_no_module_header_exists_chirho() {
-        let mut source_map_chirho = SourceMapChirho::new_chirho();
-        let source_file_chirho = SourceFileChirho::from_source_map_chirho(
-            &mut source_map_chirho,
-            "MainChirho.hs",
-            "mainChirho = putStrLn \"hi\"\n",
-        );
-
-        let parsed_module_chirho = scan_module_header_chirho(source_file_chirho)
-            .expect("parser should accept scripts without a module header");
-
-        assert_eq!(
-            parsed_module_chirho.module_header_chirho.module_name_chirho,
-            DEFAULT_MODULE_NAME_CHIRHO
-        );
     }
 }

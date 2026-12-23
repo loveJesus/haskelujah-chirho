@@ -19,7 +19,7 @@ use haskelujah_syntax_chirho::token_chirho::TokenKindChirho;
 use super::LowerCtxChirho;
 use super::bracketed_exprs_chirho::QualPartChirho;
 use super::context_chirho::{is_expr_kind_chirho, is_pat_kind_chirho};
-use crate::rec_stmt_chirho::{DoSegmentChirho, transform_recursive_do_chirho};
+use crate::lower_chirho::rec_stmt_chirho::{DoSegmentChirho, transform_recursive_do_chirho};
 
 impl LowerCtxChirho {
     fn lower_pat_bind_parts_chirho(

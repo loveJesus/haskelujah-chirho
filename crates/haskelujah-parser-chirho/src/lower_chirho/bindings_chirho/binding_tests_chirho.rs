@@ -410,7 +410,7 @@ fn lower_where_pattern_bind_with_infix_constructor_and_primed_names_chirho() {
 
 #[test]
 fn lower_containers_intset_retains_helper_funbinds_chirho() {
-    let source_chirho = crate::test_fixtures_chirho::INTSET_RAW_SOURCE_CHIRHO;
+    let source_chirho = crate::tests_chirho::test_fixtures_chirho::INTSET_RAW_SOURCE_CHIRHO;
     let module_chirho = parse_and_lower_chirho(source_chirho);
     let funbind_names_chirho: Vec<String> = module_chirho
         .decls_chirho
@@ -449,7 +449,7 @@ fn lower_containers_intset_retains_helper_funbinds_chirho() {
 
 #[test]
 fn lower_containers_intset_preprocessed_retains_helper_funbinds_chirho() {
-    let source_chirho = crate::test_fixtures_chirho::INTSET_PREPROCESSED_SOURCE_CHIRHO;
+    let source_chirho = crate::tests_chirho::test_fixtures_chirho::INTSET_PREPROCESSED_SOURCE_CHIRHO;
     let module_chirho = parse_and_lower_chirho(source_chirho);
     let funbind_names_chirho: Vec<String> = module_chirho
         .decls_chirho
