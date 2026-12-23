@@ -342,6 +342,7 @@ pub fn specialise_chirho(
         ),
     };
     Ok(SigChirho::SpecSigEChirho(
+        (),
         binders_chirho.unwrap_or_else(|| rule_binders_chirho(None, Vec::new())),
         expression_chirho,
         pragma_chirho,

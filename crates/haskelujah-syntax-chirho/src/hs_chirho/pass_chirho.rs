@@ -26,6 +26,8 @@ pub trait PassChirho: Clone + Debug + 'static {
     /// An operation notation stands for, such as `>>=` in a `do`: `SyntaxExpr`.
     type SyntaxChirho: Clone + Debug + 'static;
 
+    /// The function an overloaded literal goes through.
+    type XOverLitChirho: Clone + Debug + 'static;
     /// The fixity an operator application was grouped by.
     type XOpAppChirho: Clone + Debug + 'static;
     /// What a field label was written as.
@@ -46,8 +48,12 @@ pub trait PassChirho: Clone + Debug + 'static {
     type XBindChirho: Clone + Debug + 'static;
     /// Bindings in dependency order: `XXValBindsLR`.
     type XValBindsChirho: Clone + Debug + 'static;
+    /// The function a `SPECIALISE` pragma with an expression is for: `XSpecSigE`.
+    type XSpecSigEChirho: Clone + Debug + 'static;
     /// The free variables of a type or class declaration.
     type XTyClChirho: Clone + Debug + 'static;
+    /// The declarations a group of type declarations needs.
+    type XTyClGroupChirho: Clone + Debug + 'static;
     /// The free variables of a rewrite rule.
     type XRuleChirho: Clone + Debug + 'static;
     /// The free variables of a `static` form.
@@ -56,6 +62,14 @@ pub trait PassChirho: Clone + Debug + 'static {
     type XBracketChirho: Clone + Debug + 'static;
     /// What a splice was run to.
     type XSpliceChirho: Clone + Debug + 'static;
+    /// Splices only this pass has: `XXUntypedSplice`.
+    type XUntypedSpliceChirho: Clone + Debug + 'static;
+    /// The operations a command is made of: `CmdSyntaxTable`.
+    type XCmdTopChirho: Clone + Debug + 'static;
+    /// The fixity of a control operator between its arguments.
+    type XCmdArrFormChirho: Clone + Debug + 'static;
+    /// The way back through a view pattern.
+    type XViewPatChirho: Clone + Debug + 'static;
     /// Expressions only this pass has.
     type XExprChirho: Clone + Debug + 'static;
     /// Patterns only this pass has.
@@ -92,6 +106,7 @@ impl PassChirho for PsChirho {
     type OccurrenceChirho = RdrNameChirho;
     type ConLikeChirho = RdrNameChirho;
     type SyntaxChirho = ();
+    type XOverLitChirho = ();
     type XOpAppChirho = ();
     type XFieldOccChirho = ();
     type XRecUpdLabelsChirho = ();
@@ -102,11 +117,17 @@ impl PassChirho for PsChirho {
     type XOuterImplicitChirho = ();
     type XBindChirho = ();
     type XValBindsChirho = Infallible;
+    type XSpecSigEChirho = ();
     type XTyClChirho = ();
+    type XTyClGroupChirho = ();
     type XRuleChirho = ();
     type XStaticChirho = ();
     type XBracketChirho = ();
     type XSpliceChirho = ();
+    type XUntypedSpliceChirho = Infallible;
+    type XCmdTopChirho = ();
+    type XCmdArrFormChirho = ();
+    type XViewPatChirho = ();
     type XExprChirho = Infallible;
     type XPatChirho = Infallible;
     type XStmtChirho = Infallible;

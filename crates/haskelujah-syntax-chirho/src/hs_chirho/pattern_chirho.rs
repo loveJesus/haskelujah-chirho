@@ -3,8 +3,8 @@
 //! Patterns as written: `compiler/Language/Haskell/Syntax/Pat.hs`.
 
 use super::basic_chirho::{BoxLChirho, BoxityChirho, HsConDetailsChirho, LChirho};
-use super::expression_chirho::{HsUntypedSpliceChirho, LHsExprChirho};
-use super::literal_chirho::{HsLitChirho, IntegralLitChirho, OverLitValChirho};
+use super::expression_chirho::{HsOverLitChirho, HsUntypedSpliceChirho, LHsExprChirho};
+use super::literal_chirho::HsLitChirho;
 use super::pass_chirho::PassChirho;
 use super::type_chirho::{FieldOccChirho, HsPatSigTypeChirho, HsTyPatChirho, LIdChirho};
 
@@ -33,18 +33,18 @@ pub enum PatChirho<P: PassChirho> {
         con_chirho: LChirho<P::ConLikeChirho>,
         args_chirho: HsConPatDetailsChirho<P>,
     },
-    ViewPatChirho(LHsExprChirho<P>, LPatChirho<P>),
+    ViewPatChirho(P::XViewPatChirho, LHsExprChirho<P>, LPatChirho<P>),
     SplicePatChirho(P::XSpliceChirho, HsUntypedSpliceChirho<P>),
     LitPatChirho(HsLitChirho),
     /// An overloaded literal, `-` before it kept apart.
     NPatChirho {
-        literal_chirho: LChirho<OverLitValChirho>,
+        literal_chirho: LChirho<HsOverLitChirho<P>>,
         negate_chirho: Option<P::SyntaxChirho>,
         equal_chirho: P::SyntaxChirho,
     },
     NPlusKPatChirho {
         var_chirho: LIdChirho<P>,
-        literal_chirho: LChirho<IntegralLitChirho>,
+        literal_chirho: LChirho<HsOverLitChirho<P>>,
         greater_equal_chirho: P::SyntaxChirho,
         minus_chirho: P::SyntaxChirho,
     },

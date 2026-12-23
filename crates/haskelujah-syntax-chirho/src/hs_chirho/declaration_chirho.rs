@@ -72,6 +72,7 @@ pub struct HsGroupChirho<P: PassChirho> {
 /// Declarations that depend on each other, with what belongs to them.
 #[derive(Clone, Debug)]
 pub struct TyClGroupChirho<P: PassChirho> {
+    pub ext_chirho: P::XTyClGroupChirho,
     pub declarations_chirho: Vec<LTyClDeclChirho<P>>,
     pub roles_chirho: Vec<LChirho<RoleAnnotDeclChirho<P>>>,
     pub kind_signatures_chirho: Vec<LChirho<StandaloneKindSigChirho<P>>>,

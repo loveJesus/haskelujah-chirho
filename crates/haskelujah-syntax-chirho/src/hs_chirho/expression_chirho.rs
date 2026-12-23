@@ -12,6 +12,7 @@ use super::literal_chirho::{HsLitChirho, HsTextChirho, OverLitValChirho};
 use super::name_chirho::ModuleNameChirho;
 use super::pass_chirho::PassChirho;
 use super::pattern_chirho::{HsFieldBindChirho, HsRecFieldsChirho, LPatChirho};
+use super::rdr_name_chirho::RdrNameChirho;
 use super::symbol_chirho::SymbolChirho;
 use super::type_chirho::{
     FieldOccChirho, HsForAllTelescopeChirho, HsIPNameChirho, HsMultAnnChirho, LHsSigWcTypeChirho,
@@ -34,6 +35,13 @@ pub type LHsRecUpdFieldChirho<P> =
 /// The text of a field after a dot.
 pub type FieldLabelChirho = SymbolChirho;
 
+/// `HsOverLit`: a literal that stands for a call, `1` for `fromInteger 1`.
+#[derive(Clone, Debug)]
+pub struct HsOverLitChirho<P: PassChirho> {
+    pub ext_chirho: P::XOverLitChirho,
+    pub value_chirho: OverLitValChirho,
+}
+
 #[derive(Clone, Debug)]
 pub enum HsExprChirho<P: PassChirho> {
     /// A variable or a constructor.
@@ -41,7 +49,7 @@ pub enum HsExprChirho<P: PassChirho> {
     /// `#label`.
     HsOverLabelChirho(HsTextChirho),
     HsIPVarChirho(HsIPNameChirho),
-    HsOverLitChirho(OverLitValChirho),
+    HsOverLitChirho(HsOverLitChirho<P>),
     HsLitChirho(HsLitChirho),
     HsLamChirho(HsLamVariantChirho, MatchGroupChirho<P, LHsExprChirho<P>>),
     HsAppChirho(LHsExprChirho<P>, LHsExprChirho<P>),
@@ -99,7 +107,7 @@ pub enum HsExprChirho<P: PassChirho> {
     /// `type t` as an argument.
     HsEmbTyChirho(LHsWcTypeChirho<P>),
     /// `_`.
-    HsHoleChirho,
+    HsHoleChirho(LChirho<RdrNameChirho>),
     /// `forall a. e`, `c => e` and `a -> b`: types written where an expression stands.
     HsForAllChirho(HsForAllTelescopeChirho<P>, LHsExprChirho<P>),
     HsQualChirho(LChirho<Vec<LHsExprChirho<P>>>, LHsExprChirho<P>),
@@ -137,6 +145,7 @@ pub enum HsCmdChirho<P: PassChirho> {
     },
     /// `(| e c1 ... cn |)`, or an operator between commands.
     HsCmdArrFormChirho(
+        P::XCmdArrFormChirho,
         LHsExprChirho<P>,
         LexicalFixityChirho,
         Vec<LHsCmdTopChirho<P>>,
@@ -165,7 +174,10 @@ pub enum HsArrAppTypeChirho {
 
 /// `HsCmdTop`: a command that is an argument of a form, or the body of a `proc`.
 #[derive(Clone, Debug)]
-pub struct HsCmdTopChirho<P: PassChirho>(pub LHsCmdChirho<P>);
+pub struct HsCmdTopChirho<P: PassChirho> {
+    pub ext_chirho: P::XCmdTopChirho,
+    pub command_chirho: LHsCmdChirho<P>,
+}
 pub type LHsCmdTopChirho<P> = LChirho<HsCmdTopChirho<P>>;
 
 /// Whether the alternatives stand in the source or the compiler wrote them.
@@ -269,6 +281,7 @@ pub struct ParStmtBlockChirho<P: PassChirho> {
 pub enum HsUntypedSpliceChirho<P: PassChirho> {
     HsUntypedSpliceExprChirho(LHsExprChirho<P>),
     HsQuasiQuoteChirho(LIdChirho<P>, LChirho<HsTextChirho>),
+    XUntypedSpliceChirho(P::XUntypedSpliceChirho),
 }
 
 #[derive(Clone, Debug)]

@@ -160,7 +160,7 @@ aexp :: { LEcpChirho }
         {
             let pattern_chirho = pattern_chirho(p_chirho, $2)?;
             let command_chirho = command_chirho(p_chirho, $4)?;
-            let top_chirho = placed_chirho(@$, HsCmdTopChirho(command_chirho));
+            let top_chirho = placed_chirho(@$, HsCmdTopChirho { ext_chirho: (), command_chirho });
             sure_expression_chirho(@$, HsExprChirho::HsProcChirho(pattern_chirho, top_chirho))
         }
     | aexp1                         { $1 }
@@ -226,6 +226,7 @@ aexp2 :: { LEcpChirho }
         {
             let operator_chirho = expression_chirho(p_chirho, $2)?;
             LChirho::boxed_chirho(@$, EcpChirho::CmdChirho(HsCmdChirho::HsCmdArrFormChirho(
+                (),
                 operator_chirho,
                 LexicalFixityChirho::PrefixChirho,
                 $3,
@@ -264,7 +265,7 @@ acmd :: { LChirho<HsCmdTopChirho<PsChirho>> }
         {
             let command_chirho = command_chirho(p_chirho, $1)?;
             check_block_command_chirho(p_chirho, &command_chirho);
-            placed_chirho(@$, HsCmdTopChirho(command_chirho))
+            placed_chirho(@$, HsCmdTopChirho { ext_chirho: (), command_chirho })
         }
 
 cvtopbody :: { Vec<LDeclChirho> }

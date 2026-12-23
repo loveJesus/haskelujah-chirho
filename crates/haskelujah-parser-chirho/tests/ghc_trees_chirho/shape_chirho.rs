@@ -499,7 +499,6 @@ impl WriterChirho {
             }
             // The literal is there twice, for the comparison and for the subtraction.
             "NPlusKPat" => {
-                wrap_chirho(&mut parts_chirho[1], "HsIntegral");
                 let literal_chirho = match &parts_chirho[1] {
                     PlacedChirho(_, _, literal_chirho) => (**literal_chirho).clone(),
                     literal_chirho => literal_chirho.clone(),
@@ -558,11 +557,10 @@ impl WriterChirho {
                 self.line_chirho(depth_chirho, &text_chirho, place_chirho);
                 return;
             }
-            "HsIntegral" | "HsFractional" | "HsIsString" => {
-                self.line_chirho(depth_chirho, "OverLit", place_chirho);
-                self.line_chirho(depth_chirho + 1, name_chirho, "");
-                self.parts_chirho(depth_chirho + 2, parts_chirho);
-                return;
+            "HsOverLit" if parts_chirho.len() > 1 => "OverLit",
+            "HsHole" => {
+                parts_chirho.clear();
+                name_chirho
             }
             _ => name_chirho,
         };

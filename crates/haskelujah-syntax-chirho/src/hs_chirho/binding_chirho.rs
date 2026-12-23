@@ -104,7 +104,12 @@ pub enum SigChirho<P: PassChirho> {
     InlineSigChirho(LIdChirho<P>, InlinePragmaChirho),
     SpecSigChirho(LIdChirho<P>, Vec<LHsSigTypeChirho<P>>, InlinePragmaChirho),
     /// `{-# SPECIALISE forall x. f x True #-}`.
-    SpecSigEChirho(RuleBndrsChirho<P>, LHsExprChirho<P>, InlinePragmaChirho),
+    SpecSigEChirho(
+        P::XSpecSigEChirho,
+        RuleBndrsChirho<P>,
+        LHsExprChirho<P>,
+        InlinePragmaChirho,
+    ),
     SpecInstSigChirho(LHsSigTypeChirho<P>),
     MinimalSigChirho(LChirho<BooleanFormulaChirho<LIdChirho<P>>>),
     SCCFunSigChirho(LIdChirho<P>, Option<LChirho<HsTextChirho>>),

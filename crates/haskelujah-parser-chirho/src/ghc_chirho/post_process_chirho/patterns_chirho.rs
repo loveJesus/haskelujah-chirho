@@ -9,9 +9,10 @@ use haskelujah_flags_chirho::extension_chirho::ExtensionChirho;
 use haskelujah_span_chirho::SpanChirho;
 use haskelujah_syntax_chirho::hs_chirho::{
     BoxLChirho, BoxityChirho, HsBindChirho, HsConDetailsChirho, HsExprChirho, HsFieldBindChirho,
-    HsLitChirho, HsMatchContextChirho, HsMultAnnChirho, HsPatSigTypeChirho, HsRecFieldsChirho,
-    HsTyPatChirho, LChirho, LexicalFixityChirho, MatchChirho, MatchGroupChirho, NameSpaceChirho,
-    OverLitValChirho, PatChirho, PsChirho, RdrNameChirho, SrcStrictnessChirho, cover_chirho,
+    HsLitChirho, HsMatchContextChirho, HsMultAnnChirho, HsOverLitChirho, HsPatSigTypeChirho,
+    HsRecFieldsChirho, HsTyPatChirho, LChirho, LexicalFixityChirho, MatchChirho, MatchGroupChirho,
+    NameSpaceChirho, OverLitValChirho, PatChirho, PsChirho, RdrNameChirho, SrcStrictnessChirho,
+    cover_chirho,
 };
 
 use super::super::ambiguous_chirho::{
@@ -132,7 +133,7 @@ pub fn pattern_builder_chirho(
                 return p_chirho.fatal_chirho(at_chirho, X::PsErrInPatChirho);
             };
             B::PatChirho(P::NPatChirho {
-                literal_chirho: LChirho::new_chirho(inner_chirho.span_chirho, literal_chirho),
+                literal_chirho: over_lit_chirho(inner_chirho.span_chirho, literal_chirho),
                 negate_chirho: Some(()),
                 equal_chirho: (),
             })
@@ -142,6 +143,7 @@ pub fn pattern_builder_chirho(
         {
             let function_chirho = expression_chirho(p_chirho, left_chirho)?;
             B::PatChirho(P::ViewPatChirho(
+                (),
                 function_chirho,
                 pattern_chirho(p_chirho, right_chirho)?,
             ))
@@ -278,9 +280,10 @@ fn with_signature_chirho(
         node_chirho,
     } = *pattern_chirho;
     let signed_chirho = match node_chirho {
-        PatChirho::ViewPatChirho(function_chirho, inner_chirho) => {
+        PatChirho::ViewPatChirho((), function_chirho, inner_chirho) => {
             let inner_at_chirho = cover_chirho(inner_chirho.span_chirho, type_chirho.span_chirho);
             PatChirho::ViewPatChirho(
+                (),
                 function_chirho,
                 Box::new(with_signature_chirho(
                     inner_at_chirho,
@@ -430,6 +433,19 @@ fn is_operator_chirho(name_chirho: RdrNameChirho, text_chirho: &str) -> bool {
     name_chirho == RdrNameChirho::unqual_chirho(NameSpaceChirho::VarNameChirho, text_chirho)
 }
 
+fn over_lit_chirho(
+    at_chirho: SpanChirho,
+    value_chirho: OverLitValChirho,
+) -> LChirho<HsOverLitChirho<PsChirho>> {
+    LChirho::new_chirho(
+        at_chirho,
+        HsOverLitChirho {
+            ext_chirho: (),
+            value_chirho,
+        },
+    )
+}
+
 /// `checkAPat`.
 fn simple_pattern_chirho(
     p_chirho: &mut PStateChirho<'_>,
@@ -441,7 +457,7 @@ fn simple_pattern_chirho(
         B::PatChirho(pattern_chirho) => Ok(pattern_chirho),
         B::VarChirho(name_chirho) => Ok(PatChirho::VarPatChirho(name_chirho)),
         B::OverLitChirho(literal_chirho) => Ok(PatChirho::NPatChirho {
-            literal_chirho: LChirho::new_chirho(at_chirho, literal_chirho),
+            literal_chirho: over_lit_chirho(at_chirho, literal_chirho),
             negate_chirho: None,
             equal_chirho: (),
         }),
@@ -453,12 +469,12 @@ fn simple_pattern_chirho(
             if p_chirho.on_chirho(ExtensionChirho::NPlusKPatternsChirho)
                 && is_operator_chirho(operator_chirho.node_chirho, "+")
                 && let B::VarChirho(var_chirho) = &left_chirho.node_chirho
-                && let B::OverLitChirho(OverLitValChirho::HsIntegralChirho(literal_chirho)) =
+                && let B::OverLitChirho(literal_chirho @ OverLitValChirho::HsIntegralChirho(_)) =
                     &right_chirho.node_chirho
             {
                 return Ok(PatChirho::NPlusKPatChirho {
                     var_chirho: *var_chirho,
-                    literal_chirho: LChirho::new_chirho(
+                    literal_chirho: over_lit_chirho(
                         right_chirho.span_chirho,
                         literal_chirho.clone(),
                     ),

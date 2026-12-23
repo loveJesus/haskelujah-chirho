@@ -9,8 +9,8 @@ use haskelujah_flags_chirho::extension_chirho::ExtensionChirho;
 use haskelujah_span_chirho::SpanChirho;
 use haskelujah_syntax_chirho::hs_chirho::{
     BoxityChirho, HsCmdChirho, HsCmdTopChirho, HsDoFlavourChirho, HsExprChirho, HsFieldBindChirho,
-    HsLamVariantChirho, HsMatchContextChirho, HsMultAnnChirho, HsRecFieldsChirho, LChirho,
-    LHsRecUpdFieldsChirho, LexicalFixityChirho, MatchGroupChirho, NameSpaceChirho,
+    HsLamVariantChirho, HsMatchContextChirho, HsMultAnnChirho, HsOverLitChirho, HsRecFieldsChirho,
+    LChirho, LHsRecUpdFieldsChirho, LexicalFixityChirho, MatchGroupChirho, NameSpaceChirho,
     OverLitValChirho, PsChirho, RdrNameChirho, WiredThingChirho, cover_chirho,
 };
 
@@ -42,11 +42,11 @@ pub fn expression_chirho(
         E::ExpChirho(expression_chirho) => expression_chirho,
         E::CmdChirho(_) => {
             p_chirho.error_chirho(at_chirho, PsErrorChirho::PsErrArrowCmdInExprChirho);
-            H::HsHoleChirho
+            hole_chirho(at_chirho)
         }
         E::PatChirho(_) => {
             p_chirho.error_chirho(at_chirho, PsErrorChirho::PsErrOrPatInExprChirho);
-            H::HsHoleChirho
+            hole_chirho(at_chirho)
         }
         E::LetChirho(locals_chirho, body_chirho) => H::HsLetChirho(
             Box::new(locals_chirho),
@@ -127,8 +127,11 @@ pub fn expression_chirho(
         E::ParChirho(inner_chirho) => H::HsParChirho(expression_chirho(p_chirho, inner_chirho)?),
         E::VarChirho(name_chirho) => H::HsVarChirho(name_chirho),
         E::LitChirho(literal_chirho) => H::HsLitChirho(literal_chirho),
-        E::OverLitChirho(literal_chirho) => H::HsOverLitChirho(literal_chirho),
-        E::WildCardChirho => H::HsHoleChirho,
+        E::OverLitChirho(value_chirho) => H::HsOverLitChirho(HsOverLitChirho {
+            ext_chirho: (),
+            value_chirho,
+        }),
+        E::WildCardChirho => hole_chirho(at_chirho),
         E::TySigChirho(inner_chirho, type_chirho) => {
             let inner_chirho = expression_chirho(p_chirho, inner_chirho)?;
             reject_pragma_chirho(p_chirho, &inner_chirho);
@@ -174,17 +177,17 @@ pub fn expression_chirho(
         E::AsPatChirho(_, inner_chirho) => {
             expression_chirho(p_chirho, inner_chirho)?;
             p_chirho.error_chirho(at_chirho, PsErrorChirho::PsErrTypeAppWithoutSpaceChirho);
-            H::HsHoleChirho
+            hole_chirho(at_chirho)
         }
         E::LazyPatChirho(inner_chirho) => {
             expression_chirho(p_chirho, inner_chirho)?;
             p_chirho.error_chirho(at_chirho, PsErrorChirho::PsErrLazyPatWithoutSpaceChirho);
-            H::HsHoleChirho
+            hole_chirho(at_chirho)
         }
         E::BangPatChirho(inner_chirho) => {
             expression_chirho(p_chirho, inner_chirho)?;
             p_chirho.error_chirho(at_chirho, PsErrorChirho::PsErrBangPatWithoutSpaceChirho);
-            H::HsHoleChirho
+            hole_chirho(at_chirho)
         }
         E::SumOrTupleChirho(boxity_chirho, parts_chirho) => match parts_chirho {
             SumOrTupleChirho::TupleChirho(parts_chirho) => {
@@ -242,6 +245,7 @@ pub fn command_chirho(
             let left_chirho = command_chirho(p_chirho, left_chirho)?;
             let right_chirho = command_chirho(p_chirho, right_chirho)?;
             H::HsCmdArrFormChirho(
+                (),
                 infix_expression_chirho(operator_chirho),
                 LexicalFixityChirho::InfixChirho,
                 [left_chirho, right_chirho].map(command_top_chirho).into(),
@@ -358,7 +362,13 @@ fn refused_command_chirho<T>(
 }
 
 pub fn command_top_chirho(command_chirho: LCmdChirho) -> LChirho<HsCmdTopChirho<PsChirho>> {
-    LChirho::new_chirho(command_chirho.span_chirho, HsCmdTopChirho(command_chirho))
+    LChirho::new_chirho(
+        command_chirho.span_chirho,
+        HsCmdTopChirho {
+            ext_chirho: (),
+            command_chirho,
+        },
+    )
 }
 
 pub fn expressions_chirho(
@@ -410,6 +420,14 @@ fn lambda_group_chirho<Body>(
     MatchGroupChirho::from_source_chirho(matches_chirho)
 }
 
+/// `unnamedHoleRdrName`: the hole that `_` is in an expression.
+fn hole_chirho(at_chirho: SpanChirho) -> HsExprChirho<PsChirho> {
+    HsExprChirho::HsHoleChirho(LChirho::new_chirho(
+        at_chirho,
+        RdrNameChirho::unqual_chirho(NameSpaceChirho::VarNameChirho, "_"),
+    ))
+}
+
 /// The operator between two expressions.
 pub fn infix_expression_chirho(operator_chirho: InfixOpChirho) -> LExprChirho {
     match operator_chirho {
@@ -418,7 +436,7 @@ pub fn infix_expression_chirho(operator_chirho: InfixOpChirho) -> LExprChirho {
             HsExprChirho::HsVarChirho(name_chirho),
         ),
         InfixOpChirho::HoleChirho(at_chirho) => {
-            LChirho::boxed_chirho(at_chirho, HsExprChirho::HsHoleChirho)
+            LChirho::boxed_chirho(at_chirho, hole_chirho(at_chirho))
         }
     }
 }
@@ -434,9 +452,10 @@ fn multiplicity_expression_chirho(
         HsMultAnnChirho::HsExplicitMultChirho(phrase_chirho) => {
             let expression_chirho = expression_chirho(p_chirho, phrase_chirho)?;
             match &expression_chirho.node_chirho {
-                HsExprChirho::HsOverLitChirho(OverLitValChirho::HsIntegralChirho(
-                    literal_chirho,
-                )) if !literal_chirho.negative_chirho
+                HsExprChirho::HsOverLitChirho(HsOverLitChirho {
+                    value_chirho: OverLitValChirho::HsIntegralChirho(literal_chirho),
+                    ..
+                }) if !literal_chirho.negative_chirho
                     && is_linear_one_chirho(
                         expression_chirho.span_chirho,
                         &literal_chirho.value_chirho,
