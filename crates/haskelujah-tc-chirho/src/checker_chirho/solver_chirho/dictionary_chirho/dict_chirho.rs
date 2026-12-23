@@ -65,7 +65,9 @@ impl TcSChirho<'_> {
                 let unified_chirho = self.wrap_unifier_chirho(
                     &dict_chirho.di_ev_chirho,
                     rel_chirho,
-                    |tc_chirho, env| tc_chirho.u_type_chirho(env, left_chirho, right_chirho),
+                    |tc_chirho, env_chirho| {
+                        tc_chirho.u_type_chirho(env_chirho, left_chirho, right_chirho)
+                    },
                 );
                 let term_chirho = EvExprChirho::dict_app_chirho(
                     class_chirho,

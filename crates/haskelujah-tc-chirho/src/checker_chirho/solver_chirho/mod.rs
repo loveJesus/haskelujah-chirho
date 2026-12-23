@@ -21,3 +21,6 @@ pub use evidence_chirho::*;
 pub use inert_chirho::*;
 pub use infer_chirho::*;
 pub use monad_chirho::*;
+
+#[cfg(test)]
+mod tests_chirho;

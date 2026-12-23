@@ -266,12 +266,12 @@ impl TcMChirho<'_> {
             .filter(|var_chirho| bound_chirho.contains(var_chirho))
             .map(zonk_tc_ty_var_to_tc_ty_var_chirho)
             .collect();
-        let mut env = TidyEnvChirho::default();
-        env.free_ty_vars_chirho(&ty_co_vars_of_type_list_chirho(whole_chirho));
+        let mut env_chirho = TidyEnvChirho::default();
+        env_chirho.free_ty_vars_chirho(&ty_co_vars_of_type_list_chirho(whole_chirho));
         self.fail_with_chirho(TcRnMessageChirho::SkolemEscapeChirho(
             escapees_chirho,
             var_chirho,
-            env.type_chirho(whole_chirho),
+            env_chirho.type_chirho(whole_chirho),
         ))
     }
 
@@ -400,8 +400,8 @@ impl TcMChirho<'_> {
             write_meta_ty_var_chirho(var_chirho, lifted_type_kind_chirho());
             return true;
         }
-        let mut env = TidyEnvChirho::default();
-        let var_chirho = env.free_ty_var_chirho(var_chirho);
+        let mut env_chirho = TidyEnvChirho::default();
+        let var_chirho = env_chirho.free_ty_var_chirho(var_chirho);
         self.add_err_chirho(TcRnMessageChirho::CannotDefaultKindVarChirho(
             var_chirho,
             var_chirho.kind_chirho(),

@@ -1,0 +1,412 @@
+-- For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. — John 3:16 (KJV)
+
+-- Written by SolverOracleChirho.hs with GHC's solver from the cases of the same name.
+
+# a dictionary of lists
+evidence {Eq [a]}({Eq Int})
+evidence {Ord [a]}({Ord [a]}({Ord Char}))
+
+# a dictionary from the givens
+evidence {Eq [a]}($p1Ord(<Ord aChirho>))
+evidence {Ord (a, b)}(<Ord aChirho>, {Ord Int})
+
+# superclasses of superclasses
+evidence $p1Applicative($p1Monad(<Monad mChirho>))
+evidence CTuple2($p1Monad(<Monad mChirho>), {Show [a]}(<Show aChirho>))
+
+# the inner given is used
+evidence {Eq (a, b)}(<Eq aChirho>, <Eq bChirho>)
+
+# a given of the outside, below several scopes
+evidence {Show (Either a b)}(<Show aChirho>, {Show (Maybe a)}(<Show bChirho>))
+
+# no instance
+evidence <Num Bool>
+error GHC-39999 at 1
+
+# no instance for what an instance needs
+evidence {Eq [a]}({Eq (Maybe a)}(<Eq aChirho>))
+error GHC-39999 at 2
+
+# a variable nobody determines
+xChirho := ?Type
+evidence <Show ?Type>
+error GHC-39999 at 2
+
+# one variable, two places
+xChirho := ?Type
+evidence <Show ?Type>
+evidence <Read ?Type>
+error GHC-39999 at 2
+error GHC-39999 at 3
+
+# instances for constructors of kinds
+evidence {Functor (Either a)}
+evidence <Monad (Compose Maybe List)>
+evidence {Functor (Compose f g)}(<Functor fChirho>, {Functor Maybe})
+error GHC-39999 at 2
+
+# a class at two kinds
+evidence {OfKindChirho Int}
+evidence {OfKindChirho Maybe}
+evidence <OfKindChirho Either>
+error GHC-39999 at 3
+
+# the more specific instance
+evidence {PickChirho [Int]}
+evidence {PickChirho [aChirho]}
+
+# an instance that may turn out not to be the one
+xChirho := ?Type
+evidence <PickChirho [?Type]>
+error GHC-43085 at 2
+
+# the general instance for a skolem
+evidence <PickChirho [aChirho]>
+error GHC-43085 at 2
+
+# instances that clash
+evidence <ClashChirho [Int]>
+evidence {ClashChirho [aChirho]}
+error GHC-43085 at 1
+
+# an incoherent instance
+xChirho := ?Type
+evidence {AnyChirho [aChirho]}
+evidence {AnyChirho [Int]}
+
+# an instance that solves a variable
+xChirho := Int
+evidence {GuardedChirho (Maybe aChirho)}(Eq#(co))
+
+# an instance whose context cannot be
+evidence {GuardedChirho (Maybe aChirho)}(Eq#(co))
+error GHC-18872 at 1
+
+# an instance that goes round
+evidence {KnotChirho (Maybe aChirho)}({KnotChirho [aChirho]}(again))
+
+# an instance that never ends
+error GHC-40404 at 1
+
+# an instance that is an error
+evidence {RefusedChirho (aChirho -> bChirho)}(<TypeError (Text "no functions")>)
+error GHC-64725 at 1
+
+# literals
+evidence C:KnownNat(UnsafeSNat_(NS(5)))
+evidence C:KnownSymbol(UnsafeSSymbol_(unpackCString#("five")))
+evidence C:KnownChar(UnsafeSChar_(C#('5')))
+
+# a quantified given
+evidence <forall aChirho. Eq aChirho => Eq (fChirho aChirho)>({Eq Int})
+evidence <forall aChirho. Eq aChirho => Eq (fChirho aChirho)>(<forall aChirho. Eq aChirho => Eq (fChirho aChirho)>({Eq Bool}))
+
+# a quantified given that does not suffice
+evidence <forall aChirho. Ord aChirho => Ord (fChirho aChirho)>({Ord Int})
+evidence \<Ord aChirho> -> $p1Ord(<forall aChirho. Ord aChirho => Ord (fChirho aChirho)>(<Ord aChirho>))(<Ord (Int -> Int)>)
+error GHC-39999 at 3
+
+# a quantified wanted
+evidence \<Eq aChirho> -> {Eq [a]}(<Eq aChirho>)
+evidence {EqLiftChirho Maybe}
+evidence \ -> {Eq [a]}(<Eq aChirho>)
+error GHC-39999 at 3
+
+# a quantified superclass
+evidence $p1EqLiftChirho(<EqLiftChirho fChirho>)({Eq Int})
+evidence <EqLiftChirho fChirho>
+
+# a quantified given, overlapped by another
+evidence <Eq (fChirho bChirho)>
+
+# two quantified givens
+evidence <forall aChirho. Eq (fChirho aChirho)>
+
+# a field
+xChirho := Int
+evidence C:HasField(runIdentity)
+evidence C:HasField(getConst)
+
+# a field that is not there
+xChirho := ?Type
+evidence <HasField "missing" (Identity Int) ?Type>
+error GHC-39999 at 2
+
+# a field of a given
+evidence <HasField "size" rChirho aChirho>
+xChirho := aChirho
+evidence <HasField "size" rChirho aChirho>
+
+# an implicit parameter
+evidence <IP "xChirho" Int>
+evidence <IP "xChirho" Bool>
+yChirho := Bool
+evidence <IP "xChirho" Bool>
+
+# an implicit parameter that nobody gave
+evidence <IP "xChirho" Int>
+error GHC-91416 at 1
+
+# an implicit parameter of another type
+evidence <IP "xChirho" Bool>
+error GHC-18872 at 2
+
+# what cannot be satisfied
+evidence <Unsatisfiable (Text "no")>
+error GHC-22250 at 1
+
+# an error of the program's own
+evidence <TypeError (Text "no")>
+error GHC-64725 at 1
+
+# a number
+xChirho := Integer
+evidence {Num Integer}
+evidence {Show Integer}
+warning GHC-18042 at 2
+
+# a fraction
+xChirho := Double
+evidence {Num Double}
+evidence {Fractional Double}
+evidence {Eq Double}
+warning GHC-18042 at 2
+
+# a number of an unknown class
+xChirho := ?Type
+evidence <Num ?Type>
+evidence <PickChirho ?Type>
+error GHC-39999 at 2
+error GHC-39999 at 3
+
+# a class without numbers
+xChirho := ?Type
+evidence <Show ?Type>
+evidence <Eq ?Type>
+error GHC-39999 at 2
+error GHC-39999 at 3
+
+# interactive defaults
+xChirho := ()
+evidence {Show ()}
+tChirho := List
+yChirho := Integer
+evidence {Foldable List}
+evidence {Num Integer}
+warning GHC-18042 at 2
+warning GHC-18042 at 5
+warning GHC-18042 at 6
+
+# strings
+xChirho := [Char]
+evidence {IsString [a]}(Eq#(co))
+evidence {Eq [a]}({Eq Char})
+warning GHC-18042 at 2
+
+# a number below a scope
+xChirho := Integer
+evidence {Num Integer}
+evidence {Show (a, b)}({Show Integer}, <Show aChirho>)
+warning GHC-18042 at 3
+
+# defaults with several variables
+xChirho := Integer
+yChirho := Integer
+evidence {Integral Integer}
+evidence {Num Integer}
+evidence {Show (a, b)}({Show Integer}, {Show Integer})
+warning GHC-18042 at 3
+warning GHC-18042 at 5
+
+# an unneeded constraint
+evidence <Ord aChirho>
+warning GHC-30606 at 1
+
+# an unneeded constraint that is not a superclass
+evidence <Eq aChirho>
+warning GHC-30606 at 1
+
+# all constraints needed
+evidence {Eq [a]}(<Eq aChirho>)
+evidence <Show bChirho>
+
+# errors in several places
+evidence <Num Bool>
+evidence <Show (Int -> Int)>
+evidence <Eq (Int -> Int)>
+error GHC-39999 at 1
+error GHC-39999 at 2
+error GHC-39999 at 3
+
+# errors within and without
+evidence <Num Bool>
+evidence <Show aChirho>
+error GHC-39999 at 1
+error GHC-39999 at 3
+
+# not deducible from a context
+evidence <Ord aChirho>
+error GHC-39999 at 2
+
+# a call stack
+evidence C:IP(pushCallStack((,)(unpackCString#("an expression type signature"), place), ip(C:IP(emptyCallStack))))
+
+# a call stack that is given
+evidence C:IP(pushCallStack((,)(unpackCString#("an expression type signature"), place), ip(<IP "callStack" CallStack>)))
+
+# a constraint of a variable class
+evidence <cChirho aChirho>
+evidence <cChirho aChirho>
+evidence <cChirho bChirho>
+error GHC-05617 at 4
+
+# quantified givens, one more general
+evidence <forall xChirho. Eq xChirho => Eq (fChirho xChirho)>(<Eq aChirho>)
+evidence <forall xChirho. Eq xChirho => Show xChirho => Ord (fChirho xChirho)>(<Eq aChirho>, <Show aChirho>)
+
+# quantified givens, neither more general
+evidence <Eq (fChirho aChirho)>
+error GHC-39999 at 2
+
+# a quantified given that may match later
+xChirho := ?Type
+evidence <Show (fChirho ?Type)>
+error GHC-39999 at 3
+
+# a quantified given of a variable class
+evidence <forall xChirho. cChirho xChirho => cChirho (fChirho xChirho)>(<forall xChirho. cChirho xChirho => cChirho (fChirho xChirho)>(<cChirho aChirho>))
+evidence <forall xChirho. cChirho xChirho => cChirho (fChirho xChirho)>(<cChirho Int>)
+error GHC-05617 at 3
+
+# a quantified wanted that does not follow
+evidence \<Eq aChirho> -> <Eq (fChirho aChirho)>
+evidence \<Eq aChirho> -> {Eq [a]}(<Eq aChirho>)
+evidence \<Show aChirho> -> {Show (Maybe a)}({Show [a]}(<Show aChirho>))
+error GHC-39999 at 2
+
+# a quantified given twice
+evidence <forall aChirho. Eq aChirho => Eq (fChirho aChirho)>({Eq Int})
+
+# the same given twice
+evidence <Eq aChirho>
+evidence <Ord aChirho>
+evidence $p1Real(<Real aChirho>)
+evidence <Eq aChirho>
+
+# givens that instances would give
+evidence <Show Int>
+evidence {Show [a]}(<Show Int>)
+evidence <Show [aChirho]>
+evidence {Show [a]}(<Show [aChirho]>)
+
+# givens that instances would give, instances first
+evidence {Show Int}
+evidence {Show [a]}({Show Int})
+evidence {Show [a]}(<Show aChirho>)
+
+# one constraint, within and without
+xChirho := ?Type
+evidence <Show ?Type>
+evidence <Show ?Type>
+evidence <Eq ?Type>
+error GHC-39999 at 2
+error GHC-39999 at 5
+
+# a class given and a dictionary by hand
+evidence C:WithDict(\<SNat 3> -> \<KnownNat 3 => a> -> <KnownNat 3 => a>(C:KnownNat(<SNat 3>)))
+evidence C:WithDict(\<Int> -> \<KnownNat 3 => a> -> <KnownNat 3 => a>(C:KnownNat(<Int>)))
+evidence <WithDict (Eq Int) Int>
+evidence <WithDict aChirho Int>
+error GHC-18872 at 2
+
+# fields that one constructor lacks
+aChirho := Int
+evidence C:HasField(radiusChirho)
+bChirho := Int
+evidence C:HasField(yearsChirho)
+cChirho := ?Type
+evidence <HasField "polyChirho" PolyChirho ?Type>
+dChirho := ?Type
+evidence <HasField "nothingChirho" ShapeChirho ?Type>
+warning GHC-86894 at 2
+error GHC-39999 at 6
+error GHC-39999 at 8
+
+# fields that one constructor lacks, reported
+aChirho := Int
+evidence C:HasField(radiusChirho)
+warning GHC-86894 at 2
+
+# a field of what is unknown
+xChirho := ?Type
+evidence <HasField "yearsChirho" ?Type Int>
+nChirho := ?Symbol
+evidence <HasField ?Symbol AgeChirho Int>
+evidence <HasField "yearsChirho" (Int -> Int) Int>
+evidence <HasField True AgeChirho Int>
+error GHC-39999 at 2
+error GHC-39999 at 4
+error GHC-39999 at 5
+error GHC-39999 at 6
+
+# an instance that is out of use
+evidence {OldChirho Int}
+warning GHC-68441 at 1
+
+# an implicit parameter of the inside
+evidence <IP "xChirho" Int>
+evidence <IP "xChirho" Bool>
+evidence <IP "xChirho" Int>
+error GHC-18872 at 5
+
+# implicit parameters within a context
+bChirho := aChirho
+evidence <IP "xChirho" aChirho>
+evidence <Show aChirho>
+
+# one variable, several classes without an instance
+evidence <Show aChirho>
+evidence <Eq aChirho>
+evidence {Show [a]}(<Show aChirho>)
+evidence <Num (Maybe aChirho)>
+error GHC-39999 at 2
+error GHC-39999 at 3
+error GHC-39999 at 5
+
+# defaults that differ
+xChirho := List
+evidence {Foldable List}
+yChirho := ()
+evidence {Show ()}
+zChirho := Integer
+evidence CTuple2({Num Integer}, {Show Integer})
+warning GHC-18042 at 2
+warning GHC-18042 at 4
+warning GHC-18042 at 6
+
+# a number that is no Type
+xChirho := ?(Type -> Type)
+evidence <Monad ?(Type -> Type)>
+yChirho := ?Type
+evidence <Integral ?Type>
+evidence <Fractional ?Type>
+error GHC-39999 at 2
+error GHC-39999 at 4
+error GHC-39999 at 5
+
+# a call stack within a context
+evidence C:IP(pushCallStack((,)(unpackCString#("an expression type signature"), place), ip(<IP "callStack" CallStack>)))
+evidence C:IP(pushCallStack((,)(unpackCString#("an expression type signature"), place), ip(<IP "callStack" CallStack>)))
+
+# texts with interactive defaults
+xChirho := [Char]
+evidence {IsString [a]}(Eq#(co))
+yChirho := [Char]
+evidence {IsString [a]}(Eq#(co))
+evidence {Show [a]}({Show Char})
+warning GHC-18042 at 2
+warning GHC-18042 at 4
+
+# the context of an exception
+evidence C:IP(emptyExceptionContext)

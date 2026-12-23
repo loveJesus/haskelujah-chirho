@@ -184,9 +184,9 @@ impl ImplicationChirho {
         for skolem_chirho in self.ic_skols_chirho.iter().rev() {
             inner_chirho.type_chirho(skolem_chirho.kind_chirho());
         }
-        for var in inner_chirho.list_chirho().into_iter().rev() {
-            if !self.ic_skols_chirho.contains(&var) {
-                found_chirho.unit_chirho(var);
+        for var_chirho in inner_chirho.list_chirho().into_iter().rev() {
+            if !self.ic_skols_chirho.contains(&var_chirho) {
+                found_chirho.unit_chirho(var_chirho);
             }
         }
     }
@@ -478,15 +478,16 @@ impl WantedConstraintsChirho {
             if let PredChirho::EqPredChirho(EqRelChirho::NomEqChirho, left_chirho, right_chirho) =
                 classify_pred_type_chirho(ct_chirho.pred_chirho())
             {
-                let concrete_against_chirho = |var: TypeChirho, other_chirho: TypeChirho| {
-                    get_ty_var_maybe_chirho(var).filter(|var| {
-                        var.is_concrete_ty_var_chirho() && !is_concrete_type_chirho(other_chirho)
+                let concrete_against_chirho = |var_chirho: TypeChirho, other_chirho: TypeChirho| {
+                    get_ty_var_maybe_chirho(var_chirho).filter(|var_chirho| {
+                        var_chirho.is_concrete_ty_var_chirho()
+                            && !is_concrete_type_chirho(other_chirho)
                     })
                 };
-                if let Some(var) = concrete_against_chirho(left_chirho, right_chirho)
+                if let Some(var_chirho) = concrete_against_chirho(left_chirho, right_chirho)
                     .or_else(|| concrete_against_chirho(right_chirho, left_chirho))
                 {
-                    vars_chirho.insert_chirho(var);
+                    vars_chirho.insert_chirho(var_chirho);
                 }
             }
         }

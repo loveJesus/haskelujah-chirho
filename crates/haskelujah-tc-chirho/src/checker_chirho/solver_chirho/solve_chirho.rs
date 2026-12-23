@@ -198,7 +198,7 @@ impl TcSChirho<'_> {
         loop {
             let Err(stop_chirho) = self.solve_ct_chirho(ct_chirho);
             match stop_chirho {
-                StopChirho::StartAgainChirho(next) => ct_chirho = *next,
+                StopChirho::StartAgainChirho(next_chirho) => ct_chirho = *next_chirho,
                 StopChirho::SolvedChirho => return Ok(()),
                 StopChirho::FailedChirho => {
                     return Err(FailedChirho);

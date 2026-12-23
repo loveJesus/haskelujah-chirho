@@ -5,19 +5,21 @@
 //! needs an environment.
 //! workflow: next-pipeline-chirho/front-end-chirho/constraint-solver-chirho
 
+use crate::checker_chirho::environment_chirho::types_are_apart_chirho;
 use crate::checker_chirho::things_chirho::{IdChirho, TyConChirho, mk_ty_con_kind_chirho};
 use crate::checker_chirho::types_chirho::{
-    ForAllTyBinderChirho, MetaDetailsChirho, ScaledChirho, TcLevelChirho, TyCoMapperChirho,
-    TyVarChirho, TyVarSetChirho, TypeChirho, TypeFlagsChirho, VarBndrChirho, eq_type_chirho,
-    get_ty_var_maybe_chirho, mk_ty_var_ty_chirho, ty_co_vars_of_type_chirho,
-    ty_co_vars_of_types_chirho, ty_co_vars_of_types_list_chirho, type_kind_chirho,
+    ForAllTyBinderChirho, KindChirho, MetaDetailsChirho, ScaledChirho, TcLevelChirho,
+    TyCoMapperChirho, TyVarChirho, TyVarSetChirho, TypeChirho, TypeFlagsChirho, VarBndrChirho,
+    eq_type_chirho, get_ty_var_maybe_chirho, is_fam_free_ty_chirho, mk_ty_var_ty_chirho,
+    ty_co_vars_of_type_chirho, ty_co_vars_of_types_chirho, ty_co_vars_of_types_list_chirho,
+    type_kind_chirho,
 };
 
 struct ZonkerChirho;
 
 impl TyCoMapperChirho for ZonkerChirho {
-    fn ty_var_chirho(&mut self, var: TyVarChirho) -> TypeChirho {
-        zonk_tc_ty_var_chirho(var)
+    fn ty_var_chirho(&mut self, var_chirho: TyVarChirho) -> TypeChirho {
+        zonk_tc_ty_var_chirho(var_chirho)
     }
 
     fn enter_chirho(&mut self, binder_chirho: ForAllTyBinderChirho) -> TyVarChirho {
@@ -71,12 +73,12 @@ fn zonk_tc_ty_con_chirho(con_chirho: TyConChirho) -> TyConChirho {
 }
 
 /// `zonkTcTyVar`.
-pub fn zonk_tc_ty_var_chirho(var: TyVarChirho) -> TypeChirho {
-    let Some(solution_chirho) = var.solution_chirho() else {
-        return mk_ty_var_ty_chirho(zonk_ty_var_kind_chirho(var));
+pub fn zonk_tc_ty_var_chirho(var_chirho: TyVarChirho) -> TypeChirho {
+    let Some(solution_chirho) = var_chirho.solution_chirho() else {
+        return mk_ty_var_ty_chirho(zonk_ty_var_kind_chirho(var_chirho));
     };
     let zonked_chirho = zonk_tc_type_chirho(solution_chirho);
-    if let Some(meta_chirho) = var.meta_chirho() {
+    if let Some(meta_chirho) = var_chirho.meta_chirho() {
         meta_chirho
             .mtv_ref_chirho
             .set(MetaDetailsChirho::IndirectChirho(zonked_chirho));
@@ -88,8 +90,8 @@ pub fn zonk_tc_ty_var_chirho(var: TyVarChirho) -> TypeChirho {
 ///
 /// # Panics
 /// When the variable's solution is not a variable.
-pub fn zonk_tc_ty_var_to_tc_ty_var_chirho(var: TyVarChirho) -> TyVarChirho {
-    get_ty_var_maybe_chirho(zonk_tc_ty_var_chirho(var)).expect("a variable")
+pub fn zonk_tc_ty_var_to_tc_ty_var_chirho(var_chirho: TyVarChirho) -> TyVarChirho {
+    get_ty_var_maybe_chirho(zonk_tc_ty_var_chirho(var_chirho)).expect("a variable")
 }
 
 /// `zonkInvisTVBinder`.
@@ -98,13 +100,13 @@ pub fn zonk_tv_binder_chirho<F: Copy>(binder_chirho: VarBndrChirho<F>) -> VarBnd
 }
 
 /// `zonkTyCoVarKind`.
-pub fn zonk_ty_var_kind_chirho(var: TyVarChirho) -> TyVarChirho {
-    let kind_chirho = var.kind_chirho();
+pub fn zonk_ty_var_kind_chirho(var_chirho: TyVarChirho) -> TyVarChirho {
+    let kind_chirho = var_chirho.kind_chirho();
     let zonked_chirho = zonk_tc_type_chirho(kind_chirho);
     if zonked_chirho.same_chirho(kind_chirho) {
-        var
+        var_chirho
     } else {
-        var.set_kind_chirho(zonked_chirho)
+        var_chirho.set_kind_chirho(zonked_chirho)
     }
 }
 
@@ -123,7 +125,7 @@ pub fn zonk_ty_vars_and_fv_list_chirho(vars_chirho: &[TyVarChirho]) -> Vec<TyVar
     ty_co_vars_of_types_list_chirho(
         &vars_chirho
             .iter()
-            .map(|var| zonk_tc_ty_var_chirho(*var))
+            .map(|var_chirho| zonk_tc_ty_var_chirho(*var_chirho))
             .collect::<Vec<_>>(),
     )
 }
@@ -149,24 +151,24 @@ pub fn zonk_id_chirho(id_chirho: IdChirho) -> IdChirho {
 ///
 /// # Panics
 /// When the variable is not a meta variable.
-pub fn write_meta_ty_var_chirho(var: TyVarChirho, ty_chirho: TypeChirho) {
-    let meta_chirho = var.meta_chirho().expect("a meta variable");
+pub fn write_meta_ty_var_chirho(var_chirho: TyVarChirho, ty_chirho: TypeChirho) {
+    let meta_chirho = var_chirho.meta_chirho().expect("a meta variable");
     debug_assert!(
-        var.solution_chirho().is_none(),
-        "double update of {var:?} with {ty_chirho:?}"
+        var_chirho.solution_chirho().is_none(),
+        "double update of {var_chirho:?} with {ty_chirho:?}"
     );
     debug_assert!(
         !tc_type_level_chirho(zonk_tc_type_chirho(ty_chirho))
             .strictly_deeper_than_chirho(meta_chirho.mtv_tclvl_chirho),
-        "{var:?} := {ty_chirho:?} breaks the order of levels"
+        "{var_chirho:?} := {ty_chirho:?} breaks the order of levels"
     );
     debug_assert!(
-        eq_type_chirho(
+        kinds_may_agree_chirho(
             zonk_tc_type_chirho(type_kind_chirho(zonk_tc_type_chirho(ty_chirho))),
-            zonk_tc_type_chirho(var.kind_chirho())
+            zonk_tc_type_chirho(var_chirho.kind_chirho())
         ),
-        "ill-kinded update of {var:?} :: {:?} with {ty_chirho:?} :: {:?}",
-        zonk_tc_type_chirho(var.kind_chirho()),
+        "ill-kinded update of {var_chirho:?} :: {:?} with {ty_chirho:?} :: {:?}",
+        zonk_tc_type_chirho(var_chirho.kind_chirho()),
         type_kind_chirho(zonk_tc_type_chirho(ty_chirho)),
     );
     meta_chirho
@@ -174,12 +176,26 @@ pub fn write_meta_ty_var_chirho(var: TyVarChirho, ty_chirho: TypeChirho) {
         .set(MetaDetailsChirho::IndirectChirho(ty_chirho));
 }
 
+/// Whether the kinds are equal, or may be by an equality that is given. GHC sees a cast in the
+/// second case; there are none here, so the kinds themselves say nothing against it.
+fn kinds_may_agree_chirho(left_chirho: KindChirho, right_chirho: KindChirho) -> bool {
+    let has_unknown_chirho = |kind_chirho: KindChirho| {
+        !is_fam_free_ty_chirho(kind_chirho)
+            || ty_co_vars_of_type_chirho(kind_chirho)
+                .iter_chirho()
+                .any(|var_chirho| !var_chirho.is_meta_ty_var_chirho())
+    };
+    eq_type_chirho(left_chirho, right_chirho)
+        || (has_unknown_chirho(left_chirho) || has_unknown_chirho(right_chirho))
+            && !types_are_apart_chirho(left_chirho, right_chirho)
+}
+
 /// `tcTypeLevel`: the deepest level of a variable of the type.
 pub fn tc_type_level_chirho(ty_chirho: TypeChirho) -> TcLevelChirho {
     ty_co_vars_of_type_chirho(ty_chirho)
         .iter_chirho()
-        .filter(|var| var.is_tc_ty_var_chirho())
-        .fold(TcLevelChirho::TOP_CHIRHO, |level_chirho, var| {
-            level_chirho.max_chirho(var.level_chirho())
+        .filter(|var_chirho| var_chirho.is_tc_ty_var_chirho())
+        .fold(TcLevelChirho::TOP_CHIRHO, |level_chirho, var_chirho| {
+            level_chirho.max_chirho(var_chirho.level_chirho())
         })
 }

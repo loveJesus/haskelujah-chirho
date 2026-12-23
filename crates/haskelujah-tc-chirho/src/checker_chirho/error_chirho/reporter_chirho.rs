@@ -312,7 +312,7 @@ impl TcMChirho<'_> {
         if ics_dead_chirho.is_empty() {
             return;
         }
-        let mut env = implication_chirho.ic_env_chirho.clone();
+        let mut env_chirho = implication_chirho.ic_env_chirho.clone();
         if let SkolemInfoAnonChirho::SigSkolChirho(
             UserTypeCtxtChirho::FunSigCtxtChirho(
                 _,
@@ -324,14 +324,14 @@ impl TcMChirho<'_> {
             ..,
         ) = implication_chirho.ic_info_chirho
         {
-            env.ctl_loc_chirho = *span_chirho;
+            env_chirho.ctl_loc_chirho = *span_chirho;
         }
         let theta_chirho = ics_dead_chirho
             .iter()
             .map(|given_chirho| given_chirho.type_chirho())
             .collect();
         self.report_at_chirho(
-            &env,
+            &env_chirho,
             false,
             TcRnMessageChirho::RedundantConstraintsChirho(
                 theta_chirho,
@@ -519,7 +519,9 @@ impl TcMChirho<'_> {
         let mut sorted_chirho = items_chirho.to_vec();
         sorted_chirho.sort_by_key(start_chirho);
         let groups_chirho: Vec<Vec<ErrorItemChirho>> = sorted_chirho
-            .chunk_by(|first, second_chirho| start_chirho(first) == start_chirho(second_chirho))
+            .chunk_by(|first_chirho, second_chirho| {
+                start_chirho(first_chirho) == start_chirho(second_chirho)
+            })
             .map(<[ErrorItemChirho]>::to_vec)
             .collect();
         self.report_groups_chirho(ctxt_chirho, &groups_chirho, explain_chirho)
@@ -602,11 +604,11 @@ impl TcMChirho<'_> {
             );
             *place_chirho.borrow_mut() = Some(term_chirho.into());
         }
-        let mut env = hole_chirho.hole_loc_chirho.ctl_env_chirho.clone();
+        let mut env_chirho = hole_chirho.hole_loc_chirho.ctl_env_chirho.clone();
         if out_of_scope_chirho {
-            env.ctl_ctxt_chirho = ErrCtxtsChirho::default();
+            env_chirho.ctl_ctxt_chirho = ErrCtxtsChirho::default();
         }
-        self.report_at_chirho(&env, is_error_chirho, message_chirho);
+        self.report_at_chirho(&env_chirho, is_error_chirho, message_chirho);
         is_error_chirho
     }
 
@@ -621,10 +623,10 @@ impl TcMChirho<'_> {
                 } => Some((nce_loc_chirho, *nce_frr_origin_chirho)),
                 _ => None,
             });
-        let Some((loc_chirho, first)) = found_chirho.next() else {
+        let Some((loc_chirho, first_chirho)) = found_chirho.next() else {
             return;
         };
-        let infos_chirho = std::iter::once(first)
+        let infos_chirho = std::iter::once(first_chirho)
             .chain(found_chirho.map(|(_, origin_chirho)| origin_chirho))
             .map(|frr_info_origin_chirho| FrrInfoChirho {
                 frr_info_origin_chirho,
@@ -641,12 +643,12 @@ impl TcMChirho<'_> {
 
     fn report_solver_chirho(
         self,
-        env: &CtLocEnvChirho,
+        env_chirho: &CtLocEnvChirho,
         is_error_chirho: bool,
         report_chirho: SolverReportChirho,
     ) {
         self.report_at_chirho(
-            env,
+            env_chirho,
             is_error_chirho,
             TcRnMessageChirho::SolverReportChirho(Box::new(report_chirho)),
         );
@@ -655,13 +657,13 @@ impl TcMChirho<'_> {
     /// `mkErrorReport` and `reportDiagnostic`.
     fn report_at_chirho(
         self,
-        env: &CtLocEnvChirho,
+        env_chirho: &CtLocEnvChirho,
         is_error_chirho: bool,
         diagnostic_chirho: TcRnMessageChirho,
     ) {
         self.report_chirho(TcMessageChirho {
-            span_chirho: env.ctl_loc_chirho,
-            ctxt_chirho: env.ctl_ctxt_chirho.clone(),
+            span_chirho: env_chirho.ctl_loc_chirho,
+            ctxt_chirho: env_chirho.ctl_ctxt_chirho.clone(),
             is_error_chirho,
             diagnostic_chirho,
         });
@@ -797,13 +799,13 @@ impl ReportCtxtChirho<'_> {
 
 /// `mkErrorTerm`.
 fn error_term_chirho(
-    env: &CtLocEnvChirho,
+    env_chirho: &CtLocEnvChirho,
     ty_chirho: TypeChirho,
     diagnostic_chirho: TcRnMessageChirho,
 ) -> EvExprChirho {
     let message_chirho = TcMessageChirho {
-        span_chirho: env.ctl_loc_chirho,
-        ctxt_chirho: env.ctl_ctxt_chirho.clone(),
+        span_chirho: env_chirho.ctl_loc_chirho,
+        ctxt_chirho: env_chirho.ctl_ctxt_chirho.clone(),
         is_error_chirho: true,
         diagnostic_chirho,
     };
@@ -841,9 +843,9 @@ fn is_skolem_ty_chirho(level_chirho: TcLevelChirho, ty_chirho: TypeChirho) -> bo
 }
 
 /// `eq_lhs_type`.
-fn eq_lhs_type_chirho(first: &ErrorItemChirho, second_chirho: &ErrorItemChirho) -> bool {
+fn eq_lhs_type_chirho(first_chirho: &ErrorItemChirho, second_chirho: &ErrorItemChirho) -> bool {
     match (
-        classify_pred_type_chirho(first.ei_pred_chirho),
+        classify_pred_type_chirho(first_chirho.ei_pred_chirho),
         classify_pred_type_chirho(second_chirho.ei_pred_chirho),
     ) {
         (

@@ -137,7 +137,7 @@ impl TcSChirho<'_> {
     fn fill_coercion_hole_chirho(self, hole_chirho: CoercionHoleChirho, co_chirho: CoercionChirho) {
         hole_chirho.fill_chirho(co_chirho);
         let (kicked_chirho, waiting_chirho) = self.change_cans_chirho(|cans_chirho| {
-            let kicked_chirho = cans_chirho.take_ty_eqs_chirho(|eq_chirho| {
+            let kicked_chirho = cans_chirho.inert_eqs_chirho.partition_chirho(|eq_chirho| {
                 match (&eq_chirho.eq_ev_chirho, eq_chirho.eq_lhs_chirho) {
                     (
                         CtEvidenceChirho::CtWantedChirho(wanted_chirho),
@@ -420,13 +420,15 @@ impl TcSChirho<'_> {
         self.unify_fun_deps_chirho(
             evidence_chirho,
             EqRelChirho::NomEqChirho,
-            |tc_chirho, env| {
+            |tc_chirho, env_chirho| {
                 for equation_chirho in equations_chirho {
                     let (loc_chirho, rewriters_chirho) = &equation_chirho.fd_loc_chirho;
-                    let env = UnifyEnvChirho {
+                    let env_chirho = UnifyEnvChirho {
                         u_loc_chirho: loc_chirho.clone(),
-                        u_rewriters_chirho: env.u_rewriters_chirho.union_chirho(rewriters_chirho),
-                        ..*env
+                        u_rewriters_chirho: env_chirho
+                            .u_rewriters_chirho
+                            .union_chirho(rewriters_chirho),
+                        ..*env_chirho
                     };
                     let subst_chirho = inst_flexi_x_chirho(
                         tc_chirho,
@@ -442,7 +444,7 @@ impl TcSChirho<'_> {
                                 .extend_in_scope_chirho(&ty_co_vars_of_type_chirho(*left_chirho));
                             subst_chirho.subst_ty_unchecked_chirho(*left_chirho)
                         };
-                        tc_chirho.u_type_chirho(&env, left_chirho, *right_chirho);
+                        tc_chirho.u_type_chirho(&env_chirho, left_chirho, *right_chirho);
                     }
                 }
             },

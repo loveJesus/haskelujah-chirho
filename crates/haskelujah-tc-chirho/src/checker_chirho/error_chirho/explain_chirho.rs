@@ -139,22 +139,26 @@ pub(super) fn explain_dicts_chirho(
     let (item_chirho, found_chirho) = looked_up_chirho.swap_remove(chosen_chirho);
     // `mk_dict_err`.
     let unifiers_chirho = found_chirho.unifiers_chirho.coherent_chirho().to_vec();
-    let instances_chirho = |matches: &[InstMatchChirho]| -> Vec<ClsInstChirho> {
-        matches
+    let instances_chirho = |matches_chirho: &[InstMatchChirho]| -> Vec<ClsInstChirho> {
+        matches_chirho
             .iter()
             .map(|(instance_chirho, _)| *instance_chirho)
             .collect()
     };
-    let matches = instances_chirho(&found_chirho.matches_chirho);
+    let matches_chirho = instances_chirho(&found_chirho.matches_chirho);
     let unsafe_overlapped_chirho = instances_chirho(&found_chirho.unsafe_overlapped_chirho);
-    match (&matches[..], unsafe_overlapped_chirho.is_empty()) {
+    match (&matches_chirho[..], unsafe_overlapped_chirho.is_empty()) {
         ([], _) => SolverReportChirho::CannotResolveInstanceChirho(item_chirho, unifiers_chirho),
         ([instance_chirho], false) => SolverReportChirho::UnsafeOverlapChirho(
             item_chirho,
             *instance_chirho,
             unsafe_overlapped_chirho,
         ),
-        _ => SolverReportChirho::OverlappingInstancesChirho(item_chirho, matches, unifiers_chirho),
+        _ => SolverReportChirho::OverlappingInstancesChirho(
+            item_chirho,
+            matches_chirho,
+            unifiers_chirho,
+        ),
     }
 }
 
@@ -229,9 +233,9 @@ fn explain_ty_var_eq_chirho(
         _ => CheckTyEqResultChirho::OK_CHIRHO,
     };
     if problem_chirho.has_chirho(CheckTyEqResultChirho::IMPREDICATIVE_CHIRHO) {
-        let reason =
+        let reason_chirho =
             CannotUnifyReasonChirho::CannotUnifyWithPolytypeChirho(var_chirho, other_chirho);
-        return SolverReportChirho::CannotUnifyVariableChirho(headline_chirho(), reason);
+        return SolverReportChirho::CannotUnifyVariableChirho(headline_chirho(), reason_chirho);
     }
     let representational_chirho = item_chirho.eq_rel_chirho() == EqRelChirho::ReprEqChirho;
     if var_chirho.is_skolem_ty_var_chirho()
@@ -239,17 +243,17 @@ fn explain_ty_var_eq_chirho(
         || representational_chirho
     {
         // The occurs check comes later: it matters less than that this is a skolem.
-        let reason = if representational_chirho {
+        let reason_chirho = if representational_chirho {
             CannotUnifyReasonChirho::RepresentationalEqChirho(var_chirho, other_chirho)
         } else {
             CannotUnifyReasonChirho::DifferentTyVarsChirho(var_chirho, other_chirho)
         };
-        return SolverReportChirho::CannotUnifyVariableChirho(headline_chirho(), reason);
+        return SolverReportChirho::CannotUnifyVariableChirho(headline_chirho(), reason_chirho);
     }
     let free_chirho = ty_co_vars_of_type_chirho(other_chirho);
     if free_chirho.contains_chirho(var_chirho) {
-        let reason = CannotUnifyReasonChirho::OccursCheckChirho(var_chirho, other_chirho);
-        return SolverReportChirho::CannotUnifyVariableChirho(headline_chirho(), reason);
+        let reason_chirho = CannotUnifyReasonChirho::OccursCheckChirho(var_chirho, other_chirho);
+        return SolverReportChirho::CannotUnifyVariableChirho(headline_chirho(), reason_chirho);
     }
     let Some(implication_chirho) = ctxt_chirho.encl_chirho.first() else {
         // `reportEqErr`.
@@ -264,11 +268,11 @@ fn explain_ty_var_eq_chirho(
             .filter(|skolem_chirho| free_chirho.contains_chirho(*skolem_chirho))
             .collect();
         if !escaping_chirho.is_empty() {
-            let reason = CannotUnifyReasonChirho::SkolemEscapeChirho(
+            let reason_chirho = CannotUnifyReasonChirho::SkolemEscapeChirho(
                 UserGivenChirho::from(*implication_chirho),
                 escaping_chirho,
             );
-            return SolverReportChirho::CannotUnifyVariableChirho(mismatch_chirho, reason);
+            return SolverReportChirho::CannotUnifyVariableChirho(mismatch_chirho, reason_chirho);
         }
     }
     // Otherwise it is untouchable, under the implication's equalities.

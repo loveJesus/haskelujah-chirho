@@ -9,10 +9,11 @@ use std::fmt;
 use std::hash::{Hash, Hasher};
 
 use haskelujah_syntax_chirho::hs_chirho::{
-    BooleanFormulaChirho, NameChirho, RoleChirho, SrcStrictnessChirho, SrcUnpackednessChirho,
+    BooleanFormulaChirho, NameChirho, NameSpaceChirho, OccNameChirho, RoleChirho,
+    SrcStrictnessChirho, SrcUnpackednessChirho,
 };
 
-use super::builtin_chirho::is_c_tuple_name_chirho;
+use super::builtin_chirho::{TyConKeyChirho, is_c_tuple_name_chirho};
 use super::data_con_chirho::{
     DataConChirho, DataConPartsChirho, DataConSignatureChirho, HsImplBangChirho, HsSrcBangChirho,
 };
@@ -120,6 +121,26 @@ impl ClassChirho {
         class_chirho
     }
 
+    /// What the constructor of the class's dictionaries is called: a few that GHC has built in
+    /// have names of their own.
+    fn data_con_occ_chirho(self) -> OccNameChirho {
+        let occ_chirho = self.name_chirho().occ_chirho();
+        if is_c_tuple_name_chirho(self.name_chirho()) {
+            return occ_chirho.in_space_chirho(NameSpaceChirho::DataNameChirho);
+        }
+        [
+            (TyConKeyChirho::EqKeyChirho, "Eq#"),
+            (TyConKeyChirho::HeqKeyChirho, "HEq#"),
+            (TyConKeyChirho::CoercibleKeyChirho, "MkCoercible"),
+        ]
+        .into_iter()
+        .find(|(key_chirho, _)| key_chirho.name_chirho() == self.name_chirho())
+        .map_or_else(
+            || mk_class_data_con_occ_chirho(occ_chirho),
+            |(_, text_chirho)| OccNameChirho::data_chirho(text_chirho),
+        )
+    }
+
     /// The constructor of the class's dictionaries, as its type constructor's right side.
     fn make_rhs_chirho(self) -> AlgTyConRhsChirho {
         let ClassBodyChirho::ConcreteClassChirho {
@@ -141,10 +162,7 @@ impl ClassChirho {
         };
         let count_chirho = self.class_sc_sel_ids_chirho().len() + cls_ops_chirho.len();
         let data_con_chirho = DataConChirho::build_chirho(DataConPartsChirho {
-            name_chirho: new_implicit_binder_chirho(
-                self.name_chirho(),
-                mk_class_data_con_occ_chirho(self.name_chirho().occ_chirho()),
-            ),
+            name_chirho: new_implicit_binder_chirho(self.name_chirho(), self.data_con_occ_chirho()),
             tag_chirho: 1,
             is_infix_chirho: false,
             rep_ty_con_chirho: ty_con_chirho,

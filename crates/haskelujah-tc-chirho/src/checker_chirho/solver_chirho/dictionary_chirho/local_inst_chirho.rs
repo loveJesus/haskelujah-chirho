@@ -112,7 +112,7 @@ impl TcSChirho<'_> {
     ) {
         if let InstanceWhatChirho::TopLevInstanceChirho {
             iw_dfun_id_chirho,
-            iw_warn_chirho: Some(_),
+            iw_warn_chirho: Some(warning_chirho),
             ..
         } = what_chirho
             && !iw_dfun_id_chirho
@@ -123,6 +123,7 @@ impl TcSChirho<'_> {
                 tc_chirho.add_warning_chirho(TcRnMessageChirho::InstanceWarningChirho(
                     class_chirho,
                     args_chirho.to_vec(),
+                    warning_chirho,
                 ));
             });
         }
@@ -134,8 +135,8 @@ impl TcSChirho<'_> {
         body_chirho: PredTypeChirho,
         loc_chirho: &CtLocChirho,
     ) -> ClsInstResultChirho {
-        let (matches, unifiers_chirho) = self.with_inerts_chirho(|inerts_chirho| {
-            let mut matches = Vec::new();
+        let (matches_chirho, unifiers_chirho) = self.with_inerts_chirho(|inerts_chirho| {
+            let mut matches_chirho = Vec::new();
             let mut unifiers_chirho = Vec::new();
             for instance_chirho in inerts_chirho.inert_cans_chirho.inert_qcis_chirho.iter() {
                 let CtEvidenceChirho::CtGivenChirho(given_chirho) = &instance_chirho.qci_ev_chirho
@@ -155,7 +156,8 @@ impl TcSChirho<'_> {
                     instance_chirho.qci_body_chirho,
                     body_chirho,
                 ) {
-                    matches.push((given_chirho.ctev_evar_chirho, types_chirho(&subst_chirho)));
+                    matches_chirho
+                        .push((given_chirho.ctev_evar_chirho, types_chirho(&subst_chirho)));
                 } else if let Some(subst_chirho) = self.might_equal_later_chirho(
                     inerts_chirho,
                     (
@@ -168,9 +170,9 @@ impl TcSChirho<'_> {
                         .push((given_chirho.ctev_evar_chirho, types_chirho(&subst_chirho)));
                 }
             }
-            (matches, unifiers_chirho)
+            (matches_chirho, unifiers_chirho)
         });
-        if matches.is_empty() && unifiers_chirho.is_empty() {
+        if matches_chirho.is_empty() && unifiers_chirho.is_empty() {
             return ClsInstResultChirho::NoInstanceChirho;
         }
         let instantiate_chirho =
@@ -189,9 +191,9 @@ impl TcSChirho<'_> {
                     })
                     .collect()
             };
-        let matches = instantiate_chirho(matches);
+        let matches_chirho = instantiate_chirho(matches_chirho);
         let unifiers_chirho = instantiate_chirho(unifiers_chirho);
-        match dominating_match_chirho(matches) {
+        match dominating_match_chirho(matches_chirho) {
             Some(best_chirho)
                 if unifiers_chirho.iter().all(|other_chirho| {
                     implied_by_scs_chirho(&best_chirho.theta_chirho, &other_chirho.theta_chirho)
@@ -300,20 +302,20 @@ fn ok_shape_chirho(
 }
 
 /// `dominatingMatch`: the one whose context every other's implies.
-fn dominating_match_chirho(mut matches: Vec<LocalInstChirho>) -> Option<LocalInstChirho> {
-    let best_chirho = (0..matches.len()).find(|place_chirho| {
-        matches
+fn dominating_match_chirho(mut matches_chirho: Vec<LocalInstChirho>) -> Option<LocalInstChirho> {
+    let best_chirho = (0..matches_chirho.len()).find(|place_chirho| {
+        matches_chirho
             .iter()
             .enumerate()
             .all(|(other_place_chirho, other_chirho)| {
                 other_place_chirho == *place_chirho
                     || implied_by_scs_chirho(
-                        &matches[*place_chirho].theta_chirho,
+                        &matches_chirho[*place_chirho].theta_chirho,
                         &other_chirho.theta_chirho,
                     )
             })
     })?;
-    Some(matches.swap_remove(best_chirho))
+    Some(matches_chirho.swap_remove(best_chirho))
 }
 
 /// `impliedBySCs`: every constraint of the first is one of the second or above one.

@@ -1,0 +1,582 @@
+-- For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. — John 3:16 (KJV)
+
+-- Written by SolverOracleChirho.hs with GHC's solver from the cases of the same name.
+
+# a class at an unknown kind
+kChirho := Type -> Type
+xChirho := Maybe
+evidence {OfKindChirho Maybe}
+
+# two variables become one
+xChirho := [Int]
+yChirho := [Int]
+
+# a variable within itself
+xChirho := ?Type
+error GHC-27958 at 2
+
+# a variable within itself, by way of another
+xChirho := [?Type]
+yChirho := ?Type
+error GHC-27958 at 4
+
+# different constructors
+error GHC-83865 at 1
+
+# different constructors inside
+xChirho := Bool
+error GHC-83865 at 2
+
+# an application
+fChirho := Either Int
+xChirho := Bool
+
+# an application to the wrong number
+fChirho := ?(Type -> Type)
+error GHC-18872 at 2
+
+# a skolem is not a type
+error GHC-25897 at 2
+
+# two skolems
+error GHC-25897 at 2
+
+# a skolem would escape
+xChirho := ?Type
+error GHC-46956 at 3
+
+# a skolem would escape inside a type
+xChirho := ?Type
+error GHC-46956 at 3
+
+# a variable of the inside may be a skolem
+xChirho := aChirho
+evidence <Show aChirho>
+error GHC-39999 at 4
+
+# a variable of the outside, no equalities in between
+xChirho := Int
+
+# a variable of the outside, below an equality
+xChirho := Bool
+
+# solved outside, needed below an equality
+xChirho := Int
+
+# below an equality between its own variables
+xChirho := [Char]
+
+# a given equality
+evidence {Eq Int}
+
+# a given equality of lists
+evidence <Show bChirho>
+
+# a given equality of applications
+evidence <Show bChirho>
+evidence <Functor gChirho>
+
+# givens in a chain
+evidence <Eq dChirho>
+
+# givens that contradict each other
+evidence <Show aChirho>
+warning GHC-40564 at 1
+error GHC-39999 at 2
+
+# a match that cannot be
+evidence <Show bChirho>
+warning GHC-40564 at 2
+
+# a given within itself
+evidence <Show aChirho>
+warning GHC-40564 at 1
+error GHC-39999 at 2
+
+# equality dictionaries
+xChirho := Int
+evidence Eq#(co)
+evidence HEq#(co)
+evidence Eq#(co)
+
+# equality between kinds
+kChirho := Type -> Type
+xChirho := Maybe
+evidence HEq#(co)
+
+# different kinds
+evidence HEq#(co)
+error GHC-18872 at 1
+
+# a given that says what the kind is
+evidence HEq#(co)
+
+# a given that says what the kind is, used at another kind
+evidence HEq#(co)
+
+# a kind that has to be found first
+kChirho := Type
+xChirho := Int
+yChirho := Int
+evidence HEq#(co)
+evidence HEq#(co)
+
+# types with binders
+error GHC-83865 at 2
+
+# binders and variables outside
+xChirho := Int
+
+# a binder would escape
+xChirho := ?Type
+error GHC-83865 at 2
+
+# a polytype for a variable
+xChirho := ?Type
+error GHC-91028 at 2
+
+# a family that reduces
+xChirho := Int
+evidence {Eq Bool}
+
+# a family of a variable that is solved later
+xChirho := [Char]
+yChirho := Char
+
+# a family that is stuck
+xChirho := ?Type
+error GHC-83865 at 2
+
+# a family of a skolem
+evidence {Eq Int}
+error GHC-83865 at 3
+
+# a given for a family
+evidence {Eq Int}
+
+# givens for one family
+
+# a given below a family
+
+# a given family within itself
+evidence {Show [a]}(<Show (StuckChirho aChirho)>)
+
+# a wanted family within itself
+xChirho := [?Type]
+error GHC-27958 at 2
+
+# a closed family
+xChirho := ?Type
+error GHC-18872 at 2
+error GHC-83865 at 4
+
+# a family without an end
+error GHC-40404 at 1
+
+# a family that grows
+error GHC-40404 at 1
+
+# an inverse
+xChirho := Int
+
+# an inverse between two
+xChirho := Int
+yChirho := Int
+
+# an inverse of nothing
+xChirho := ?Type
+error GHC-83865 at 2
+
+# families over a skolem function
+
+# a family of constraints
+evidence {Show Int}
+evidence <AllChirho Show [aChirho]>
+
+# arithmetic
+nChirho := 5
+mChirho := 7
+evidence C:KnownNat(UnsafeSNat_(NS(35)))
+
+# arithmetic that does not work
+nChirho := ?Natural
+error GHC-83865 at 2
+
+# arithmetic of skolems
+evidence <KnownNat nChirho>
+evidence <KnownNat (+ nChirho 1)>
+error GHC-39999 at 3
+
+# comparisons
+evidence CUnit
+evidence <TypeError (:<>: (:<>: (:<>: (Text "Cannot satisfy: ") (ShowType 3)) (Text " <= ")) (ShowType 2))>
+oChirho := LT
+error GHC-64725 at 2
+
+# a functional dependency on an instance
+eChirho := Int
+evidence {CollectsChirho aChirho [aChirho]}
+
+# a functional dependency that does not fit
+evidence <CollectsChirho Bool [Int]>
+error GHC-18872 at 1
+
+# a functional dependency between two constraints
+xChirho := Char
+yChirho := Char
+zChirho := Int
+evidence <CollectsChirho Int cChirho>
+evidence {CollectsChirho aChirho [aChirho]}
+
+# a functional dependency of a given and one that does not fit
+evidence <CollectsChirho Bool cChirho>
+error GHC-18872 at 2
+
+# functional dependencies between unsolved constraints
+xChirho := Char
+yChirho := Char
+cChirho := ?Type
+evidence <CollectsChirho Char ?Type>
+evidence <CollectsChirho Char ?Type>
+error GHC-39999 at 4
+
+# dependencies both ways, below lists
+xChirho := [[Bool]]
+yChirho := [Int]
+evidence {BothWaysChirho [aChirho] [bChirho]}({BothWaysChirho [aChirho] [bChirho]}({BothWaysChirho Int Bool}))
+evidence {BothWaysChirho [aChirho] [bChirho]}({BothWaysChirho Int Bool})
+
+# a dependency on two parameters
+xChirho := Maybe Char
+yChirho := Bool
+evidence {PartlyChirho Int aChirho (Maybe aChirho)}
+evidence {PartlyChirho Int aChirho (Maybe aChirho)}
+
+# a superclass that is an equality
+evidence {HoldsChirho aChirho [aChirho]}
+xChirho := Bool
+evidence {HoldsChirho aChirho [aChirho]}
+
+# a superclass that is a family
+evidence {Ord Int}
+evidence {SortedChirho [aChirho]}({Ord Int})
+
+# superclasses without an end
+evidence $p1RoundChirho(<RoundChirho aChirho>)
+evidence $p1RoundChirho($p1RoundChirho(<RoundChirho aChirho>))
+
+# what follows from what cannot be satisfied
+evidence {Show Int}
+
+# an error beside others
+evidence <Show (Int -> Int)>
+evidence <TypeError (Text "no")>
+error GHC-83865 at 3
+
+# an unneeded equality
+evidence <Show aChirho>
+
+# linear functions
+error GHC-83865 at 1
+
+# an error hides what follows from it
+xChirho := Bool
+evidence <Num Bool>
+error GHC-83865 at 4
+
+# an insoluble equality hides classes
+evidence <Num Bool>
+error GHC-83865 at 1
+
+# an equality that waits hides nothing
+evidence <Show bChirho>
+error GHC-83865 at 2
+
+# one skolem, several places
+error GHC-25897 at 2
+
+# not deducible from equalities
+error GHC-25897 at 2
+
+# errors put off
+evidence deferred
+evidence {Eq Int}
+warning GHC-83865 at 2
+
+# characters in types
+cChirho := 'a'
+
+# a multiplicity
+mChirho := One
+
+# a representation nobody determines
+rChirho := BoxedRep Lifted
+xChirho := Int
+sChirho := ?RuntimeRep
+yChirho := ?(TYPE ?RuntimeRep)
+
+# one of several constraints for the same variable
+xChirho := Int
+evidence {Num Int}
+evidence {Num Int}
+evidence {Show Int}
+
+# a constraint of a class found later
+cChirho := Show
+aChirho := Int
+evidence {Show Int}
+evidence {Show Int}
+
+# constraints of variable classes that agree later
+aChirho := Int
+bChirho := Int
+evidence <cChirho Int>
+evidence <cChirho Int>
+
+# a given that rewrites what is known already
+evidence <Show aChirho>
+evidence <cChirho aChirho>
+evidence <forall xChirho. Show xChirho => Show (fChirho xChirho)>(<Show aChirho>)
+evidence Eq#(co)
+
+# a given that rewrites from within
+evidence <Show (fChirho aChirho)>
+evidence <Show (fChirho aChirho)>
+evidence <cChirho Int>
+evidence <cChirho Bool>
+error GHC-05617 at 5
+
+# given functions
+evidence Eq#(co)
+evidence {Show Int}
+
+# wanted applications
+xChirho := Int
+yChirho := Bool
+evidence Eq#(co)
+evidence Eq#(co)
+evidence Eq#(co)
+evidence Eq#(co)
+error GHC-25897 at 6
+
+# given arithmetic
+evidence Eq#(co)
+evidence Eq#(co)
+evidence C:KnownNat(UnsafeSNat_(NS(2)))
+
+# given arithmetic, one that is taken in later
+evidence Eq#(co)
+evidence Eq#(co)
+error GHC-25897 at 3
+
+# wanted arithmetic, twice
+xChirho := ?Natural
+yChirho := ?Natural
+evidence Eq#(co)
+evidence Eq#(co)
+error GHC-25897 at 4
+
+# given symbols
+evidence Eq#(co)
+evidence Eq#(co)
+
+# other families of the compiler
+aChirho := Proxy LT
+evidence Eq#(co)
+bChirho := Proxy "abc"
+evidence Eq#(co)
+cChirho := Proxy (Just ((,) 'a' "b"))
+evidence Eq#(co)
+dChirho := Proxy 97
+evidence Eq#(co)
+eChirho := Proxy 'b'
+evidence Eq#(co)
+fChirho := Proxy 3
+evidence Eq#(co)
+gChirho := Proxy 2
+evidence Eq#(co)
+hChirho := Proxy 9
+evidence Eq#(co)
+iChirho := Proxy 1024
+evidence Eq#(co)
+jChirho := Proxy (Div 17 0)
+evidence Eq#(co)
+
+# a closed family with a known inverse
+xChirho := Int
+evidence Eq#(co)
+yChirho := [Bool]
+evidence Eq#(co)
+zChirho := ?Type
+evidence Eq#(co)
+error GHC-18872 at 6
+
+# an inverse between two that are stuck
+xChirho := ?Type
+yChirho := ?Type
+evidence Eq#(co)
+evidence Eq#(co)
+error GHC-25897 at 4
+
+# a variable below its own family
+xChirho := ?Type
+error GHC-27958 at 2
+
+# a variable below its own family, deeper
+xChirho := ?Type
+evidence <Show ?Type>
+error GHC-27958 at 2
+
+# a variable and its family in a given
+evidence <Show aChirho>
+error GHC-39999 at 2
+
+# a variable below a family below itself
+xChirho := [?Type]
+error GHC-27958 at 2
+
+# two families
+xChirho := ?Type
+evidence Eq#(co)
+evidence Eq#(co)
+evidence Eq#(co)
+error GHC-18872 at 3
+
+# types with binders that differ
+error GHC-83865 at 1
+error GHC-83865 at 2
+error GHC-83865 at 3
+
+# types with binders and dependent ones
+error GHC-83865 at 1
+
+# a given of types with binders
+evidence Eq#(co)
+evidence Eq#(co)
+error GHC-25897 at 2
+
+# types with binders that hide a family
+evidence Eq#(co)
+
+# contexts within types
+error GHC-83865 at 2
+
+# a quantified equality of families
+evidence Eq#(co)
+
+# too few rounds
+xChirho := Int
+yChirho := Int
+evidence {GuardedChirho (Maybe aChirho)}(Eq#(co))
+evidence Eq#(co)
+evidence {Show Int}
+
+# too shallow a depth
+error GHC-40404 at 2
+
+# superclasses of a given, with little fuel
+evidence $p1RoundChirho(<RoundChirho aChirho>)
+evidence <RoundChirho (StuckChirho (StuckChirho aChirho))>
+evidence <RoundChirho (StuckChirho (StuckChirho (StuckChirho aChirho)))>
+evidence <RoundChirho (StuckChirho (StuckChirho (StuckChirho (StuckChirho aChirho))))>
+error GHC-39999 at 3
+error GHC-39999 at 4
+error GHC-39999 at 5
+
+# polytypes for variables
+xChirho := ?Type
+evidence Eq#(co)
+fChirho := ?(Type -> Type)
+evidence Eq#(co)
+evidence <Show (forall aChirho. aChirho -> aChirho)>
+evidence Eq#(co)
+error GHC-18872 at 4
+
+# different kinds, found later
+kChirho := Type -> Type
+xChirho := Maybe
+evidence HEq#(co)
+lChirho := Type -> Type
+yChirho := ?(Type -> Type)
+evidence HEq#(co)
+error GHC-18872 at 6
+
+# different kinds of givens
+evidence HEq#(co)
+evidence HEq#(co)
+evidence Eq#(co)
+evidence HEq#(co)
+
+# a skolem and its kind
+xChirho := aChirho
+evidence HEq#(co)
+
+# equalities of kinds that cannot be
+evidence HEq#(co)
+evidence HEq#(co)
+evidence HEq#(co)
+error GHC-18872 at 1
+error GHC-18872 at 2
+error GHC-18872 at 3
+
+# errors of two scopes with one cause
+xChirho := Int
+error GHC-25897 at 3
+error GHC-25897 at 5
+
+# several uses of one variable that cannot be
+xChirho := Int
+evidence <Show (Int -> Int)>
+error GHC-83865 at 3
+error GHC-83865 at 4
+
+# numbers with a class of two parameters
+xChirho := Int
+evidence {Num Int}
+evidence {CollectsChirho aChirho [aChirho]}
+yChirho := Int
+evidence {Num Int}
+evidence {BothWaysChirho Int Bool}
+
+# numbers that are equal to a family
+xChirho := ?Type
+evidence <Num ?Type>
+evidence <Show (ElemChirho ?Type)>
+yChirho := ?Type
+evidence <Num (ElemChirho ?Type)>
+error GHC-39999 at 2
+error GHC-39999 at 3
+error GHC-39999 at 5
+
+# an equality that others lean on
+evidence Eq#(co)
+evidence Eq#(co)
+evidence {Show Int}
+evidence <Num (Int -> Int)>
+evidence Eq#(co)
+error GHC-18872 at 2
+
+# an equality that others lean on, solved in the end
+xChirho := Word
+yChirho := Char
+evidence Eq#(co)
+evidence Eq#(co)
+evidence {Show Char}
+evidence Eq#(co)
+
+# an equality given twice
+evidence Eq#(co)
+evidence {Show Int}
+
+# a given equality that rewrites a quantified given
+evidence <forall xChirho. Show xChirho => Show (fChirho xChirho)>({Show Int})
+evidence <forall xChirho. Show xChirho => Show (fChirho xChirho)>({Show Bool})
+
+# givens whose kinds differ
+evidence HEq#(co)
+evidence HEq#(co)
+evidence Eq#(co)
+
+# families of functions and applications
+error GHC-83865 at 2
+error GHC-83865 at 3

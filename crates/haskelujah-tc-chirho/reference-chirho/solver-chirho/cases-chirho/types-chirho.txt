@@ -1,0 +1,351 @@
+-- For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. — John 3:16 (KJV)
+
+-- Types of programs: bindings, uses, functions and their arguments, holes, ambiguity.
+
+# the identity
+exists yChirho
+infer general (xChirho -> xChirho)
+  exists xChirho
+
+# a constrained function
+infer general (xChirho -> xChirho -> Bool)
+  exists xChirho
+  want Eq xChirho
+
+# only what is needed
+infer general (xChirho -> Bool)
+  exists xChirho
+  want Eq xChirho
+  want Ord xChirho
+  want Eq [xChirho]
+
+# the monomorphism restriction
+infer restricted xChirho
+  exists xChirho
+  want Num xChirho
+
+# the monomorphism restriction and a variable without constraints
+infer restricted (xChirho -> yChirho)
+  exists xChirho
+  exists yChirho
+  want Num xChirho
+
+# a variable of the outside
+exists yChirho
+infer general (xChirho -> yChirho)
+  exists xChirho
+  want Show (xChirho, yChirho)
+unify yChirho with Int
+
+# nothing left to say of a solved constraint
+infer general [xChirho]
+  exists xChirho
+  exists zChirho
+  unify zChirho with [Int]
+  want Show zChirho
+
+# an error in a binding
+infer general xChirho
+  exists xChirho
+  want Show (xChirho -> xChirho)
+
+# what grows by a functional dependency
+infer general cChirho
+  exists cChirho
+  exists eChirho
+  want CollectsChirho eChirho cChirho
+  want Show eChirho
+
+# a family in a binding
+infer general (xChirho -> yChirho)
+  exists xChirho
+  exists yChirho
+  unify StuckChirho xChirho with yChirho
+
+# defaults before a binding
+infer eager xChirho
+  exists xChirho
+  want Num xChirho
+
+# below a scope in a binding
+infer general (xChirho -> xChirho)
+  exists xChirho
+  skolem forall aChirho. Show aChirho =>
+    want Show (aChirho, xChirho)
+
+# below an equality in a binding
+infer general (xChirho -> xChirho)
+  exists xChirho
+  match forall aChirho. (aChirho ~ Int) =>
+    want Show (aChirho, xChirho)
+
+# a use at one type
+sub forall aChirho. aChirho -> aChirho <= Int -> Int
+
+# a use at another type
+sub forall aChirho. aChirho -> aChirho <= Int -> Bool
+
+# too little is known
+sub Int -> Int <= forall aChirho. aChirho -> aChirho
+
+# contexts
+sub forall aChirho. Eq aChirho => aChirho -> aChirho <= forall bChirho. Ord bChirho => bChirho -> bChirho
+sub forall aChirho. Ord aChirho => aChirho -> aChirho <= forall bChirho. Eq bChirho => bChirho -> bChirho
+
+# below an arrow
+sub Int -> (forall aChirho. aChirho -> aChirho) <= Int -> Int -> Int
+
+# below an arrow, deeply
+with DeepSubsumption
+sub Int -> (forall aChirho. aChirho -> aChirho) <= Int -> Int -> Int
+sub (Int -> Int) -> Int <= (forall aChirho. aChirho -> aChirho) -> Int
+sub ((forall aChirho. aChirho -> aChirho) -> Int) <= ((Int -> Int) -> Int)
+
+# the order of binders
+sub forall aChirho bChirho. aChirho -> bChirho -> aChirho <= forall bChirho aChirho. aChirho -> bChirho -> aChirho
+
+# a variable at a use
+exists xChirho
+sub forall aChirho. [aChirho] -> aChirho <= [Int] -> xChirho
+
+# arguments of a function
+apply 2 Int -> Bool -> Char
+apply 1 Int -> Bool -> Char
+apply 0 forall aChirho. aChirho -> aChirho
+apply 1 forall aChirho. aChirho -> forall bChirho. bChirho -> aChirho
+apply 2 forall aChirho. aChirho -> forall bChirho. Show bChirho => bChirho -> aChirho
+
+# arguments of a function that is not known
+exists xChirho
+apply 2 xChirho
+exists fChirho :: Type -> Type
+apply 1 fChirho Int
+
+# arguments of what is no function
+apply 1 Int
+apply 3 Int -> Bool
+
+# arguments of a family
+apply 1 ElemChirho [Int -> Bool]
+skolem forall aChirho.
+  apply 1 StuckChirho aChirho
+
+# arguments that a later argument gives
+apply 3 forall aChirho. aChirho -> aChirho
+
+# binders of a lambda
+lambda 2 Int -> Bool -> Char
+lambda 1 Int -> Bool -> Char
+lambda 2 forall aChirho. aChirho -> forall bChirho. bChirho -> aChirho
+lambda 1 forall aChirho. Show aChirho => aChirho -> aChirho
+lambda 0 forall aChirho. aChirho -> aChirho
+
+# binders of a lambda, deeply
+with DeepSubsumption
+lambda 1 Int -> forall aChirho. aChirho -> aChirho
+lambda 0 Int -> forall aChirho. aChirho -> aChirho
+
+# binders of a lambda that is no function
+lambda 1 Int
+lambda 3 Int -> Bool
+
+# binders of a lambda of an unknown type
+exists xChirho
+lambda 2 xChirho
+
+# binders of a lambda whose type is to be found
+lambda ?2
+lambda ?0
+
+# binders of a lambda with visible types
+with RequiredTypeArguments
+lambda 2 forall aChirho -> aChirho -> aChirho
+lambda 1 forall aChirho -> aChirho -> aChirho
+
+# binders of a lambda below a family
+lambda 1 ElemChirho [Int -> Bool]
+
+# a hole
+exists xChirho
+hole _y xChirho
+want Num xChirho
+hole missingChirho Int
+hole _z Int -> xChirho
+
+# a hole beside other errors
+hole missingChirho Int
+want Show (Int -> Int)
+unify Int with Bool
+
+# holes put off
+with -fdefer-type-errors
+hole missingChirho Int
+hole _y Bool
+
+# a type that can be used
+ambiguous forall aChirho. Show aChirho => aChirho -> aChirho
+ambiguous forall aChirho. aChirho -> aChirho
+ambiguous forall aChirho bChirho. CollectsChirho aChirho bChirho => bChirho -> aChirho
+
+# a type that cannot be used
+ambiguous forall aChirho. Show aChirho => Int
+ambiguous forall aChirho. Num aChirho => Int
+ambiguous forall aChirho bChirho. CollectsChirho aChirho bChirho => aChirho
+
+# a family in a type that cannot be used
+ambiguous forall aChirho. StuckChirho aChirho -> Int
+ambiguous forall aChirho. WrapChirho aChirho -> Int
+ambiguous forall aChirho. aChirho -> StuckChirho aChirho
+
+# a context that contradicts itself
+ambiguous forall aChirho. (Int ~ Bool) => aChirho
+ambiguous forall aChirho. Unsatisfiable ('Text "never") => Int
+
+# a signature with a part of its context
+partial Eq aChirho => aChirho -> Bool
+  exists aChirho
+  want Eq aChirho
+
+# a signature with too small a part of its context
+partial Eq aChirho => aChirho -> Bool
+  exists aChirho
+  want Eq aChirho
+  want Show aChirho
+
+# a signature that leaves room for more
+extended Eq aChirho => aChirho -> Bool
+  exists aChirho
+  want Eq aChirho
+  want Show aChirho
+  want Ord aChirho
+
+# a signature that says what is not needed
+extended (Show aChirho, Eq aChirho) => aChirho -> aChirho
+  exists aChirho
+
+# a kind of any sort in a binding
+infer general Proxy xChirho -> xChirho -> xChirho
+  exists xChirho
+infer general Proxy yChirho
+  exists kChirho
+  exists yChirho :: kChirho
+
+# a kind of any sort in a binding without polymorphic kinds
+with NoPolyKinds
+infer general Proxy yChirho
+  exists kChirho
+  exists yChirho :: kChirho
+
+# representations in a binding
+infer general xChirho -> xChirho
+  exists rChirho :: RuntimeRep
+  exists xChirho :: TYPE rChirho
+infer general Proxy yChirho
+  exists lChirho :: Levity
+  exists yChirho :: TYPE (BoxedRep lChirho)
+
+# a multiplicity in a binding
+with LinearTypes
+infer general aChirho %mChirho -> bChirho
+  exists aChirho
+  exists bChirho
+  exists mChirho :: Multiplicity
+
+# an equality in a binding
+infer general xChirho -> yChirho
+  exists xChirho
+  exists yChirho
+  want StuckChirho xChirho ~ yChirho
+  want Coercible xChirho yChirho
+
+# the monomorphism restriction and an equality
+infer restricted xChirho -> yChirho
+  exists xChirho
+  exists yChirho
+  want ElemChirho xChirho ~ yChirho
+  want Show yChirho
+
+# the monomorphism restriction and a functional dependency
+infer restricted (xChirho, yChirho, zChirho)
+  exists xChirho
+  exists yChirho
+  exists zChirho
+  want CollectsChirho xChirho yChirho
+  want Show zChirho
+
+# a binding below an equality of the outside
+skolem forall aChirho bChirho. aChirho ~ [bChirho] =>
+  infer general aChirho -> xChirho
+    exists xChirho
+    want Show xChirho
+    want Show aChirho
+
+# a binding within a binding
+infer general xChirho -> zChirho
+  exists xChirho
+  exists zChirho
+  want Show xChirho
+  infer general yChirho -> xChirho
+    exists yChirho
+    want Eq yChirho
+    want Eq xChirho
+
+# a use of a function at another, deeply
+with DeepSubsumption
+exists xChirho
+sub (Int -> forall aChirho. aChirho -> aChirho) <= xChirho
+exists yChirho
+sub yChirho <= (Int -> forall aChirho. aChirho -> aChirho)
+sub (forall aChirho. aChirho -> forall bChirho. bChirho -> aChirho) <= (forall cChirho dChirho. cChirho -> dChirho -> cChirho)
+sub (Int -> forall aChirho. Show aChirho => aChirho -> aChirho) <= (forall bChirho. (Show bChirho, Eq bChirho) => Int -> bChirho -> bChirho)
+sub (Int -> Bool) <= (Int -> forall aChirho. aChirho)
+
+# linear functions, deeply
+with LinearTypes DeepSubsumption
+sub (Int %1 -> Int) <= (Int -> Int)
+sub (Int -> Int) <= (Int %1 -> Int)
+exists mChirho :: Multiplicity
+sub (Int %mChirho -> forall aChirho. aChirho -> aChirho) <= (Int %1 -> Bool -> Bool)
+
+# a use at a type that is found later
+exists xChirho
+sub (forall aChirho. Show aChirho => aChirho -> aChirho) <= xChirho
+unify xChirho with (Int -> Int)
+
+# a use at a type with visible binders
+with RequiredTypeArguments
+sub (forall aChirho -> aChirho -> aChirho) <= (forall aChirho -> aChirho -> aChirho)
+sub (forall aChirho -> aChirho -> aChirho) <= (Int -> Int)
+
+# an equality of families in a binding
+infer general (xChirho, yChirho)
+  exists xChirho
+  exists yChirho
+  want StuckChirho xChirho ~ StuckChirho yChirho
+  want Show (StuckChirho xChirho)
+
+# an equality of a class in a binding
+infer general (xChirho, yChirho)
+  exists xChirho
+  exists yChirho
+  want HoldsChirho xChirho yChirho
+  want CollectsChirho yChirho xChirho
+
+# a signature that leaves room for all
+extended xChirho -> xChirho
+  exists xChirho
+  want Show xChirho
+
+# a signature with a synonym of its context
+partial (Ord aChirho, StuckChirho aChirho ~ Int) => aChirho -> Int
+  exists aChirho
+  want Eq aChirho
+  want Num (StuckChirho aChirho)
+
+# a binding with a skolem's kind
+skolem forall kChirho (aChirho :: kChirho).
+  infer general Proxy aChirho -> Proxy xChirho
+    exists xChirho :: kChirho
+  infer restricted Proxy aChirho -> Proxy yChirho
+    exists yChirho :: kChirho
+    want Typeable yChirho

@@ -127,14 +127,14 @@ impl TcSChirho<'_> {
         let unified_chirho = self.wrap_unifier_chirho(
             &eq_chirho.evidence_chirho,
             EqRelChirho::NomEqChirho,
-            |tc_chirho, env| {
-                let env = UnifyEnvChirho {
-                    u_loc_chirho: env
+            |tc_chirho, env_chirho| {
+                let env_chirho = UnifyEnvChirho {
+                    u_loc_chirho: env_chirho
                         .u_loc_chirho
                         .kind_eq_chirho(left_chirho.0.type_chirho(), right_chirho.0),
-                    ..env.clone()
+                    ..env_chirho.clone()
                 };
-                tc_chirho.u_type_chirho(&env, first_kind_chirho, second_kind_chirho)
+                tc_chirho.u_type_chirho(&env_chirho, first_kind_chirho, second_kind_chirho)
             },
         );
         if !unified_chirho.vars_chirho.is_empty() {
@@ -146,7 +146,7 @@ impl TcSChirho<'_> {
             return self.eq_same_kind_chirho(eq_chirho, left_chirho, right_chirho);
         }
         // It waits for the equality of the kinds, which `fill_coercion_hole` notices.
-        let (first, second_chirho) = eq_chirho
+        let (first_chirho, second_chirho) = eq_chirho
             .swapped_chirho
             .un_swap_chirho(left_chirho.1, right_chirho.1);
         let (evidence_chirho, co_chirho) = self.new_wanted_eq_chirho(
@@ -157,7 +157,7 @@ impl TcSChirho<'_> {
                     &unified_chirho.deferred_chirho,
                 )),
             eq_chirho.rel_chirho,
-            first,
+            first_chirho,
             second_chirho,
         );
         self.check_reduction_depth_chirho(
@@ -242,7 +242,7 @@ impl TcSChirho<'_> {
         // Note [Orienting TyVarLHS/TyFamLHS].
         let var_first_chirho = eq_chirho.evidence_chirho.is_wanted_chirho()
             && eq_chirho.rel_chirho == EqRelChirho::NomEqChirho;
-        let swap = match (lhs_chirho, other_chirho) {
+        let swap_chirho = match (lhs_chirho, other_chirho) {
             (
                 CanEqLhsChirho::TyVarLhsChirho(var_chirho),
                 CanEqLhsChirho::TyVarLhsChirho(other_var_chirho),
@@ -277,7 +277,7 @@ impl TcSChirho<'_> {
                         && types_size_chirho(other_args_chirho) > types_size_chirho(args_chirho))
             }
         };
-        if swap {
+        if swap_chirho {
             let mut eq_chirho = self.oriented_chirho(
                 &eq_chirho,
                 lhs_chirho.type_chirho(),

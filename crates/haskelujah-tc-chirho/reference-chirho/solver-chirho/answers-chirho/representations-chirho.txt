@@ -1,0 +1,235 @@
+-- For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. — John 3:16 (KJV)
+
+-- Written by SolverOracleChirho.hs with GHC's solver from the cases of the same name.
+
+# a quantified equality
+evidence MkCoercible(co)
+evidence MkCoercible(co)
+
+# a newtype
+evidence MkCoercible(co)
+evidence MkCoercible(co)
+evidence MkCoercible(co)
+
+# a newtype within a newtype
+evidence MkCoercible(co)
+
+# representations that differ
+evidence MkCoercible(co)
+evidence MkCoercible(co)
+error GHC-18872 at 1
+error GHC-18872 at 2
+
+# a coercion of a given
+evidence MkCoercible(co)
+evidence MkCoercible(co)
+
+# a coercion and a class
+evidence <Show bChirho>
+error GHC-39999 at 2
+
+# a coercion of a variable
+xChirho := Int
+evidence MkCoercible(co)
+
+# a phantom and a nominal argument
+evidence MkCoercible(co)
+evidence MkCoercible(co)
+evidence MkCoercible(co)
+
+# a coercion of functions of types
+evidence MkCoercible(co)
+evidence MkCoercible(co)
+error GHC-18872 at 2
+
+# a superclass that is a coercion
+evidence MkCoercible(co)
+evidence <SameChirho Int (Down Int)>
+error GHC-39999 at 3
+
+# types that are known at run time
+evidence typeable Int
+evidence typeable Maybe [Int]
+evidence typeable Int -> Bool
+evidence typeable True
+evidence typeable Proxy 3
+evidence typeable "text"
+
+# types that are known if their parts are
+evidence typeable [aChirho]
+evidence typeable [aChirho]
+error GHC-39999 at 4
+
+# polytypes are not known
+evidence <Typeable (forall aChirho. aChirho -> aChirho)>
+error GHC-39999 at 1
+
+# a newtype whose constructor is hidden
+evidence MkCoercible(co)
+
+# a function rewritten to an application
+evidence {Show (Either a b)}({Show Bool}, <Show aChirho>)
+evidence Eq#(co)
+evidence MkCoercible(co)
+
+# a family that gives a function
+fChirho := Maybe
+evidence {Show (Maybe a)}({Show Bool})
+evidence Eq#(co)
+evidence MkCoercible(co)
+evidence <Show (FunChirho Bool Int)>
+error GHC-39999 at 5
+
+# given applications
+evidence Eq#(co)
+evidence {Show Int}
+evidence MkCoercible(co)
+
+# a quantified coercion
+evidence MkCoercible(co)
+evidence MkCoercible(co)
+evidence MkCoercible(co)
+error GHC-18872 at 4
+
+# a quantified coercion with a context
+evidence MkCoercible(co)
+evidence MkCoercible(co)
+evidence MkCoercible(co)
+error GHC-18872 at 4
+
+# a constraint seen before in another kind
+kChirho := Type
+xChirho := Int
+evidence typeable Int
+yChirho := Bool
+evidence typeable Bool
+
+# which constructor
+evidence C:DataToTag(dataToTagSmall#)
+evidence C:DataToTag(dataToTagSmall#)
+evidence C:DataToTag(dataToTagSmall#)
+evidence <DataToTag (Int -> Int)>
+evidence <DataToTag aChirho>
+error GHC-39999 at 4
+error GHC-39999 at 6
+
+# types that are known at run time, of every form
+evidence typeable Proxy "a"
+evidence typeable 3
+evidence typeable 'c'
+evidence typeable Int -> Bool
+evidence typeable True
+evidence typeable Proxy
+evidence typeable Eq
+evidence typeable Eq Int
+evidence typeable Proxy Nothing
+evidence typeable Int
+evidence <Typeable (StuckChirho Int)>
+evidence typeable (Int, Bool)
+evidence typeable Type
+evidence typeable Int#
+error GHC-39999 at 9
+error GHC-39999 at 11
+
+# types that are known at run time, applied
+evidence typeable fChirho aChirho
+evidence <Typeable kChirho>
+evidence typeable Maybe (fChirho aChirho)
+error GHC-39999 at 3
+
+# newtypes made of themselves
+evidence MkCoercible(co)
+evidence MkCoercible(co)
+evidence MkCoercible(co)
+
+# a newtype of nothing but itself
+evidence MkCoercible(co)
+error GHC-18872 at 1
+
+# newtypes made of themselves that differ
+evidence MkCoercible(co)
+error GHC-18872 at 1
+
+# a coercion below a variable
+evidence MkCoercible(co)
+evidence MkCoercible(co)
+evidence MkCoercible(co)
+error GHC-18872 at 2
+
+# coercions that a given rewrites
+evidence MkCoercible(co)
+evidence MkCoercible(co)
+evidence MkCoercible(co)
+
+# a given coercion between newtypes
+evidence MkCoercible(co)
+evidence MkCoercible(co)
+
+# a given coercion between data types
+evidence MkCoercible(co)
+
+# a coercion with a family below
+evidence MkCoercible(co)
+evidence MkCoercible(co)
+evidence MkCoercible(co)
+error GHC-18872 at 4
+
+# a coercion of a skolem
+evidence MkCoercible(co)
+evidence MkCoercible(co)
+error GHC-10283 at 2
+
+# a coercion of types with binders
+evidence MkCoercible(co)
+evidence MkCoercible(co)
+error GHC-18872 at 2
+
+# a coercion of a variable that is found later
+xChirho := AgeChirho
+evidence MkCoercible(co)
+evidence <Num AgeChirho>
+error GHC-39999 at 3
+
+# a coercion of literals
+evidence MkCoercible(co)
+evidence MkCoercible(co)
+
+# what cannot be satisfied, within a context
+evidence unsatisfiable(<Unsatisfiable (Text "never")>)
+evidence Eq#(co)
+evidence MkCoercible(co)
+
+# a representation that is known
+
+# a representation that is not known
+error GHC-55287 at 2
+error GHC-55287 at 3
+
+# a representation that is known by a given
+error GHC-55287 at 3
+
+# a representation that is to be found
+rChirho := ?RuntimeRep
+aChirho := ?(TYPE ?RuntimeRep)
+sChirho := IntRep
+bChirho := Int#
+
+# a representation that a family gives
+error GHC-55287 at 3
+
+# an equality wanted twice
+evidence Eq#(co)
+evidence Eq#(co)
+evidence Eq#(co)
+evidence MkCoercible(co)
+error GHC-18872 at 2
+
+# a given equality that rewrites given coercions
+evidence MkCoercible(co)
+evidence MkCoercible(co)
+evidence MkCoercible(co)
+
+# which of many constructors
+evidence C:DataToTag(dataToTagLarge#)
+evidence <DataToTag SomeTypeRep>
+error GHC-39999 at 2

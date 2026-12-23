@@ -28,7 +28,10 @@ impl ReductionChirho {
 
     /// `mkTransRedn`: this reduction, reached after the coercion.
     #[must_use]
-    pub fn after_chirho(self, first: &CoercionChirho) -> Self {
-        Self::new_chirho(first.and_chirho(&self.rd_co_chirho), self.rd_type_chirho)
+    pub fn after_chirho(self, first_chirho: &CoercionChirho) -> Self {
+        Self::new_chirho(
+            first_chirho.and_chirho(&self.rd_co_chirho),
+            self.rd_type_chirho,
+        )
     }
 }

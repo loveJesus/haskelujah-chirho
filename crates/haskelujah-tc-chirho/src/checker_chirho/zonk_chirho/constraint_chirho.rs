@@ -172,40 +172,46 @@ pub fn zonk_skolem_info_anon_chirho(
 }
 
 /// `zonkTidyTcType`.
-pub fn zonk_tidy_tc_type_chirho(env: &mut TidyEnvChirho, ty_chirho: TypeChirho) -> TypeChirho {
-    env.open_type_chirho(zonk_tc_type_chirho(ty_chirho))
+pub fn zonk_tidy_tc_type_chirho(
+    env_chirho: &mut TidyEnvChirho,
+    ty_chirho: TypeChirho,
+) -> TypeChirho {
+    env_chirho.open_type_chirho(zonk_tc_type_chirho(ty_chirho))
 }
 
 /// `zonkTidyTcTypes`.
 pub fn zonk_tidy_tc_types_chirho(
-    env: &mut TidyEnvChirho,
+    env_chirho: &mut TidyEnvChirho,
     types_chirho: &[TypeChirho],
 ) -> Vec<TypeChirho> {
     types_chirho
         .iter()
-        .map(|ty_chirho| zonk_tidy_tc_type_chirho(env, *ty_chirho))
+        .map(|ty_chirho| zonk_tidy_tc_type_chirho(env_chirho, *ty_chirho))
         .collect()
 }
 
 /// `zonkTidyTcTyVar`.
-pub fn zonk_tidy_ty_var_chirho(env: &mut TidyEnvChirho, var: TyVarChirho) -> TypeChirho {
-    zonk_tidy_tc_type_chirho(env, mk_ty_var_ty_chirho(var))
+pub fn zonk_tidy_ty_var_chirho(
+    env_chirho: &mut TidyEnvChirho,
+    var_chirho: TyVarChirho,
+) -> TypeChirho {
+    zonk_tidy_tc_type_chirho(env_chirho, mk_ty_var_ty_chirho(var_chirho))
 }
 
 fn zonk_tidy_interacting_chirho(
-    env: &mut TidyEnvChirho,
+    env_chirho: &mut TidyEnvChirho,
     cts_chirho: &[InteractingCtChirho; 2],
 ) -> Box<[InteractingCtChirho; 2]> {
     Box::new(cts_chirho.clone().map(|ct_chirho| InteractingCtChirho {
-        pred_chirho: zonk_tidy_tc_type_chirho(env, ct_chirho.pred_chirho),
-        origin_chirho: zonk_tidy_origin_chirho(env, &ct_chirho.origin_chirho),
+        pred_chirho: zonk_tidy_tc_type_chirho(env_chirho, ct_chirho.pred_chirho),
+        origin_chirho: zonk_tidy_origin_chirho(env_chirho, &ct_chirho.origin_chirho),
         span_chirho: ct_chirho.span_chirho,
     }))
 }
 
 /// `zonkTidyOrigin`.
 pub fn zonk_tidy_origin_chirho(
-    env: &mut TidyEnvChirho,
+    env_chirho: &mut TidyEnvChirho,
     origin_chirho: &Rc<CtOriginChirho>,
 ) -> Rc<CtOriginChirho> {
     Rc::new(match &**origin_chirho {
@@ -219,17 +225,17 @@ pub fn zonk_tidy_origin_chirho(
                 *blocked_chirho,
             )
         }
-        CtOriginChirho::FunDepOrigin1Chirho(cts_chirho) => {
-            CtOriginChirho::FunDepOrigin1Chirho(zonk_tidy_interacting_chirho(env, cts_chirho))
-        }
+        CtOriginChirho::FunDepOrigin1Chirho(cts_chirho) => CtOriginChirho::FunDepOrigin1Chirho(
+            zonk_tidy_interacting_chirho(env_chirho, cts_chirho),
+        ),
         CtOriginChirho::InjTFOrigin1Chirho(cts_chirho) => {
-            CtOriginChirho::InjTFOrigin1Chirho(zonk_tidy_interacting_chirho(env, cts_chirho))
+            CtOriginChirho::InjTFOrigin1Chirho(zonk_tidy_interacting_chirho(env_chirho, cts_chirho))
         }
         CtOriginChirho::ScOriginChirho(
             ClsInstOrQcChirho::IsQcChirho(pred_chirho, inner_chirho),
             naked_chirho,
         ) => {
-            let pred_chirho = zonk_tidy_tc_type_chirho(env, *pred_chirho);
+            let pred_chirho = zonk_tidy_tc_type_chirho(env_chirho, *pred_chirho);
             CtOriginChirho::ScOriginChirho(
                 ClsInstOrQcChirho::IsQcChirho(pred_chirho, Rc::clone(inner_chirho)),
                 *naked_chirho,
@@ -241,8 +247,8 @@ pub fn zonk_tidy_origin_chirho(
             uo_thing_chirho,
             uo_visible_chirho,
         } => CtOriginChirho::TypeEqOriginChirho {
-            uo_actual_chirho: zonk_tidy_tc_type_chirho(env, *uo_actual_chirho),
-            uo_expected_chirho: zonk_tidy_tc_type_chirho(env, *uo_expected_chirho),
+            uo_actual_chirho: zonk_tidy_tc_type_chirho(env_chirho, *uo_actual_chirho),
+            uo_expected_chirho: zonk_tidy_tc_type_chirho(env_chirho, *uo_expected_chirho),
             uo_thing_chirho: *uo_thing_chirho,
             uo_visible_chirho: *uo_visible_chirho,
         },
@@ -252,9 +258,9 @@ pub fn zonk_tidy_origin_chirho(
             inner_chirho,
             t_or_k_chirho,
         ) => CtOriginChirho::KindEqOriginChirho(
-            zonk_tidy_tc_type_chirho(env, *left_chirho),
-            zonk_tidy_tc_type_chirho(env, *right_chirho),
-            zonk_tidy_origin_chirho(env, inner_chirho),
+            zonk_tidy_tc_type_chirho(env_chirho, *left_chirho),
+            zonk_tidy_tc_type_chirho(env_chirho, *right_chirho),
+            zonk_tidy_origin_chirho(env_chirho, inner_chirho),
             *t_or_k_chirho,
         ),
         CtOriginChirho::FunDepOrigin2Chirho(
@@ -263,18 +269,21 @@ pub fn zonk_tidy_origin_chirho(
             instance_chirho,
             span_chirho,
         ) => CtOriginChirho::FunDepOrigin2Chirho(
-            zonk_tidy_tc_type_chirho(env, *pred_chirho),
-            zonk_tidy_origin_chirho(env, inner_chirho),
-            zonk_tidy_tc_type_chirho(env, *instance_chirho),
+            zonk_tidy_tc_type_chirho(env_chirho, *pred_chirho),
+            zonk_tidy_origin_chirho(env_chirho, inner_chirho),
+            zonk_tidy_tc_type_chirho(env_chirho, *instance_chirho),
             *span_chirho,
         ),
         CtOriginChirho::CycleBreakerOriginChirho(inner_chirho) => {
-            CtOriginChirho::CycleBreakerOriginChirho(zonk_tidy_origin_chirho(env, inner_chirho))
+            CtOriginChirho::CycleBreakerOriginChirho(zonk_tidy_origin_chirho(
+                env_chirho,
+                inner_chirho,
+            ))
         }
         CtOriginChirho::WantedSuperclassOriginChirho(pred_chirho, inner_chirho) => {
             CtOriginChirho::WantedSuperclassOriginChirho(
-                zonk_tidy_tc_type_chirho(env, *pred_chirho),
-                zonk_tidy_origin_chirho(env, inner_chirho),
+                zonk_tidy_tc_type_chirho(env_chirho, *pred_chirho),
+                zonk_tidy_origin_chirho(env_chirho, inner_chirho),
             )
         }
         _ => return Rc::clone(origin_chirho),

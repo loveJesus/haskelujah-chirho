@@ -1,0 +1,394 @@
+-- For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. — John 3:16 (KJV)
+
+-- Classes: instances, givens, superclasses, quantified constraints, defaults, errors.
+
+# a dictionary of lists
+want Eq [Int]
+want Ord [[Char]]
+
+# a dictionary from the givens
+skolem forall aChirho. Ord aChirho =>
+  want Eq [aChirho]
+  want Ord (aChirho, Int)
+
+# superclasses of superclasses
+skolem forall mChirho aChirho. (Monad mChirho, Show aChirho) =>
+  want Functor mChirho
+  want (Applicative mChirho, Show [aChirho])
+
+# the inner given is used
+skolem forall aChirho. Eq aChirho =>
+  skolem forall bChirho. (Eq aChirho, Eq bChirho) =>
+    want Eq (aChirho, bChirho)
+
+# a given of the outside, below several scopes
+skolem forall aChirho. Show aChirho =>
+  skolem forall bChirho. Show bChirho =>
+    skolem forall cChirho.
+      want Show (Either aChirho (Maybe bChirho))
+
+# no instance
+want Num Bool
+
+# no instance for what an instance needs
+skolem forall aChirho.
+  want Eq [Maybe aChirho]
+
+# a variable nobody determines
+exists xChirho
+want Show xChirho
+
+# one variable, two places
+exists xChirho
+want Show xChirho
+want Read xChirho
+
+# instances for constructors of kinds
+want Functor (Either Int)
+want Monad (Compose Maybe [])
+skolem forall fChirho. Functor fChirho =>
+  want Functor (Compose fChirho Maybe)
+
+# a class at two kinds
+want OfKindChirho Int
+want OfKindChirho Maybe
+want OfKindChirho Either
+
+# the more specific instance
+want PickChirho [Int]
+want PickChirho [Bool]
+
+# an instance that may turn out not to be the one
+exists xChirho
+want PickChirho [xChirho]
+
+# the general instance for a skolem
+skolem forall aChirho.
+  want PickChirho [aChirho]
+
+# instances that clash
+want ClashChirho [Int]
+want ClashChirho [Bool]
+
+# an incoherent instance
+exists xChirho
+want AnyChirho [xChirho]
+want AnyChirho [Int]
+
+# an instance that solves a variable
+exists xChirho
+want GuardedChirho (Maybe xChirho)
+
+# an instance whose context cannot be
+want GuardedChirho (Maybe Bool)
+
+# an instance that goes round
+want KnotChirho (Maybe Int)
+
+# an instance that never ends
+want ForeverChirho [Int]
+
+# an instance that is an error
+want RefusedChirho (Int -> Int)
+
+# literals
+want KnownNat 5
+want KnownSymbol "five"
+want KnownChar '5'
+
+# a quantified given
+skolem forall fChirho. (forall aChirho. Eq aChirho => Eq (fChirho aChirho)) =>
+  want Eq (fChirho Int)
+  want Eq (fChirho (fChirho Bool))
+
+# a quantified given that does not suffice
+skolem forall fChirho. (forall aChirho. Ord aChirho => Ord (fChirho aChirho)) =>
+  want Ord (fChirho Int)
+  want Eq (fChirho (Int -> Int))
+
+# a quantified wanted
+want forall aChirho. Eq aChirho => Eq [aChirho]
+want EqLiftChirho Maybe
+want forall aChirho. Eq [aChirho]
+
+# a quantified superclass
+skolem forall fChirho. EqLiftChirho fChirho =>
+  want Eq (fChirho Int)
+  want EqLiftChirho fChirho
+
+# a quantified given, overlapped by another
+skolem forall fChirho bChirho. (forall aChirho. Eq aChirho => Eq (fChirho aChirho), Eq (fChirho bChirho)) =>
+  want Eq (fChirho bChirho)
+
+# two quantified givens
+skolem forall fChirho. (forall aChirho. Eq (fChirho aChirho), forall aChirho. Show aChirho => Eq (fChirho aChirho)) =>
+  want Eq (fChirho Int)
+
+# a field
+exists xChirho
+want HasField "runIdentity" (Identity Int) xChirho
+want HasField "getConst" (Const Int Bool) Int
+
+# a field that is not there
+exists xChirho
+want HasField "missing" (Identity Int) xChirho
+
+# a field of a given
+skolem forall rChirho aChirho. HasField "size" rChirho aChirho =>
+  want HasField "size" rChirho aChirho
+  exists xChirho
+  want HasField "size" rChirho xChirho
+
+# an implicit parameter
+skolem (?xChirho :: Int) =>
+  want ?xChirho :: Int
+  skolem (?xChirho :: Bool) =>
+    want ?xChirho :: Bool
+    exists yChirho
+    want ?xChirho :: yChirho
+
+# an implicit parameter that nobody gave
+want ?xChirho :: Int
+
+# an implicit parameter of another type
+skolem (?xChirho :: Int) =>
+  want ?xChirho :: Bool
+
+# what cannot be satisfied
+want Unsatisfiable ('Text "no")
+
+# an error of the program's own
+want TypeError ('Text "no")
+
+# a number
+exists xChirho
+want Num xChirho
+want Show xChirho
+
+# a fraction
+exists xChirho
+want Num xChirho
+want Fractional xChirho
+want Eq xChirho
+
+# a number of an unknown class
+exists xChirho
+want Num xChirho
+want PickChirho xChirho
+
+# a class without numbers
+exists xChirho
+want Show xChirho
+want Eq xChirho
+
+# interactive defaults
+with ExtendedDefaultRules
+exists xChirho
+want Show xChirho
+exists tChirho :: Type -> Type
+exists yChirho
+want Foldable tChirho
+want Num yChirho
+
+# strings
+with OverloadedStrings
+exists xChirho
+want IsString xChirho
+want Eq xChirho
+
+# a number below a scope
+skolem forall aChirho. Show aChirho =>
+  exists xChirho
+  want Num xChirho
+  want Show (xChirho, aChirho)
+
+# defaults with several variables
+exists xChirho
+exists yChirho
+want Integral xChirho
+want Num yChirho
+want Show (xChirho, yChirho)
+
+# an unneeded constraint
+signature forall aChirho. (Eq aChirho, Ord aChirho) =>
+  want Ord aChirho
+
+# an unneeded constraint that is not a superclass
+signature forall aChirho. (Eq aChirho, Show aChirho) =>
+  want Eq aChirho
+
+# all constraints needed
+signature forall aChirho bChirho. (Eq aChirho, Show bChirho) =>
+  want Eq [aChirho]
+  want Show bChirho
+
+# errors in several places
+want Num Bool
+want Show (Int -> Int)
+want Eq (Int -> Int)
+
+# errors within and without
+want Num Bool
+skolem forall aChirho.
+  want Show aChirho
+
+# not deducible from a context
+skolem forall aChirho. Eq aChirho =>
+  want Ord aChirho
+
+# a call stack
+want HasCallStack
+
+# a call stack that is given
+skolem HasCallStack =>
+  want HasCallStack
+
+# a constraint of a variable class
+skolem forall (cChirho :: Type -> Constraint) aChirho bChirho. cChirho aChirho =>
+  want cChirho aChirho
+  want cChirho aChirho
+  want cChirho bChirho
+
+# quantified givens, one more general
+skolem forall (fChirho :: Type -> Type) aChirho. (forall xChirho. Eq xChirho => Eq (fChirho xChirho), forall xChirho. (Eq xChirho, Show xChirho) => Ord (fChirho xChirho), Eq aChirho, Show aChirho) =>
+  want Eq (fChirho aChirho)
+  want Ord (fChirho aChirho)
+
+# quantified givens, neither more general
+skolem forall (fChirho :: Type -> Type) aChirho. (forall xChirho. Num xChirho => Eq (fChirho xChirho), forall xChirho. Show xChirho => Ord (fChirho xChirho), Num aChirho) =>
+  want Eq (fChirho aChirho)
+
+# a quantified given that may match later
+exists xChirho
+skolem forall (fChirho :: Type -> Type). (forall aChirho. Show aChirho => Show (fChirho [aChirho])) =>
+  want Show (fChirho xChirho)
+
+# a quantified given of a variable class
+skolem forall (cChirho :: Type -> Constraint) (fChirho :: Type -> Type) aChirho. (forall xChirho. cChirho xChirho => cChirho (fChirho xChirho), cChirho aChirho) =>
+  want cChirho (fChirho (fChirho aChirho))
+  want cChirho (fChirho Int)
+
+# a quantified wanted that does not follow
+skolem forall (fChirho :: Type -> Type).
+  want forall aChirho. Eq aChirho => Eq (fChirho aChirho)
+  want forall aChirho. Eq aChirho => Eq [aChirho]
+want forall aChirho. Show aChirho => Show (Maybe [aChirho])
+
+# a quantified given twice
+skolem forall (fChirho :: Type -> Type). (forall aChirho. Eq aChirho => Eq (fChirho aChirho), forall bChirho. Eq bChirho => Eq (fChirho bChirho)) =>
+  want Eq (fChirho Int)
+
+# the same given twice
+skolem forall aChirho. (Eq aChirho, Ord aChirho, Real aChirho) =>
+  want Eq aChirho
+  want Ord aChirho
+  want Num aChirho
+  skolem Ord aChirho =>
+    want Eq aChirho
+
+# givens that instances would give
+skolem forall aChirho. (Show Int, Show [aChirho]) =>
+  want Show Int
+  want Show [Int]
+  want Show [aChirho]
+  want Show [[aChirho]]
+
+# givens that instances would give, instances first
+with -fsolve-constant-dicts
+skolem forall aChirho. (Show Int, Show aChirho) =>
+  want Show Int
+  want Show [Int]
+  want Show [aChirho]
+
+# one constraint, within and without
+exists xChirho
+want Show xChirho
+skolem Show xChirho =>
+  want Show xChirho
+  want Eq xChirho
+
+# a class given and a dictionary by hand
+want WithDict (KnownNat 3) (SNat 3)
+want WithDict (KnownNat 3) Int
+want WithDict (Eq Int) Int
+skolem forall aChirho. WithDict aChirho Int =>
+  want WithDict aChirho Int
+
+# fields that one constructor lacks
+exists aChirho
+want HasField "radiusChirho" ShapeChirho aChirho
+exists bChirho
+want HasField "yearsChirho" AgeChirho bChirho
+exists cChirho
+want HasField "polyChirho" PolyChirho cChirho
+exists dChirho
+want HasField "nothingChirho" ShapeChirho dChirho
+
+# fields that one constructor lacks, reported
+with -Wincomplete-record-selectors
+exists aChirho
+want HasField "radiusChirho" ShapeChirho aChirho
+
+# a field of what is unknown
+exists xChirho
+want HasField "yearsChirho" xChirho Int
+exists nChirho :: Symbol
+want HasField nChirho AgeChirho Int
+want HasField "yearsChirho" (Int -> Int) Int
+want HasField 'True AgeChirho Int
+
+# an instance that is out of use
+want OldChirho Int
+
+# an implicit parameter of the inside
+skolem (?xChirho :: Int) =>
+  want ?xChirho :: Int
+  skolem (?xChirho :: Bool) =>
+    want ?xChirho :: Bool
+    want ?xChirho :: Int
+
+# implicit parameters within a context
+skolem forall aChirho. (?xChirho :: aChirho, Show aChirho) =>
+  exists bChirho
+  want ?xChirho :: bChirho
+  want Show bChirho
+
+# one variable, several classes without an instance
+skolem forall aChirho.
+  want Show aChirho
+  want Eq aChirho
+  want Show [aChirho]
+  want Num (Maybe aChirho)
+
+# defaults that differ
+with ExtendedDefaultRules
+exists xChirho :: Type -> Type
+want Foldable xChirho
+exists yChirho
+want Show yChirho
+exists zChirho
+want (Num zChirho, Show zChirho)
+
+# a number that is no Type
+exists xChirho :: Type -> Type
+want Monad xChirho
+exists yChirho
+want Integral yChirho
+want Fractional yChirho
+
+# a call stack within a context
+skolem HasCallStack =>
+  want HasCallStack
+  skolem forall aChirho. Show aChirho =>
+    want HasCallStack
+
+# texts with interactive defaults
+with ExtendedDefaultRules OverloadedStrings
+exists xChirho
+want IsString xChirho
+exists yChirho
+want IsString yChirho
+want Show yChirho
+
+# the context of an exception
+want ?exceptionContextChirho :: ExceptionContext
