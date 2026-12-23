@@ -7,8 +7,11 @@
 
 pub mod constraint_chirho;
 pub mod environment_chirho;
+pub mod error_chirho;
+pub mod instance_chirho;
 pub mod lazy_chirho;
 pub mod monad_chirho;
+pub mod solver_chirho;
 pub mod things_chirho;
 pub mod types_chirho;
 pub mod utils_chirho;

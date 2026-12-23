@@ -138,7 +138,7 @@ impl TypeFlagsChirho {
     pub const FAMILY_CHIRHO: Self = Self(16);
 
     #[must_use]
-    pub fn with_chirho(self, other_chirho: Self) -> Self {
+    pub const fn with_chirho(self, other_chirho: Self) -> Self {
         Self(self.0 | other_chirho.0)
     }
 

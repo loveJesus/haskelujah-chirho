@@ -13,6 +13,7 @@ use haskelujah_syntax_chirho::hs_chirho::{SymbolChirho, new_unique_chirho};
 use num_bigint::BigInt;
 
 use super::coercion_chirho::CoercionChirho;
+use crate::checker_chirho::monad_chirho::TcMessageChirho;
 use crate::checker_chirho::things_chirho::{
     ClassChirho, IdChirho, TyConChirho, get_class_pred_tys_maybe_chirho, imm_super_classes_chirho,
 };
@@ -46,6 +47,15 @@ impl IdSetChirho {
         self.0.is_empty()
     }
 
+    pub(in crate::checker_chirho) fn insert_unique_chirho(&mut self, unique_chirho: u32) -> bool {
+        self.0.insert(unique_chirho)
+    }
+
+    /// The uniques of its variables.
+    pub fn uniques_chirho(&self) -> impl Iterator<Item = u32> + '_ {
+        self.0.iter().copied()
+    }
+
     pub fn len_chirho(&self) -> usize {
         self.0.len()
     }
@@ -71,7 +81,11 @@ pub enum EvExprChirho {
     CoercionChirho(CoercionChirho),
     CastChirho(Rc<EvExprChirho>, CoercionChirho),
     /// `evDelayedError`: a term of the type that throws the message as a type error.
-    DelayedErrorChirho(TypeChirho, SymbolChirho),
+    DelayedErrorChirho(TypeChirho, Rc<TcMessageChirho>),
+    /// `unsatisfiableEvExpr`: evidence for anything from that of a given `Unsatisfiable`: that
+    /// evidence, its message, and the constraint. It is `unsatisfiable` at a `DictBox`, the
+    /// contents of which are applied to `(# #)`.
+    UnsatisfiableChirho(IdChirho, TypeChirho, PredTypeChirho),
 }
 
 /// The literals of evidence.
@@ -83,6 +97,9 @@ pub enum EvLitChirho {
     CharLitChirho(u32),
     IntLitChirho(i64),
     WordLitChirho(u64),
+    /// A `SrcLoc` of `GHC.Stack.Types`: the module, the file, the lines and the columns, all
+    /// read off the span.
+    SrcLocLitChirho(SpanChirho),
 }
 
 impl EvExprChirho {
@@ -184,6 +201,9 @@ impl EvExprChirho {
                 }
             }
             Self::LitChirho(_) | Self::DelayedErrorChirho(..) => {}
+            Self::UnsatisfiableChirho(given_chirho, ..) => {
+                needed_chirho.insert_chirho(*given_chirho);
+            }
             Self::AppChirho(function_chirho, argument_chirho) => {
                 function_chirho.add_needed_chirho(needed_chirho);
                 argument_chirho.add_needed_chirho(needed_chirho);
@@ -418,6 +438,12 @@ impl EvBindMapChirho {
     pub fn get_chirho(&self, var: EvVarChirho) -> Option<&EvBindChirho> {
         self.binds_chirho
             .get(self.places_chirho.get(&var.unique_chirho())?)
+    }
+
+    /// The binding of the variable with this unique.
+    pub fn get_unique_chirho(&self, unique_chirho: u32) -> Option<&EvBindChirho> {
+        self.binds_chirho
+            .get(self.places_chirho.get(&unique_chirho)?)
     }
 
     pub fn contains_chirho(&self, var: EvVarChirho) -> bool {

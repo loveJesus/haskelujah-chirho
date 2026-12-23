@@ -3,7 +3,7 @@
 //! What both the solver and the generation of constraints use, ported from
 //! `compiler/GHC/Tc/Utils` of GHC 9.14.1: new variables and constraints, instantiation,
 //! skolemisation, unification and subsumption. All of it is methods of
-//! [`TcM`](super::monad::TcM).
+//! `TcMChirho`.
 //! workflow: next-pipeline-chirho/front-end-chirho/constraint-solver-chirho
 
 mod concrete_chirho;

@@ -132,6 +132,21 @@ pub fn tc_match_ty_kis_x_chirho(
     match_x_chirho(true, subst_chirho, templates_chirho, targets_chirho)
 }
 
+/// `ruleMatchTyKiX`, from nothing: only these variables of the template stand for something.
+pub fn rule_match_ty_ki_chirho(
+    vars_chirho: &TyVarSetChirho,
+    template_chirho: TypeChirho,
+    target_chirho: TypeChirho,
+) -> Option<SubstChirho> {
+    match_with_chirho(
+        &|var_chirho, _| vars_chirho.contains_chirho(var_chirho),
+        true,
+        empty_subst_chirho(&[template_chirho], &[target_chirho]),
+        &[template_chirho],
+        &[target_chirho],
+    )
+}
+
 fn empty_subst_chirho(
     templates_chirho: &[TypeChirho],
     targets_chirho: &[TypeChirho],
@@ -152,10 +167,26 @@ fn match_x_chirho(
     templates_chirho: &[TypeChirho],
     targets_chirho: &[TypeChirho],
 ) -> Option<SubstChirho> {
+    match_with_chirho(
+        &always_bind_tv_chirho,
+        match_kinds_chirho,
+        subst_chirho,
+        templates_chirho,
+        targets_chirho,
+    )
+}
+
+fn match_with_chirho(
+    bind_tv_chirho: BindTvFunChirho<'_>,
+    match_kinds_chirho: bool,
+    subst_chirho: SubstChirho,
+    templates_chirho: &[TypeChirho],
+    targets_chirho: &[TypeChirho],
+) -> Option<SubstChirho> {
     let mut unifier_chirho = UnifierChirho {
         unifying_chirho: false,
         injective_only_chirho: false,
-        bind_tv_chirho: &always_bind_tv_chirho,
+        bind_tv_chirho,
         bind_fam_chirho: &never_bind_fam_chirho,
         rn_env_chirho: RnEnv2Chirho::default(),
         tv_env_chirho: subst_chirho.tv_env_chirho,
