@@ -98,6 +98,7 @@ ty_con_keys_chirho! {
         TcClsNameChirho "VecCount" => VecCountKeyChirho,
         TcClsNameChirho "VecElem" => VecElemKeyChirho,
         TcClsNameChirho "Multiplicity" => MultiplicityKeyChirho,
+        TcClsNameChirho "MultMul" => MultMulKeyChirho,
         DataNameChirho "Many" => ManyKeyChirho,
         DataNameChirho "One" => OneKeyChirho,
         TcClsNameChirho "->" => UnrestrictedFunKeyChirho,

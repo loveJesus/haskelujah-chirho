@@ -372,6 +372,9 @@ pub(in crate::checker_chirho) fn ty_con_app_chirho(
                 TypeFlagsChirho::SYNONYM_CHIRHO
             } else if con_chirho.is_type_family_ty_con_chirho() {
                 TypeFlagsChirho::FAMILY_CHIRHO
+            } else if con_chirho.is_mono_tc_ty_con_chirho() {
+                // Its kind may have variables to solve.
+                TypeFlagsChirho::META_CHIRHO
             } else {
                 TypeFlagsChirho::NONE_CHIRHO
             };

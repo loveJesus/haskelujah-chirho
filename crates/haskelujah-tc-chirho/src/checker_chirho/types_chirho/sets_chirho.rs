@@ -293,3 +293,67 @@ impl From<TyVarSetChirho> for InScopeSetChirho {
         Self(vars_chirho)
     }
 }
+
+/// `DTyVarSet`: a set that keeps the order in which its variables came.
+#[derive(Clone, Default)]
+pub struct DTyVarSetChirho {
+    order_chirho: Vec<TyVarChirho>,
+    set_chirho: TyVarSetChirho,
+}
+
+impl DTyVarSetChirho {
+    pub fn contains_chirho(&self, var: TyVarChirho) -> bool {
+        self.set_chirho.contains_chirho(var)
+    }
+
+    /// `extendDVarSet`; tells whether it is new.
+    pub fn insert_chirho(&mut self, var: TyVarChirho) -> bool {
+        let new_chirho = self.set_chirho.insert_chirho(var);
+        if new_chirho {
+            self.order_chirho.push(var);
+        }
+        new_chirho
+    }
+
+    /// `dVarSetElems`.
+    pub fn elems_chirho(&self) -> &[TyVarChirho] {
+        &self.order_chirho
+    }
+
+    pub fn is_empty_chirho(&self) -> bool {
+        self.order_chirho.is_empty()
+    }
+
+    /// `dVarSetToVarSet`.
+    pub fn to_set_chirho(&self) -> &TyVarSetChirho {
+        &self.set_chirho
+    }
+
+    /// `filterDVarSet`.
+    pub fn retain_chirho(&mut self, mut keep_chirho: impl FnMut(TyVarChirho) -> bool) {
+        let set_chirho = &mut self.set_chirho;
+        self.order_chirho.retain(|var| {
+            let kept_chirho = keep_chirho(*var);
+            if !kept_chirho {
+                set_chirho.remove_chirho(*var);
+            }
+            kept_chirho
+        });
+    }
+}
+
+impl FromIterator<TyVarChirho> for DTyVarSetChirho {
+    fn from_iter<I: IntoIterator<Item = TyVarChirho>>(vars_chirho: I) -> Self {
+        let mut set_chirho = Self::default();
+        for var in vars_chirho {
+            set_chirho.insert_chirho(var);
+        }
+        set_chirho
+    }
+}
+
+impl fmt::Debug for DTyVarSetChirho {
+    fn fmt(&self, f_chirho: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f_chirho.debug_set().entries(&self.order_chirho).finish()
+    }
+}

@@ -24,7 +24,7 @@ mod ty_con_facts_chirho;
 
 pub use axiom_chirho::*;
 pub use build_chirho::*;
-pub use builtin_chirho::{LevityChirho, TyConKeyChirho};
+pub use builtin_chirho::*;
 pub use class_chirho::*;
 pub use con_like_chirho::*;
 pub use data_con_chirho::*;

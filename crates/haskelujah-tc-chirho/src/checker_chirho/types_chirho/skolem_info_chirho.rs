@@ -4,7 +4,9 @@
 //! `UserTypeCtxt` from `compiler/GHC/Tc/Types/Origin.hs`. Error messages read them.
 //! workflow: next-pipeline-chirho/front-end-chirho/checker-things-chirho
 
+use std::cell::OnceCell;
 use std::fmt;
+use std::rc::Rc;
 
 use haskelujah_span_chirho::SpanChirho;
 use haskelujah_syntax_chirho::hs_chirho::{
@@ -13,6 +15,7 @@ use haskelujah_syntax_chirho::hs_chirho::{
 
 use super::rep_chirho::TypeChirho;
 use super::var_chirho::TyVarChirho;
+use crate::checker_chirho::constraint_chirho::CtOriginChirho;
 use crate::checker_chirho::things_chirho::{ConLikeChirho, TyConChirho, TyConFlavourChirho};
 
 /// `UserTypeCtxt`: where a type in the program stands.
@@ -60,21 +63,37 @@ pub struct SkolemInfoChirho(&'static SkolemInfoDataChirho);
 
 struct SkolemInfoDataChirho {
     unique_chirho: u32,
-    anon_chirho: SkolemInfoAnonChirho,
+    /// Empty only until the skolems are made that a signature's info lists.
+    anon_chirho: OnceCell<SkolemInfoAnonChirho>,
 }
 
 impl SkolemInfoChirho {
     /// `mkSkolemInfo`.
     pub fn new_chirho(anon_chirho: SkolemInfoAnonChirho) -> Self {
+        let info_chirho = Self::open_chirho();
+        info_chirho.tell_chirho(anon_chirho);
+        info_chirho
+    }
+
+    /// The info of skolems that it will mention itself; [`tell`](Self::tell) has to follow.
+    pub fn open_chirho() -> Self {
         Self(Box::leak(Box::new(SkolemInfoDataChirho {
             unique_chirho: new_unique_chirho(),
-            anon_chirho,
+            anon_chirho: OnceCell::new(),
         })))
     }
 
+    /// What the info is, once.
+    pub fn tell_chirho(self, anon_chirho: SkolemInfoAnonChirho) -> &'static SkolemInfoAnonChirho {
+        self.0.anon_chirho.get_or_init(|| anon_chirho)
+    }
+
     /// `getSkolemInfo`.
+    ///
+    /// # Panics
+    /// Before it is told.
     pub fn anon_chirho(self) -> &'static SkolemInfoAnonChirho {
-        &self.0.anon_chirho
+        self.0.anon_chirho.get().expect("the skolem info is told")
     }
 
     pub fn unique_chirho(self) -> u32 {
@@ -92,7 +111,8 @@ impl Eq for SkolemInfoChirho {}
 
 impl fmt::Debug for SkolemInfoChirho {
     fn fmt(&self, f_chirho: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.anon_chirho().fmt(f_chirho)
+        // The info may list the skolem that is being printed.
+        write!(f_chirho, "info {}", self.unique_chirho())
     }
 }
 
@@ -130,10 +150,11 @@ pub enum SkolemInfoAnonChirho {
 }
 
 /// Whether givens come from an instance declaration or a quantified constraint.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub enum ClsInstOrQcChirho {
     IsClsInstChirho,
-    IsQcChirho(TypeChirho),
+    /// The constraint and where it comes from.
+    IsQcChirho(TypeChirho, Rc<CtOriginChirho>),
 }
 
 /// `PatersonSize` (`compiler/GHC/Tc/Utils/TcType.hs`): what the Paterson conditions compare.

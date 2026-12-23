@@ -5,7 +5,11 @@
 //! what declarations make, and the environment that brings in the libraries' interfaces.
 //! workflow: next-pipeline-chirho/front-end-chirho/checker-things-chirho
 
+pub mod constraint_chirho;
 pub mod environment_chirho;
 pub mod lazy_chirho;
+pub mod monad_chirho;
 pub mod things_chirho;
 pub mod types_chirho;
+pub mod utils_chirho;
+pub mod zonk_chirho;

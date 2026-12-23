@@ -10,6 +10,7 @@
 //! GHC's coercion variables do not occur in types here (`DV-1` of the architecture).
 //! workflow: next-pipeline-chirho/front-end-chirho/checker-things-chirho
 
+use crate::checker_chirho::constraint_chirho::FixedRuntimeRepOriginChirho;
 use std::cell::Cell;
 use std::fmt;
 use std::hash::{Hash, Hasher};
@@ -117,15 +118,55 @@ impl TyVarChirho {
 
     /// `isConcreteTyVar`.
     pub fn is_concrete_ty_var_chirho(self) -> bool {
+        self.concrete_origin_chirho().is_some()
+    }
+
+    /// `isConcreteTyVar_maybe`.
+    pub fn concrete_origin_chirho(self) -> Option<&'static FixedRuntimeRepOriginChirho> {
+        match self.meta_chirho()?.mtv_info_chirho {
+            MetaInfoChirho::ConcreteTvChirho(origin_chirho) => Some(origin_chirho),
+            _ => None,
+        }
+    }
+
+    /// `isCycleBreakerTyVar`.
+    pub fn is_cycle_breaker_ty_var_chirho(self) -> bool {
         self.meta_chirho().is_some_and(|meta_chirho| {
-            meta_chirho.mtv_info_chirho == MetaInfoChirho::ConcreteTvChirho
+            matches!(
+                meta_chirho.mtv_info_chirho,
+                MetaInfoChirho::CycleBreakerTvChirho
+            )
+        })
+    }
+
+    /// `isQLInstTyVar`: one that quick look made and has not yet demoted.
+    pub fn is_ql_inst_ty_var_chirho(self) -> bool {
+        self.meta_chirho().is_some_and(|meta_chirho| {
+            meta_chirho.mtv_tclvl_chirho == TcLevelChirho::QlInstVarChirho
+        })
+    }
+
+    /// `isPromotableMetaTyVar`.
+    pub fn is_promotable_meta_ty_var_chirho(self) -> bool {
+        self.meta_chirho()
+            .is_some_and(|meta_chirho| meta_chirho.mtv_info_chirho.is_touchable_chirho())
+    }
+
+    /// `isTouchableMetaTyVar`: whether it may be solved at the level.
+    pub fn is_touchable_at_chirho(self, level_chirho: TcLevelChirho) -> bool {
+        self.meta_chirho().is_some_and(|meta_chirho| {
+            meta_chirho.mtv_info_chirho.is_touchable_chirho()
+                && meta_chirho
+                    .mtv_tclvl_chirho
+                    .same_depth_as_chirho(level_chirho)
         })
     }
 
     /// `isTyVarTyVar`: a meta variable that stands only for another variable.
     pub fn is_ty_var_ty_var_chirho(self) -> bool {
-        self.meta_chirho()
-            .is_some_and(|meta_chirho| meta_chirho.mtv_info_chirho == MetaInfoChirho::TyVarTvChirho)
+        self.meta_chirho().is_some_and(|meta_chirho| {
+            matches!(meta_chirho.mtv_info_chirho, MetaInfoChirho::TyVarTvChirho)
+        })
     }
 
     /// `isRuntimeUnkSkol`.
@@ -206,7 +247,7 @@ pub enum MetaDetailsChirho {
 }
 
 /// `MetaInfo`.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, Debug)]
 pub enum MetaInfoChirho {
     /// Stands for a type without foralls.
     TauTvChirho,
@@ -214,8 +255,16 @@ pub enum MetaInfoChirho {
     TyVarTvChirho,
     RuntimeUnkTvChirho,
     CycleBreakerTvChirho,
-    /// Stands for a concrete type, whose representation is known (`ConcreteTv`).
-    ConcreteTvChirho,
+    /// Stands for a concrete type, whose representation is known, for this reason
+    /// (`ConcreteTvOrigin`).
+    ConcreteTvChirho(&'static FixedRuntimeRepOriginChirho),
+}
+
+impl MetaInfoChirho {
+    /// `isTouchableInfo`.
+    pub fn is_touchable_chirho(self) -> bool {
+        !matches!(self, Self::CycleBreakerTvChirho)
+    }
 }
 
 impl fmt::Debug for TcTyVarDetailsChirho {
@@ -236,7 +285,7 @@ impl fmt::Debug for TcTyVarDetailsChirho {
                     MetaInfoChirho::TyVarTvChirho => "tyv",
                     MetaInfoChirho::RuntimeUnkTvChirho => "rutv",
                     MetaInfoChirho::CycleBreakerTvChirho => "cbv",
-                    MetaInfoChirho::ConcreteTvChirho => "conc",
+                    MetaInfoChirho::ConcreteTvChirho(_) => "conc",
                 };
                 write!(f_chirho, "{sort_chirho}:{:?}", meta_chirho.mtv_tclvl_chirho)
             }

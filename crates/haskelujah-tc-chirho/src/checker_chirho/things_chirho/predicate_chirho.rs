@@ -39,6 +39,18 @@ impl EqRelChirho {
             Self::ReprEqChirho => RoleChirho::RepresentationalChirho,
         }
     }
+
+    /// The relation of `mkEqPredRole`.
+    ///
+    /// # Panics
+    /// For the phantom role, whose equalities need no evidence.
+    pub fn of_role_chirho(role_chirho: RoleChirho) -> Self {
+        match role_chirho {
+            RoleChirho::NominalChirho => Self::NomEqChirho,
+            RoleChirho::RepresentationalChirho => Self::ReprEqChirho,
+            RoleChirho::PhantomChirho => panic!("an equality at the phantom role"),
+        }
+    }
 }
 
 /// `Pred`: the sorts of constraint.
