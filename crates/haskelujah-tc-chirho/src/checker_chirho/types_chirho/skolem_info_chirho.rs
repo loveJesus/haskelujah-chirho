@@ -75,7 +75,7 @@ impl SkolemInfoChirho {
         info_chirho
     }
 
-    /// The info of skolems that it will mention itself; [`tell`](Self::tell) has to follow.
+    /// The info of skolems that it will mention itself; [`tell_chirho`](Self::tell_chirho) has to follow.
     pub fn open_chirho() -> Self {
         Self(Box::leak(Box::new(SkolemInfoDataChirho {
             unique_chirho: new_unique_chirho(),

@@ -11,8 +11,11 @@ use haskelujah_syntax_chirho::hs_chirho::NameChirho;
 use crate::checker_chirho::constraint_chirho::{
     ErrCtxtsChirho, FixedRuntimeRepOriginChirho, WantedConstraintsChirho,
 };
+use crate::checker_chirho::error_chirho::{SolverReportChirho, UserGivenChirho};
 use crate::checker_chirho::things_chirho::ClassChirho;
-use crate::checker_chirho::types_chirho::{PredTypeChirho, TyVarChirho, TypeChirho};
+use crate::checker_chirho::types_chirho::{
+    PredTypeChirho, SkolemInfoAnonChirho, TyVarChirho, TypeChirho,
+};
 
 /// `TcRnMessage`.
 #[derive(Clone, Debug)]
@@ -39,6 +42,14 @@ pub enum TcRnMessageChirho {
     WarnDefaultingChirho(Vec<PredTypeChirho>, Option<TyVarChirho>, TypeChirho),
     /// `TcRnHasFieldResolvedIncomplete`: the field and the constructors without it.
     HasFieldResolvedIncompleteChirho(NameChirho),
+    /// `TcRnSolverReport`: a constraint that could not be solved.
+    SolverReportChirho(Box<SolverReportChirho>),
+    /// `TcRnRedundantConstraints`: constraints that a signature or an instance does not need.
+    RedundantConstraintsChirho(Vec<PredTypeChirho>, &'static SkolemInfoAnonChirho),
+    /// `TcRnInaccessibleCode`: the match whose equalities contradict, and how.
+    InaccessibleCodeChirho(UserGivenChirho, Box<SolverReportChirho>),
+    /// `TcRnBadlyLevelled`, for a variable that would have to be lifted into a quotation.
+    BadlyLevelledChirho(NameChirho),
     /// `TcRnPragmaWarning`: an instance that was used has a deprecation.
     InstanceWarningChirho(ClassChirho, Vec<TypeChirho>),
 }
@@ -58,6 +69,10 @@ impl TcRnMessageChirho {
             Self::DefaultedExceptionContextChirho(_) => 46235,
             Self::WarnDefaultingChirho(..) => 18042,
             Self::HasFieldResolvedIncompleteChirho(_) => 86894,
+            Self::SolverReportChirho(report_chirho) => report_chirho.code_chirho(),
+            Self::RedundantConstraintsChirho(..) => 30606,
+            Self::InaccessibleCodeChirho(..) => 40564,
+            Self::BadlyLevelledChirho(_) => 28914,
             Self::InstanceWarningChirho(..) => return None,
         })
     }

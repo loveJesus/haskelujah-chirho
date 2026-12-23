@@ -488,13 +488,18 @@ pub enum CtIrredReasonChirho {
     ReprEqReasonChirho,
     ShapeMismatchReasonChirho,
     AbstractTyConReasonChirho,
+    /// An equality whose sides are of kinds not known to be equal yet. It waits for the holes
+    /// of their equality, which are among its rewriters; GHC casts one side instead.
+    HeteroKindsReasonChirho,
 }
 
 impl CtIrredReasonChirho {
     /// `isInsolubleReason`.
     pub fn is_insoluble_chirho(self) -> bool {
         match self {
-            Self::IrredShapeReasonChirho | Self::ReprEqReasonChirho => false,
+            Self::IrredShapeReasonChirho
+            | Self::ReprEqReasonChirho
+            | Self::HeteroKindsReasonChirho => false,
             Self::NonCanonicalReasonChirho(result_chirho) => result_chirho.is_insoluble_chirho(),
             Self::ShapeMismatchReasonChirho | Self::AbstractTyConReasonChirho => true,
         }
@@ -580,7 +585,7 @@ impl CheckTyEqResultChirho {
 
     /// `<>`.
     #[must_use]
-    pub fn and_chirho(self, other_chirho: Self) -> Self {
+    pub const fn and_chirho(self, other_chirho: Self) -> Self {
         Self(self.0 | other_chirho.0)
     }
 }

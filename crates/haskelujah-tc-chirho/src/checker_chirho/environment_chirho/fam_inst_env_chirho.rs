@@ -593,6 +593,26 @@ fn branch_rhs_chirho(branch_chirho: &CoAxBranchChirho, types_chirho: &[TypeChirh
     )
 }
 
+/// `apartnessCheck`: whether no earlier branch that disagrees with this one can ever match.
+pub fn apartness_check_chirho(
+    axiom_chirho: CoAxiomChirho,
+    branch_chirho: &CoAxBranchChirho,
+    target_chirho: &[TypeChirho],
+) -> bool {
+    branch_chirho
+        .cab_incomps_chirho
+        .iter()
+        .all(|earlier_chirho| {
+            matches!(
+                unify_lhs_chirho(
+                    target_chirho,
+                    &axiom_chirho.branches_chirho()[*earlier_chirho].cab_lhs_chirho
+                ),
+                UnifyResultChirho::SurelyApartChirho
+            )
+        })
+}
+
 /// `chooseBranch`: the first equation of a closed family that applies, and what its
 /// variables are. Those before it that could still apply rule it out.
 pub fn choose_branch_chirho(
@@ -604,20 +624,7 @@ pub fn choose_branch_chirho(
     let (target_chirho, rest_chirho) = args_chirho.split_at_checked(taken_chirho)?;
     branches_chirho.iter().find_map(|branch_chirho| {
         let subst_chirho = tc_match_tys_chirho(&branch_chirho.cab_lhs_chirho, target_chirho)?;
-        // `apartnessCheck`.
-        let first_chirho = branch_chirho
-            .cab_incomps_chirho
-            .iter()
-            .all(|earlier_chirho| {
-                matches!(
-                    unify_lhs_chirho(
-                        target_chirho,
-                        &branches_chirho[*earlier_chirho].cab_lhs_chirho
-                    ),
-                    UnifyResultChirho::SurelyApartChirho
-                )
-            });
-        first_chirho.then(|| {
+        apartness_check_chirho(axiom_chirho, branch_chirho, target_chirho).then(|| {
             let mut types_chirho = subst_chirho.subst_ty_vars_chirho(&branch_chirho.cab_tvs_chirho);
             types_chirho.extend(rest_chirho);
             (branch_chirho, types_chirho)

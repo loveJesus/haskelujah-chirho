@@ -14,7 +14,7 @@ use haskelujah_syntax_chirho::hs_chirho::{ModuleChirho, NameChirho};
 use super::message_chirho::MessagesChirho;
 use crate::checker_chirho::constraint_chirho::{ErrCtxtsChirho, WantedConstraintsChirho};
 use crate::checker_chirho::environment_chirho::{FamInstEnvChirho, InstEnvChirho, InstEnvsChirho};
-use crate::checker_chirho::things_chirho::DataConChirho;
+use crate::checker_chirho::things_chirho::{DataConChirho, FieldLabelChirho};
 use crate::checker_chirho::types_chirho::{TcLevelChirho, TypeChirho};
 
 /// The part of GHC's `DynFlags` that the checker's answers depend on.
@@ -27,6 +27,8 @@ pub struct TcTopEnvChirho {
     pub defer_typed_holes_chirho: bool,
     /// `-fdefer-out-of-scope-variables`.
     pub defer_out_of_scope_chirho: bool,
+    /// `-XSafe` or `-XTrustworthy`.
+    pub safe_haskell_chirho: bool,
     /// `-fsolve-constant-dicts`, on with optimisation.
     pub solve_constant_dicts_chirho: bool,
     /// `-fspecialise-incoherents`.
@@ -51,6 +53,7 @@ impl TcTopEnvChirho {
             defer_type_errors_chirho: false,
             defer_typed_holes_chirho: false,
             defer_out_of_scope_chirho: false,
+            safe_haskell_chirho: false,
             solve_constant_dicts_chirho: false,
             specialise_incoherents_chirho: true,
             givens_fuel_chirho: 3,
@@ -79,6 +82,10 @@ pub trait GlobalScopeChirho {
     /// Whether the constructor can be written here, so that `Coercible` may look through its
     /// newtype. A constructor that is used so counts as used.
     fn data_con_in_scope_chirho(&self, con_chirho: DataConChirho) -> bool;
+
+    /// Whether the record field can be written here, so that `HasField` may select it. A
+    /// field that is used so counts as used.
+    fn field_in_scope_chirho(&self, label_chirho: &FieldLabelChirho) -> bool;
 }
 
 /// `ClassDefaults`: the types to try for a class.

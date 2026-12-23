@@ -332,10 +332,7 @@ pub fn pi_result_ty_maybe_chirho(
 }
 
 /// `piResultTys`: the type of a function of this type at these arguments.
-///
-/// # Panics
-///
-/// If the type does not take them.
+/// A function whose kind is a function's only by an equality gives `Type`.
 pub fn pi_result_tys_chirho(
     function_chirho: TypeChirho,
     arguments_chirho: &[TypeChirho],
@@ -367,8 +364,15 @@ pub fn pi_result_tys_chirho(
                 } else if let Some(subst_chirho) = subst_chirho.take() {
                     // A variable that stands for a function type.
                     type_chirho = subst_chirho.subst_ty_chirho(type_chirho);
+                } else if let TypeNodeChirho::TyVarTyChirho(var_chirho) = type_chirho.node_chirho()
+                    && let Some(solved_chirho) = var_chirho.solution_chirho()
+                {
+                    // A kind that was only found out after the type was made.
+                    type_chirho = solved_chirho;
                 } else {
-                    panic!("piResultTys: {function_chirho:?} at {arguments_chirho:?}");
+                    // GHC has a cast here, from a kind that is a function's by an equality.
+                    // Without casts the kind is not known; what is applied so is a type.
+                    return builtin_chirho::lifted_type_kind_chirho();
                 }
             }
         }
