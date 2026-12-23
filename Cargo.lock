@@ -2042,9 +2042,13 @@ dependencies = [
 name = "haskelujah-tc"
 version = "0.1.35"
 dependencies = [
+ "haskelujah-bootlib",
+ "haskelujah-flags",
  "haskelujah-hir",
  "haskelujah-prim",
  "haskelujah-span",
+ "haskelujah-syntax",
+ "num-bigint",
 ]
 
 [[package]]

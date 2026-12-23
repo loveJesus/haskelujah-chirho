@@ -12,6 +12,10 @@ version.workspace = true
 path = "src/lib.rs"
 
 [dependencies]
+haskelujah-bootlib-chirho = { package = "haskelujah-bootlib", path = "../haskelujah-bootlib-chirho", version = "0.1.35" }
+haskelujah-flags-chirho = { package = "haskelujah-flags", path = "../haskelujah-flags-chirho", version = "0.1.35" }
 haskelujah-hir-chirho = { package = "haskelujah-hir", path = "../haskelujah-hir-chirho" }
 haskelujah-prim-chirho = { package = "haskelujah-prim", path = "../haskelujah-prim-chirho", version = "0.1.35" }
 haskelujah-span-chirho = { package = "haskelujah-span", path = "../haskelujah-span-chirho" }
+haskelujah-syntax-chirho = { package = "haskelujah-syntax", path = "../haskelujah-syntax-chirho" }
+num-bigint = "=0.5.1"

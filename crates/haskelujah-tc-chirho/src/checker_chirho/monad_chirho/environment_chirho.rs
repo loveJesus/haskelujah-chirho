@@ -1,0 +1,145 @@
+// For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. — John 3:16 (KJV)
+
+//! What the checker reads and adds to while it runs: `TcGblEnv`, `TcLclEnv` and the flags
+//! that decide something. `compiler/GHC/Tc/Types.hs`, `compiler/GHC/Tc/Types/LclEnv.hs`.
+//! workflow: next-pipeline-chirho/front-end-chirho/constraint-solver-chirho
+
+use std::cell::RefCell;
+use std::collections::HashSet;
+
+use haskelujah_flags_chirho::extension_chirho::{ExtensionChirho, ExtensionSetChirho};
+use haskelujah_span_chirho::SpanChirho;
+use haskelujah_syntax_chirho::hs_chirho::{ModuleChirho, NameChirho};
+
+use super::message_chirho::MessagesChirho;
+use crate::checker_chirho::constraint_chirho::{ErrCtxtsChirho, WantedConstraintsChirho};
+use crate::checker_chirho::environment_chirho::{FamInstEnvChirho, InstEnvChirho, InstEnvsChirho};
+use crate::checker_chirho::things_chirho::DataConChirho;
+use crate::checker_chirho::types_chirho::{TcLevelChirho, TypeChirho};
+
+/// The part of GHC's `DynFlags` that the checker's answers depend on.
+#[derive(Clone, Debug)]
+pub struct TcTopEnvChirho {
+    pub extensions_chirho: ExtensionSetChirho,
+    /// `-fdefer-type-errors`.
+    pub defer_type_errors_chirho: bool,
+    /// `-fdefer-typed-holes`.
+    pub defer_typed_holes_chirho: bool,
+    /// `-fdefer-out-of-scope-variables`.
+    pub defer_out_of_scope_chirho: bool,
+    /// `-fsolve-constant-dicts`, on with optimisation.
+    pub solve_constant_dicts_chirho: bool,
+    /// `-fspecialise-incoherents`.
+    pub specialise_incoherents_chirho: bool,
+    /// `-fgivens-expansion-fuel`.
+    pub givens_fuel_chirho: u32,
+    /// `-fwanteds-expansion-fuel`.
+    pub wanteds_fuel_chirho: u32,
+    /// `-fqcs-expansion-fuel`.
+    pub qcs_fuel_chirho: u32,
+    /// `-freduction-depth`; `u32::MAX` for no limit.
+    pub reduction_depth_chirho: u32,
+    /// `-fconstraint-solver-iterations`; `u32::MAX` for no limit.
+    pub solver_iterations_chirho: u32,
+}
+
+impl TcTopEnvChirho {
+    /// GHC's defaults (`compiler/GHC/Settings/Constants.hs`) with these extensions.
+    pub fn new_chirho(extensions_chirho: ExtensionSetChirho) -> Self {
+        Self {
+            extensions_chirho,
+            defer_type_errors_chirho: false,
+            defer_typed_holes_chirho: false,
+            defer_out_of_scope_chirho: false,
+            solve_constant_dicts_chirho: false,
+            specialise_incoherents_chirho: true,
+            givens_fuel_chirho: 3,
+            wanteds_fuel_chirho: 1,
+            qcs_fuel_chirho: 3,
+            reduction_depth_chirho: 200,
+            solver_iterations_chirho: 4,
+        }
+    }
+
+    /// `xopt`.
+    pub fn xopt_chirho(&self, extension_chirho: ExtensionChirho) -> bool {
+        self.extensions_chirho.contains_chirho(extension_chirho)
+    }
+
+    /// `unifyErrorsAreDeferred`: whether some error may end up in the program.
+    pub fn defers_something_chirho(&self) -> bool {
+        self.defer_type_errors_chirho
+            || self.defer_typed_holes_chirho
+            || self.defer_out_of_scope_chirho
+    }
+}
+
+/// What the solver asks of the names in scope at the top level.
+pub trait GlobalScopeChirho {
+    /// Whether the constructor can be written here, so that `Coercible` may look through its
+    /// newtype. A constructor that is used so counts as used.
+    fn data_con_in_scope_chirho(&self, con_chirho: DataConChirho) -> bool;
+}
+
+/// `ClassDefaults`: the types to try for a class.
+#[derive(Clone, Debug)]
+pub struct ClassDefaultsChirho {
+    pub cd_class_chirho: NameChirho,
+    pub cd_types_chirho: Vec<TypeChirho>,
+}
+
+/// `TcGblEnv`: the module being checked.
+pub struct TcGblEnvChirho<'a> {
+    pub tcg_mod_chirho: ModuleChirho,
+    pub tcg_inst_env_chirho: InstEnvChirho,
+    pub tcg_fam_inst_env_chirho: FamInstEnvChirho,
+    /// `tcVisibleOrphanMods`: the modules below this one.
+    pub tcg_visible_chirho: HashSet<ModuleChirho>,
+    pub tcg_scope_chirho: &'a dyn GlobalScopeChirho,
+    /// `tcg_default`: from `default` declarations, here or imported.
+    pub tcg_default_chirho: Vec<ClassDefaultsChirho>,
+}
+
+impl TcGblEnvChirho<'_> {
+    /// `tcGetInstEnvs`.
+    pub fn inst_envs_chirho(&self) -> InstEnvsChirho<'_> {
+        InstEnvsChirho {
+            local_chirho: &self.tcg_inst_env_chirho,
+            visible_chirho: &self.tcg_visible_chirho,
+        }
+    }
+}
+
+/// `TcLclEnv`: where the checker stands. A scope makes another one on the stack.
+#[derive(Clone)]
+pub struct TcLclEnvChirho<'a> {
+    pub tcl_loc_chirho: SpanChirho,
+    pub tcl_ctxt_chirho: ErrCtxtsChirho,
+    pub tcl_in_gen_code_chirho: bool,
+    pub tcl_tclvl_chirho: TcLevelChirho,
+    /// Whether the code is in a typed Template Haskell quotation (`TypedBrack` of
+    /// `tcl_th_ctxt`), where representations need not be known.
+    pub tcl_typed_bracket_chirho: bool,
+    /// Where new constraints go.
+    pub tcl_lie_chirho: &'a RefCell<WantedConstraintsChirho>,
+    /// Where messages go.
+    pub tcl_errs_chirho: &'a RefCell<MessagesChirho>,
+}
+
+impl<'a> TcLclEnvChirho<'a> {
+    /// The outermost scope of a declaration.
+    pub fn new_chirho(
+        lie_chirho: &'a RefCell<WantedConstraintsChirho>,
+        errs_chirho: &'a RefCell<MessagesChirho>,
+    ) -> Self {
+        Self {
+            tcl_loc_chirho: SpanChirho::DUMMY_CHIRHO,
+            tcl_ctxt_chirho: ErrCtxtsChirho::default(),
+            tcl_in_gen_code_chirho: false,
+            tcl_tclvl_chirho: TcLevelChirho::TOP_CHIRHO,
+            tcl_typed_bracket_chirho: false,
+            tcl_lie_chirho: lie_chirho,
+            tcl_errs_chirho: errs_chirho,
+        }
+    }
+}

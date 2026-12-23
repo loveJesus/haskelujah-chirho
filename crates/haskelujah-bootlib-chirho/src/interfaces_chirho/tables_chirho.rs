@@ -267,6 +267,11 @@ impl LibraryInterfacesChirho {
         &self.text_chirho[self.strings_chirho[string_chirho.index_chirho()].clone()]
     }
 
+    /// How many texts there are; a [`StringIdChirho`] is less.
+    pub fn string_count_chirho(&self) -> usize {
+        self.strings_chirho.len()
+    }
+
     /// Every name in the file; a [`NameIdChirho`] is an index into it.
     pub fn names_chirho(&self) -> &[InterfaceNameChirho] {
         &self.names_chirho

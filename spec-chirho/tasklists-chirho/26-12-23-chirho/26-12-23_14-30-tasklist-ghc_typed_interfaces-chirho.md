@@ -11,4 +11,4 @@ Owner: HASKELUJAH/claude2_chirho, branch `next-interfaces-chirho`, from f6513268
 - [x] Proof: the reader writes the same bytes again; counts per kind equal GHC's.
 - [x] Workflow document; commit; the interface shapes to Claude (#7931, accepted in #7932).
 
-Next, from Claude's #7932: the checker's static world on top of this data (GHC.Core types and things, GHC.IfaceToCore), in its own tasklist.
+Next, from #7932: the checker's static world on top of this data, in [its own tasklist](26-12-23_15-00-tasklist-checker_static_world-chirho.md).

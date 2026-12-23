@@ -31,7 +31,7 @@ flowchart TD
   B --> C["interface_chirho(module): ModIfaceChirho, with exports, fixities, warnings,<br/>instances, family instances, COMPLETE sets, orphan modules"]
   C --> D["mi_decls_chirho, wired_in_chirho: for each declaration,<br/>the names it binds and where it stands"]
   D --> E["decl_chirho(index): one IfaceDeclChirho, read when<br/>one of its names is looked up"]
-  E --> F["GHC.IfaceToCore, in the checker"]
+  E --> F["GHC.IfaceToCore, in the checker:<br/>front-end-chirho/checker-things-chirho.md"]
 ```
 
 `types_chirho.rs` is `GHC.Iface.Type` and `syntax_chirho.rs` is `GHC.Iface.Syntax`, with GHC's names, constructors and order of fields. The two macros in `codec_chirho.rs` declare each type once and give it its reading and writing, so the numbers beside the constructors are the whole format. The exporter's `EncodeTypeChirho.hs` and `EncodeSyntaxChirho.hs` have the same numbers.

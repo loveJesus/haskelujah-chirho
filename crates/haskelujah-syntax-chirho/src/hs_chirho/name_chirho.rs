@@ -255,6 +255,25 @@ impl NameChirho {
         })
     }
 
+    /// `tidyNameOcc`: the same name, spelled otherwise. A system name becomes an internal
+    /// one, because somebody will read it.
+    #[must_use]
+    pub fn tidy_occ_chirho(self, occ_chirho: OccNameChirho) -> Self {
+        let sort_chirho = match self.0.sort_chirho {
+            NameSortChirho::SystemChirho => NameSortChirho::InternalChirho,
+            sort_chirho => sort_chirho,
+        };
+        if occ_chirho == self.0.occ_chirho && sort_chirho == self.0.sort_chirho {
+            return self;
+        }
+        leak_name_chirho(NameDataChirho {
+            unique_chirho: self.0.unique_chirho,
+            occ_chirho,
+            sort_chirho,
+            span_chirho: self.0.span_chirho,
+        })
+    }
+
     pub fn unique_chirho(self) -> u32 {
         self.0.unique_chirho
     }
