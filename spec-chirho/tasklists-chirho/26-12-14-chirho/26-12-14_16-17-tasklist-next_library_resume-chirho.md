@@ -29,6 +29,11 @@ L.J. resumed the fleet on December 14. The November 25 library ladder and its ga
 - [ ] Measure the step-limited examples. Check where evaluation repeats work and what changes preserve lazy demand and bounded execution. Claude2 owns the runtime investigation.
 - [x] Read the actual generated wrapper declarations through the Haskell parser. Check their type signatures against the imported primitive types in a bounded arena, compare exports against GHC and retain refusals without code credit.
   - 2026-12-14: `bad2fc60` and `fa459b47` match all 734 Haskell wrapper signatures against GHC 9.14.1. The complete source still needs pragma checking before the library report advances. See row 783.
-- [ ] Check the actual Haskell bodies using typed dependencies and the same solver as ordinary source. Preserve the type, evidence and execution boundaries. Compare negative examples with GHC.
+- [x] Check the actual Haskell bodies using typed dependencies and the same solver as ordinary source. Preserve the type, evidence and execution boundaries. Compare negative examples with GHC.
+  - 2026-12-14: `4fb8ced9` checks all 734 generated wrapper bodies with typed dependencies. 42 controls compared with GHC, including two explicit limitations for coercions. No executable credit. See row 785.
+- [x] Compare Next on the two complete GHC typecheck directories. Keep accepted, refused, unsupported and abnormal outcomes separate. Investigate opposing answers on the unchanged inputs.
+  - 2026-12-14: `4fb8ced9` on all 1,705 inputs left 1,515 unsupported. Of 190 definite answers, 167 agreed with GHC on compilation, 22 were false refusals and one a false acceptance. See row 787 and the 190-row reference. Parser and boot file work follow.
+- [ ] Check the companion boot interface when reading a home module. Compare real signatures, names, exports and failure behavior with GHC. Never supply values from signatures.
+- [ ] Compare exported library types by original identity against installed GHC interfaces, with explicit blockers for unknown forms.
 - [ ] Work through the top parser blocks and verify the renamed and typed counts against the installed modules. Record any remaining mismatches.
 - [ ] Advance the highest-impact blocker, test it against real sources and update the November 25 ladder with results and remaining limits.
